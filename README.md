@@ -1,8 +1,8 @@
-# Snowboarding Prototype (working title)
+# Knuckle Dragger
 
 My entry for [Asmongold's AI Game Jam 2027](https://joinaigamejam.com/).
 
-An arcade snowboarding and skiing game that runs in the browser: big air, big tricks, one mountain. The name is a placeholder until the game earns a real one.
+An arcade snowboarding and skiing game that runs in the browser: big air, big tricks, one mountain.
 
 ## Status
 
