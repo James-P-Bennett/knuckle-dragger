@@ -127,7 +127,8 @@ export function buildSnow(t: Terrain): THREE.Group {
 }
 
 function kickerMaterial(): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  // Drawn a touch nearer than it is, so it wins over the snow below without sitting above the true surface.
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 ramp;\nvarying vec4 vRamp;')
@@ -187,7 +188,7 @@ export function buildKickers(t: Terrain): THREE.Group {
       for (let i = 0; i <= nx; i++) {
         const u = -spread + (i / nx) * spread * 2;
         const x = t.centerX(z) + k.x + u;
-        pos.push(x, back ? t.baseHeight(x, z) - 0.3 : t.height(x, z) + 0.03, z);
+        pos.push(x, back ? t.baseHeight(x, z) - 0.3 : t.height(x, z) + 0.004, z);
         ramp.push(u, j > nz ? k.length + 1 : up * k.length, k.halfWidth, k.length);
         if (i < nx && j < nz + 2 && j !== nz) {
           const a = j * (nx + 1) + i;

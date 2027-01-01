@@ -45,7 +45,7 @@ export class Figure {
     if (over && !this.cheered && this.racer.place <= 3) ch.play('cheer');
     this.cheered = over;
     ch.hold(waiting ? 'gate' : over ? (this.racer.place <= 3 ? 'win' : 'lose') : null);
-    this.view.update(s, this.racer.input, dt);
+    this.view.update(s, this.racer.lastInput, dt);
     const d = camera.position.distanceTo(this.view.root.position);
     this.tag.visible = !this.racer.isPlayer && d > 4 && d < 140;
     const k = Math.max(1, d / 16);

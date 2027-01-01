@@ -240,6 +240,10 @@ function draw(dt: number): void {
     camera.position.copy(camPos);
     camera.lookAt(look.addScaledVector(camDir, 6));
   }
+  if (closeUp) {
+    camera.position.set(s.pos.x + closeUp[0], s.pos.y + closeUp[1], s.pos.z + closeUp[2]);
+    camera.lookAt(s.pos.x, s.pos.y + 0.5, s.pos.z);
+  }
   const fov = inMenu ? 50 : 62 + Math.min(20, speed * 0.4);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
@@ -248,6 +252,9 @@ function draw(dt: number): void {
   drawHud(dt);
   renderer.render(scene, camera);
 }
+
+/** For checks: look at the player from this far off, in meters. */
+let closeUp: [number, number, number] | null = null;
 
 let last = performance.now();
 let acc = 0;
@@ -278,6 +285,7 @@ const kdRace = {
   frames: () => frames,
   race: () => race,
   watch: (on: boolean) => void (watching = on),
+  closeUp: (at: [number, number, number] | null) => void (closeUp = at),
   /** Run the event forward without drawing it. */
   skipTo: (time: number) => {
     while (race.phase !== 'done' && race.time < time) tick();

@@ -51,6 +51,34 @@ function started(time: number, setup: Partial<RaceSetup> = {}): Race {
 
 const index = (id: string): number => CAST.findIndex((c) => c.id === id);
 
+describe('a roster larger than the gate', () => {
+  const roster = [...CAST, { ...CAST[0], id: 'ninth' }, { ...CAST[1], id: 'tenth' }];
+  const field = (player: number | null, seed: number): string[] => new Race({ ...base, entrants: roster, player, seed }).racers.map((r) => r.member.id);
+
+  it('always fits the player and fills the rest by seed', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const player of [0, 5, roster.length - 1]) {
+        const race = new Race({ ...base, entrants: roster, player, seed });
+        expect(race.player!.member).toBe(roster[player]);
+        expect(race.racers.filter((r) => r.isPlayer)).toHaveLength(1);
+        expect(new Set(race.racers.map((r) => r.member.id)).size).toBe(8);
+        expect(new Set(race.racers.map((r) => r.sim.pos.x)).size).toBe(8);
+        race.racers.forEach((r, i) => expect(r.index).toBe(i));
+      }
+      field(0, seed).forEach((id) => seen.add(id));
+    }
+    expect(seen.size).toBe(roster.length);
+    expect(field(0, 4)).toEqual(field(0, 4));
+  });
+
+  it('finishes a race with the last rider on the roster as the player', () => {
+    const { race } = full({ ...base, entrants: roster, player: roster.length - 1 });
+    expect(race.results().filter((r) => r.isPlayer).map((r) => r.member.id)).toEqual(['tenth']);
+    expect(race.results()).toHaveLength(8);
+  });
+});
+
 describe('a race', () => {
   const runs = [1, 2, 3, 4, 5].map((seed) => full({ ...base, seed }));
 

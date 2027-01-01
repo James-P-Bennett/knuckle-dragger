@@ -10,7 +10,7 @@
 import type { CastMember } from '../art/cast';
 import { addMeter, crashScore } from '../sim/combo';
 import { Input, NO_INPUT, Rider, TUNE, createRider, stepRider } from '../sim/rider';
-import { START_SLOTS, TERRAIN, height } from '../sim/terrain';
+import { START_SLOTS, TERRAIN, height, rng } from '../sim/terrain';
 import { newAirTrick } from '../sim/tricks';
 import { clamp, smooth } from '../sim/vec';
 import { Brain } from './brain';
@@ -20,7 +20,7 @@ export type Mode = 'race' | 'tricks';
 export type Phase = 'countdown' | 'running' | 'done';
 
 export interface RaceSetup {
-  entrants: CastMember[];
+  entrants: CastMember[]; // may be more than the gate holds, then the seed picks who rides
   player: number | null; // index into entrants, or null to let all of them ride themselves
   mode: Mode;
   skill: number; // 0 easy to 1 hard, for the whole field
@@ -35,7 +35,7 @@ export interface Racer {
   who: Personality;
   sim: Rider;
   brain: Brain;
-  input: Input; // what they pressed on the last step, for drawing and sound
+  lastInput: Input; // what they pressed on the last step, for drawing and sound
   isPlayer: boolean;
   place: number; // 1 is first
   gap: number; // seconds behind the leader, or points behind in a trick event
@@ -75,6 +75,15 @@ const WAIT = 45; // seconds the clock runs on after the player is down
 /** How much of the best possible speed the event asks of the field. */
 export const fieldEffort = (skill: number): number => 0.77 + 0.26 * clamp(skill, 0, 1);
 
+/** Who rides: the player always, and others by the luck of the seed. Roster order is kept. */
+function pickField(roster: CastMember[], player: number | null, room: number, seed: number): CastMember[] {
+  if (roster.length <= room) return roster;
+  const roll = rng(seed * 7919 + 13);
+  const draw = roster.map((_, i) => ({ i, luck: i === player ? -1 : roll() }));
+  const keep = new Set(draw.sort((a, b) => a.luck - b.luck).slice(0, room).map((d) => d.i));
+  return roster.filter((_, i) => keep.has(i));
+}
+
 export class Race {
   readonly racers: Racer[];
   readonly events: RaceEvent[] = [];
@@ -82,6 +91,7 @@ export class Race {
   time = 0; // seconds since the gate opened
   countdown: number;
   standings: Racer[];
+  private readonly playerIndex: number | null; // among the racers, not the roster
   private readonly marks: number[][]; // for each rider, the time they passed each mark
   private readonly progress: { z: number; time: number }[];
   private readonly ease: number[];
@@ -91,14 +101,15 @@ export class Race {
   private playerPlace = 0;
 
   constructor(readonly setup: RaceSetup) {
-    if (setup.entrants.length > START_SLOTS.length) throw new Error('more riders than start slots');
+    const field = pickField(setup.entrants, setup.player, START_SLOTS.length, setup.seed);
+    this.playerIndex = setup.player === null ? null : field.indexOf(setup.entrants[setup.player]);
     this.countdown = setup.countdown ?? 3;
     const hunger = setup.mode === 'tricks' ? 1 : 0;
     // The player starts in the middle of the gate, the rest fill up from the left.
-    const middle = Math.min(setup.entrants.length, START_SLOTS.length) >> 1;
-    const rest = setup.entrants.map((_, i) => i).filter((i) => i !== setup.player);
-    if (setup.player !== null) rest.splice(middle, 0, setup.player);
-    this.racers = setup.entrants.map((member, index) => {
+    const middle = field.length >> 1;
+    const rest = field.map((_, i) => i).filter((i) => i !== this.playerIndex);
+    if (this.playerIndex !== null) rest.splice(middle, 0, this.playerIndex);
+    this.racers = field.map((member, index) => {
       const slot = START_SLOTS[rest.indexOf(index)];
       const sim = createRider();
       sim.pos = { x: slot.x, y: height(slot.x, slot.z), z: slot.z };
@@ -110,8 +121,8 @@ export class Race {
         who,
         sim,
         brain: new Brain(who, setup.seed * 101 + index * 17 + 3, slot.x - TERRAIN.centerX(slot.z), hunger),
-        input: NO_INPUT,
-        isPlayer: index === setup.player,
+        lastInput: NO_INPUT,
+        isPlayer: index === this.playerIndex,
         place: index + 1,
         gap: 0,
         splits: [],
@@ -129,7 +140,7 @@ export class Race {
   }
 
   get player(): Racer | null {
-    return this.setup.player === null ? null : this.racers[this.setup.player];
+    return this.playerIndex === null ? null : this.racers[this.playerIndex];
   }
 
   step(input: Input, dt: number): void {
@@ -165,8 +176,8 @@ export class Race {
 
   private drive(r: Racer, input: Input, dt: number): void {
     const s = r.sim;
-    r.input = this.inputFor(r, input, dt);
-    stepRider(s, r.input, dt);
+    r.lastInput = this.inputFor(r, input, dt);
+    stepRider(s, r.lastInput, dt);
     if (s.events.includes('crash')) {
       r.crashes++;
       if (r.partner !== null) this.part(r, 'crash');
