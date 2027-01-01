@@ -75,8 +75,8 @@ export const FIRST_CHAIR: Course = {
     { z: 4180, v: 0.28 },
     { z: 4330, v: 0.42 },
     { z: 4560, v: 0.36 },
-    { z: 4690, v: 0.47 },
-    { z: 4820, v: 0.3 },
+    { z: 4700, v: 0.5 },
+    { z: 4830, v: 0.28 },
     { z: 4900, v: 0.22 },
   ],
 
@@ -143,7 +143,7 @@ export const FIRST_CHAIR: Course = {
     // Scrap Yard: a hip into the last set of rails.
     { x: -20, z: 3905, halfWidth: 5, length: 14, height: 2.4 },
     // Last Call.
-    { x: 0, z: 4586, halfWidth: 21, length: 30, height: 7.2 },
+    { x: 0, z: 4582, halfWidth: 21, length: 34, height: 10 },
   ],
 
   stands: [
