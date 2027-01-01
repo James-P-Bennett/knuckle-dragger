@@ -6,17 +6,18 @@ How Knuckle Dragger gets built in 28 days, split into parts and into separate wo
 
 | Date | Milestone |
 | --- | --- |
-| January 3 | Riding feels good on a test slope |
-| January 9 | A full race against rivals, start to finish |
-| January 13 | Fights and items in the race |
-| January 16 | The whole season playable with placeholder art |
-| January 20 | Feature lock. Final art and audio in |
-| January 23 | Content lock. Only bug fixes after this |
-| January 24 | Trailer and cover done |
-| **January 25** | **Submitted on itch.io** |
-| January 26 to 28 | Reserve, for review feedback only |
+| January 3 | Riding feels good. First voice and sound samples |
+| January 6 | Tricks, grinds, combos and the meter. Three riders animated. Course one blocked out |
+| January 9 | A full race against rivals on course one, with sound |
+| January 12 | Fights and items in the race |
+| **January 14** | **The whole game playable start to finish** |
+| January 15 to 21 | Open time: refining, and anything new Hazmad wants. A second, harder avalanche course is first in line |
+| January 22 | Content lock. Only bug fixes after this |
+| January 23 | Trailer and cover done |
+| **January 24** | **Submitted on itch.io** |
+| January 25 to 28 | Reserve, for review feedback only |
 
-The jam deadline is January 28 at 11:59 PM. We aim to be done three days before it.
+The jam deadline is January 28 at 11:59 PM. The game is complete two weeks before that. One week is open for new ideas and polish, and the rest is reserve.
 
 ## Rules for the work
 
@@ -39,58 +40,59 @@ The jam deadline is January 28 at 11:59 PM. We aim to be done three days before 
 * Nice to have: snow spray, board trail, speed effects.
 * Gate: Hazmad says it is fun to ride with nothing else in the game.
 
-### Part 3: Tricks and the meter (January 4 to 6)
+### Part 3: Tricks and the meter (January 1 to 6)
 
 * Must have: spins, flips, grabs, tap and hold scoring, combo chain, repeat penalty, landing check, the meter, super moves including the helicopter.
-* Nice to have: rails and grinds.
+* Must have as of January 1: rails and grinds.
 
-### Part 4: Racing (January 7 to 9)
+### Part 4: Racing (January 6 to 9)
 
 * Must have: the mountain cut into course sections, checkpoints, rival riders that race well, positions, finish and results, the trick event mode.
 * Nice to have: shortcuts, rival rubber banding that can be tuned per event.
 
-### Part 5: Fights and items (January 10 to 13)
+### Part 5: Fights and items (January 9 to 12)
 
 * Must have: grab and defend, the four direction fight, knockdowns, bailing, midair fights, rivals that know when to bail, item boxes with the first three items.
 * Nice to have: the other three items.
 
-### Part 6: The season (January 14 to 16)
+### Part 6: The season (January 10 to 14)
 
 * Must have: main menu, event ladder, saving, results, achievements, the ending, settings, a first minute that teaches the controls.
 * Nice to have: gamepad support, radio stations, local music files.
 
-### Part 7: Art (January 4 to 20, alongside parts 3 to 6)
+### Part 7: Art (January 1 to 14, alongside parts 3 to 6)
 
 * Must have: outline and cel shading, the cast with personalities, one shared skeleton and animation set, face damage, the mountain, course props, the interface look, the logo.
 * Nice to have: skis for the player, extra outfits.
 
-### Part 8: Audio (January 6 to 20, alongside parts 3 to 6)
+### Part 8: Audio (January 1 to 14, alongside parts 3 to 6)
 
 * Must have: layered soundtrack, menu music, riding, trick, crash, fight and item sounds, crowd and announcer stings.
-* Nice to have: a voice line set for each rider.
+* Must have as of January 1: an acted voice line set for each rider, with real sound engineering.
 
-### Part 9: Opening, podium and ending (January 17 to 20)
+### Part 9: Opening, podium and ending (January 10 to 14)
 
 * Must have: the live opening sequence with hold Space to skip, the podium shot, the handshake ending.
 
-### Part 10: Polish and entry (January 21 to 25)
+### Part 10: Polish and entry (January 15 to 24)
 
 * Must have: performance on an ordinary PC, testing in Chrome, Edge and Firefox on Windows, a full play through of at least 30 minutes, the trailer with one continuous 30 second take, the cover, the itch.io page, the ZIP checked against every limit, the entry form with all disclosures.
 
 ## Sessions
 
-Each session is a separate agent with its own folder and its own brief. All of them run on the same model, Claude Opus.
+The work is split across separate Claude sessions that run at the same time, each with its own copy of the code, its own branch and its own brief. All of them run on Claude Opus. The rules they share and their briefs are in [docs/sessions](sessions/README.md).
 
 | Session | Owns | Active |
 | --- | --- | --- |
-| Core | Riding, tricks, racing, fights, items. The simulation and the main loop | The whole jam |
-| Art | Shaders, characters, animation, the mountain, props | From January 4 |
-| Audio | Music system, soundtrack, sound effects | From January 6 |
-| Interface | Menus, season flow, saving, achievements, settings | From January 10 |
-| Tooling | Build, tests, the ZIP script, the prompt log, entry checks | Short jobs throughout |
-| Trailer | The opening sequence, podium, ending, trailer capture, cover | From January 17 |
+| Manager | The plan, merging into the main branch, the rules, questions for Hazmad | The whole jam |
+| KD Tricks | Riding, jumps, tricks, grinds, combos, the meter, the main loop | From January 1 |
+| KD Course | The course format, course one, scenery, fog | From January 1 |
+| KD Cast | The eight riders, skeleton, animation, faces | From January 1 |
+| KD Voice | Acted voices and the voice engineering chain | From January 1 |
+| KD Sound | The mixer, riding sound, effects, the world | From January 1 |
+| Later | Racing and rivals, fights and items, menus and season, opening and trailer | As the first sessions finish and free up |
 
-The Core session leads. It sets the interfaces the other sessions build against, and it is the only one that merges into the main branch.
+Hazmad talks to the manager. The other sessions report to the manager and send their questions there. The manager passes questions to Hazmad as short multiple choice questions he can answer from his phone.
 
 ## What Hazmad decides
 
