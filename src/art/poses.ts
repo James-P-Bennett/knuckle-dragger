@@ -403,6 +403,26 @@ const PALMS: PoseSpec = both({ x: -0.2, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 
 
 // What each rider does while waiting. This is where their personality shows first.
 const IDLES: Record<OutfitId, Clip> = {
+  // Thumbs at himself, a few punches at nobody, then dares somebody twice his size to come closer.
+  brayden: {
+    loop: true,
+    keys: [
+      [0, { ...both({ x: -0.16, y: -0.3, z: 0.34, index: 1, rest: 1, thumb: 0, px: 1, py: 0, pz: -0.2, twist: -20 }), chestPitch: -10, headPitch: -10, headRoll: 6 }],
+      [0.4, { ...both({ x: -0.16, y: -0.3, z: 0.34, index: 1, rest: 1, thumb: 0, px: 1, py: 0, pz: -0.2, twist: -20 }), chestPitch: -14, headPitch: -16, headRoll: -6, hipY: -0.02 }],
+      [1.0, { ...both({ x: -0.16, y: -0.3, z: 0.34, index: 1, rest: 1, thumb: 0, px: 1, py: 0, pz: -0.2, twist: -20 }), chestPitch: -10, headPitch: -10, headRoll: 6 }],
+      [1.3, { ...arm('L', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), ...arm('R', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), hipY: -0.1, hipPitch: 10, headPitch: 4, chestYaw: 10 }],
+      [1.42, { ...arm('L', { x: -0.1, y: 0.06, z: 0.96, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), ...arm('R', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), hipY: -0.08, hipPitch: 12, headPitch: 0, chestYaw: -18 }, 'snap'],
+      [1.62, { ...arm('L', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), ...arm('R', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), hipY: -0.1, hipPitch: 10, headPitch: 4, chestYaw: 6 }],
+      [1.74, { ...arm('L', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), ...arm('R', { x: -0.1, y: 0.06, z: 0.96, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), hipY: -0.08, hipPitch: 12, headPitch: 0, chestYaw: 20 }, 'snap'],
+      [2.0, { ...arm('L', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), ...arm('R', { x: 0.02, y: 0.02, z: 0.42, index: 1, rest: 1, thumb: 0.8, px: 0.9, py: 0, pz: -0.2 }), hipY: -0.1, hipPitch: 10, headPitch: 4 }],
+      [2.5, { ...arm('L', { x: 0.34, y: -0.55, z: 0, px: 1, py: 0, pz: -0.4 }), ...arm('R', { x: 0.1, y: -0.1, z: 0.86, px: 0, py: 1, pz: 0.1, index: 0.1, rest: 0.1, thumb: 0.2 }), chestPitch: -10, headPitch: -18, headRoll: 8 }],
+      [2.7, { ...arm('L', { x: 0.34, y: -0.55, z: 0, px: 1, py: 0, pz: -0.4 }), ...arm('R', { x: 0.1, y: -0.1, z: 0.86, px: 0, py: 1, pz: 0.1, index: 0.9, rest: 0.9, thumb: 0.2 }), chestPitch: -10, headPitch: -18, headRoll: 8 }],
+      [2.9, { ...arm('L', { x: 0.34, y: -0.55, z: 0, px: 1, py: 0, pz: -0.4 }), ...arm('R', { x: 0.1, y: -0.1, z: 0.86, px: 0, py: 1, pz: 0.1, index: 0.1, rest: 0.1, thumb: 0.2 }), chestPitch: -10, headPitch: -18, headRoll: 8 }],
+      [3.1, { ...arm('L', { x: 0.34, y: -0.55, z: 0, px: 1, py: 0, pz: -0.4 }), ...arm('R', { x: 0.1, y: -0.1, z: 0.86, px: 0, py: 1, pz: 0.1, index: 0.9, rest: 0.9, thumb: 0.2 }), chestPitch: -10, headPitch: -18, headRoll: 8 }],
+      [3.7, { ...both({ x: -0.16, y: -0.3, z: 0.34, index: 1, rest: 1, thumb: 0, px: 1, py: 0, pz: -0.2, twist: -20 }), chestPitch: -10, headPitch: -10, headRoll: 6 }],
+    ],
+    face: [[0, 'smug'], [1.2, 'focus'], [2.3, 'grin'], [3.4, 'smug']],
+  },
   // Slow nod, slow sway. Then a noise. Checks one side, checks the other, pulls the beanie down tight.
   moss: {
     loop: true,
