@@ -225,7 +225,7 @@ export const POSES = {
     rate: 8,
   },
   win: {
-    all: { hipY: -0.02, hipZ: 0, hipPitch: -2, spinePitch: -8, chestPitch: -10, headPitch: -12, twoHands: 0, ...both({ x: 0.42, y: 0.86, z: 0.12, ...FIST, px: 1, py: 0, pz: 0.2, shrug: 16 }), polePitch: 0, poleOut: 150, stickX: -0.24, stickY: 0.62, stickZ: 0.06, stickRoll: 62, stickPitch: 0 },
+    all: { hipY: -0.02, hipZ: 0, hipPitch: -2, spinePitch: -8, chestPitch: -10, headPitch: -12, twoHands: 0, ...both({ x: 0.42, y: 0.86, z: 0.12, ...FIST, px: 1, py: 0, pz: 0.2, shrug: 16 }), polePitch: 0, poleOut: 150, stickX: -0.24, stickY: 0.62, stickZ: 0.06, stickRoll: -165, stickPitch: 0 },
     board: { hipYaw: -40, spineYaw: 20, chestYaw: 12, headYaw: 8 },
     face: 'grin',
     rate: 12,
@@ -399,7 +399,7 @@ const SHARED = {
   },
 } satisfies Record<string, Clip>;
 
-const PALMS: PoseSpec = both({ x: -0.34, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 0, index: 0, rest: 0, thumb: 0.5, flex: -20, twist: -30 });
+const PALMS: PoseSpec = both({ x: -0.2, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 0, index: 0, rest: 0, thumb: 0.5, flex: -20, twist: -30 });
 
 // What each rider does while waiting. This is where their personality shows first.
 const IDLES: Record<OutfitId, Clip> = {
@@ -450,7 +450,7 @@ const IDLES: Record<OutfitId, Clip> = {
       [1.62, { hipY: -0.23, hipPitch: 32, headPitch: -30, headYaw: 30, stickRoll: -40, stickPitch: 34, stickY: -0.34, stickZ: 0.3 }, 'snap'],
       [2.2, { hipY: -0.2, hipPitch: 30, headPitch: -22, stickRoll: -34, stickPitch: 34, stickY: -0.3, stickX: -0.14, stickZ: 0.3 }],
     ],
-    face: [[0, 'focus'], [1.1, 'grin'], [2.0, 'focus']],
+    face: [[0, 'focus'], [1.1, 'eager'], [2.0, 'focus']],
   },
   // Breathes in, breathes out. One eye opens to check who is looking.
   serenity: {

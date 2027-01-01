@@ -50,7 +50,7 @@ export const CAST: CastMember[] = [
     tricks: 3,
     fight: 2,
     look: {
-      outfit: 'brayden', height: 0.72, head: 1.46,
+      outfit: 'brayden', height: 1.03, head: 1.06,
       skin: 0xf6cfae, jacket: 0x2f7fe0, pants: 0x2b2f3a, accent: 0xff4a3d, boots: 0x22252c, gear: 0xff4a3d,
       hairColor: 0xf3d55b,
     },

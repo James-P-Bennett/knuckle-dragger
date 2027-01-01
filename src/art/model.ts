@@ -28,7 +28,10 @@ export interface HeadShape {
   chin: number; // chin pushed forward
   cheek: number;
   square: number; // 0 round, 1 blocky lower face
+  angle?: number; // 1 gives a hard jaw corner that runs straight down to a narrow chin
 }
+// Half width of an angular face by height, from the chin up to the cheekbones.
+const JAW = table([[-1, 0.02], [-0.985, 0.3], [-0.9, 0.42], [-0.6, 0.8], [-0.46, 0.9], [0, 1]]);
 export const ROUND_HEAD: HeadShape = { w: 0.95, h: 1, d: 0.95, jaw: 0, chin: 0.06, cheek: 0.05, square: 0 };
 
 export class Model {
@@ -78,6 +81,12 @@ export class Model {
       const k = Math.pow(Math.pow(Math.abs(Math.sin(az)), n) + Math.pow(Math.abs(Math.cos(az)), n), -1 / n);
       x *= k;
       z *= k;
+    }
+    if (s.angle && y < 0) {
+      const ring = Math.max(0.02, Math.cos(el));
+      const k = mix(1, JAW(y)[0] / ring, s.angle);
+      x *= k;
+      z *= mix(1, k, 0.5);
     }
     // A fuller jaw line: the lower face keeps its width longer than a ball would.
     const full = 1 + low * (0.1 + s.jaw);

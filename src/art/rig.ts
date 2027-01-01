@@ -297,6 +297,10 @@ export class Rig {
     this.turnBy('chest', euler(q, g('chestPitch'), cy, g('chestRoll')));
     this.turnBy('neck', euler(q, g('headPitch') * 0.4, hy * 0.4, g('headRoll') * 0.4));
     this.turnBy('head', euler(q, g('headPitch') * 0.6, hy * 0.6, g('headRoll') * 0.6));
+    // People keep their eyes level when the body tips, so take most of that tilt back out.
+    eul.setFromQuaternion(this.q[B.head], 'YXZ');
+    const tilt = g('headRoll') * RAD;
+    if (Math.abs(eul.z) < 1.2) this.set('head', q.setFromEuler(eul.set(eul.x, eul.y, tilt + (eul.z - tilt) * 0.35, 'YXZ')).clone());
 
     // Board or skis.
     const gearQ = euler(new THREE.Quaternion(), g('gearPitch'), g('gearYaw'), g('gearRoll'));
@@ -388,8 +392,8 @@ export class Rig {
       for (const [n, curl] of [[`index${s}`, c('index')], [`index2${s}`, c('index')], [`rest${s}`, c('rest')], [`rest2${s}`, c('rest')]] as [BoneName, number][]) {
         this.turnBy(n, q.setFromAxisAngle(FRONT, -k * curl * (n.includes('2') ? 105 : 80) * RAD));
       }
-      const tq = new THREE.Quaternion().setFromAxisAngle(FRONT, -k * c('thumb') * 75 * RAD);
-      tq.multiply(new THREE.Quaternion().setFromAxisAngle(V(ARM_DIR[s].y, -ARM_DIR[s].x, 0), k * (1 - c('thumb')) * 25 * RAD));
+      const tq = new THREE.Quaternion().setFromAxisAngle(FRONT, -k * c('thumb') * 62 * RAD);
+      tq.multiply(new THREE.Quaternion().setFromAxisAngle(V(ARM_DIR[s].y, -ARM_DIR[s].x, 0), k * ((1 - c('thumb')) * 20 - c('thumb') * 105) * RAD));
       this.turnBy(`thumb${s}`, tq);
 
       // Poles hang from the fist and trail behind.

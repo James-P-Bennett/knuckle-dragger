@@ -72,6 +72,7 @@ export const EXPRESSIONS = {
   focus: mood({ browTilt: 0.6, browY: -0.25, lid: 0.28, lidTilt: 0.35, low: 0.16, smile: -0.05, smirk: 0.25, wide: 0.9 }),
   scream: mood({ browTilt: 1, browY: -0.4, lid: 0.08, lidTilt: 0.7, eye: 1.1, pupil: 0.55, open: 1.2, wide: 1.2, smile: -0.35, tongue: 1 }),
   dizzy: mood({ browY: 0.5, browTilt: -0.6, lid: 0.35, low: 0.1, eye: 1.05, pupil: 0.6, open: 0.35, wide: 0.9, smile: -0.35, tongue: 1, sweat: 1 }),
+  eager: mood({ browTilt: 0.75, browY: 0.05, browArch: 0.5, lid: 0.12, lidTilt: 0.5, low: 0.22, open: 0.52, wide: 1.25, smile: 0.85 }),
   sleep: mood({ browY: 0.3, lid: 1, low: 0, open: 0.16, wide: 0.5, smile: 0.1 }),
   sweet: mood({ browY: 0.45, browTilt: -0.35, browArch: 0.8, lid: 0.15, low: 0.4, smile: 0.9, wide: 1, blush: 1 }),
 } satisfies Record<string, Mood>;
@@ -252,13 +253,13 @@ export class Face {
     const lid = Math.min(1, Math.max(m.lid + (bruised ? 0.34 : 0), this.blink));
     const low = Math.min(0.9, m.low + (bruised ? 0.12 : 0)) * (1 - this.blink * 0.5);
     // The open part of the eye: an oval cut by the two lids. Skin shows where the lids are.
-    const topAt = (u: number) => h * (1 - 2 * lid) + m.lidTilt * 0.14 * u * k + (1 - u * u) * 0.05;
-    const lowAt = (u: number) => -h * (1 - 1.1 * low) + (1 - u * u) * low * 0.12 - (low > 0.02 ? 0 : 1);
+    const topAt = (u: number) => h * (1 - 2 * lid) + m.lidTilt * 0.14 * u * k + (1 - u * u) * 0.15 * Math.min(1, lid * 3) - 0.04;
+    const lowAt = (u: number) => -h * (1 - 1.1 * low) + (u * u - 0.35) * Math.min(1, low * 4) * 0.07 - (low > 0.02 ? 0 : 1);
     const upper: [number, number][] = [];
     const lower: [number, number][] = [];
     for (let i = 0; i <= 28; i++) {
       const u = -Math.cos((i / 28) * Math.PI);
-      const arc = h * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.3)), 1 / 2.3);
+      const arc = h * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.1)), 1 / 2.1);
       const top = Math.min(arc, topAt(u));
       const bot = Math.max(-arc, lowAt(u));
       upper.push([x0 + u * w, y0 + Math.max(top, bot)]);
