@@ -97,7 +97,7 @@ SCRIPTS.pack = (() => {
   } satisfies Script;
 })();
 
-const bank = new Bank();
+const bank = new Bank(true);
 export async function renderRide(name: string): Promise<Float32Array[]> {
   const script = SCRIPTS[name];
   await bank.load();

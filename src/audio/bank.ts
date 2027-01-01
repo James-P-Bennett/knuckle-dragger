@@ -10,6 +10,15 @@ export const URLS = import.meta.glob<string>('/assets/sfx/*.ogg', { query: '?url
 
 export const SOUND_NAMES = Object.keys(BANK) as SoundName[];
 
+/**
+ * The only sounds the game plays: the ones Hazmad approved. Everything else stays silent until
+ * a new version passes. Events still fire as normal, so no caller has to change.
+ */
+const APPROVED: ReadonlySet<SoundName> = new Set<SoundName>([
+  'ui-move', 'ui-pick', 'ui-back', 'ui-no', 'ui-tab', 'ui-start', 'unlock', 'spin', 'super', 'bleep',
+]);
+export const isApproved = (name: SoundName): boolean => APPROVED.has(name);
+
 interface Entry { gains: number[]; loop?: [number, number] }
 const entry = (n: SoundName): Entry => BANK[n];
 
@@ -33,6 +42,9 @@ export class Bank {
   private loading: Promise<void> | null = null;
   failed: string[] = [];
 
+  /** everything: also load and play the sounds that are not approved. Only for the demo pages. */
+  constructor(private everything = false) {}
+
   /** Fetch and decode everything. Works before the first key press. Safe to call twice. */
   load(): Promise<void> {
     this.loading ??= this.loadAll();
@@ -41,7 +53,7 @@ export class Bank {
 
   private async loadAll(): Promise<void> {
     const decoder = new OfflineAudioContext(1, 1, 48000);
-    await Promise.all(SOUND_NAMES.map(async (name) => {
+    await Promise.all(SOUND_NAMES.filter((n) => this.everything || isApproved(n)).map(async (name) => {
       const takes = await Promise.all(filesOf(name).map(async (f) => {
         try {
           const res = await fetch(URLS[f]);

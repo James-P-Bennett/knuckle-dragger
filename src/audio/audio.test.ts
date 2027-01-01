@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BANK } from './bank.gen';
-import { SOUND_NAMES, URLS, filesOf, pickTake } from './bank';
+import { SOUND_NAMES, isApproved, URLS, filesOf, pickTake } from './bank';
 import { duckTarget, place, voiceWins } from './mixer';
 import { RIDER_EVENTS, soundsFor } from './rider-sounds';
 import { startGrind } from '../sim/grind';
@@ -87,6 +87,10 @@ describe('mixer math', () => {
 });
 
 describe('sound files', () => {
+  it('lets only the approved sounds into the game', () => {
+    expect(SOUND_NAMES.filter(isApproved).sort()).toEqual(
+      ['bleep', 'spin', 'super', 'ui-back', 'ui-move', 'ui-no', 'ui-pick', 'ui-start', 'ui-tab', 'unlock']);
+  });
   it('has a file for every take', () => {
     for (const n of SOUND_NAMES) for (const f of filesOf(n)) expect(URLS[f], f).toBeTruthy();
     expect(SOUND_NAMES.length).toBe(Object.keys(BANK).length);
