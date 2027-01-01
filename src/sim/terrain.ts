@@ -5,8 +5,9 @@
 // uses, and it always answers for the course that is loaded.
 
 import { FIRST_CHAIR } from '../course/first-chair';
-import { Checkpoint, Rail, Solid, StartSlot, Terrain, Tree, buildTerrain, rng } from '../course/build';
+import { Checkpoint, Solid, StartSlot, Terrain, Tree, buildTerrain, rng } from '../course/build';
 import type { Course, Kicker } from '../course/format';
+import type { Rail } from './rails';
 import type { V3 } from './vec';
 
 export { rng };
@@ -27,7 +28,10 @@ export let CHECKPOINTS: Checkpoint[] = TERRAIN.checkpoints;
 export let START_SLOTS: StartSlot[] = TERRAIN.startSlots;
 export let RAILS: Rail[] = TERRAIN.rails;
 
-/** Switch to another course. Scenery built for the old one has to be built again. */
+/**
+ * Switch to another course. Scenery built for the old one has to be built again,
+ * and the new RAILS have to be handed to setRails in rails.ts.
+ */
 export function loadCourse(course: Course): Terrain {
   TERRAIN = buildTerrain(course);
   COURSE_LENGTH = course.length;
