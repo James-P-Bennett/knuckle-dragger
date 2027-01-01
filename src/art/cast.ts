@@ -38,14 +38,14 @@ export interface CastMember {
 export const CAST: CastMember[] = [
   {
     id: 'brayden',
-    name: 'Brayden Pike',
+    name: 'Moss Delaney',
     nick: 'The Lookout',
     age: 26,
     ride: 'board',
     line: 'Dude. Do not look now, but that tree has been following us.',
     bio: 'Talks slow, rides loose and is deeply chill for about nine seconds at a time. Then he remembers the lift cameras, the helicopters and whatever lives in the trees. The foil under the beanie is for safety.',
     perk: 'Light and quick off the line, and his cheap shots sting.',
-    flaw: 'Can be thrown like a rag doll.',
+    flaw: 'Paranoid. Backs down from a fight before it even starts.',
     speed: 4,
     tricks: 3,
     fight: 2,
