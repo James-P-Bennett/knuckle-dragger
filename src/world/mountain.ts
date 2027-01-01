@@ -10,11 +10,14 @@ import { buildSky } from './sky';
 import type { World } from './world';
 
 const HAZE = new THREE.Color(0xc4dbf6);
-const NEAR_TREES = 230;
 const SIGHT = 760;
 const BEHIND = 140;
+/** An outline goes once it is this thin or thinner on a screen 1,080 dots high, in dots. */
+const THIN = 0.35;
+const DOTS = 900; // how many dots one meter takes up from one meter away, at most
 
 export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
+  let gone = false;
   const group = new THREE.Group();
   const massif = buildMassif();
   const sky = buildSky(massif.mesh, MOOD);
@@ -25,41 +28,74 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
   sun.position.copy(LOW_SUN);
   const sky0 = new THREE.HemisphereLight(0xdfeaff, 0x8a9fd6, 1.15);
   const pieces = new THREE.Group();
+  // Nothing in here moves by itself, and there are far too many pieces to check on every frame.
+  pieces.updateMatrixWorld = () => {};
   group.add(sky0, sun, sky.group, pieces);
   const top = terrain.height(terrain.centerX(0), 0);
 
   // Every piece, with the stretch of course it covers, so only what is near gets drawn.
-  const detail: { object: THREE.Object3D; from: number; to: number; near: number; far: number }[] = [];
-  /** Drawn while its start is between near and far meters ahead of the camera. */
-  const add = (object: THREE.Object3D, near = -Infinity, far = SIGHT): void => {
+  interface Detail {
+    object: THREE.Object3D;
+    box: THREE.Box3;
+    /** Its outlines, and how far off each can still be seen. */
+    lines: { mesh: THREE.Object3D; within: number }[];
+  }
+  const detail: Detail[] = [];
+  const sizeOf = new THREE.Matrix4();
+  const add = (object: THREE.Object3D): void => {
     pieces.add(object);
     object.updateMatrixWorld(true);
-    object.traverse((o) => (o.matrixAutoUpdate = false));
-    const b = new THREE.Box3().setFromObject(object);
-    detail.push({ object, from: b.min.z, to: b.max.z, near: near || -Infinity, far });
+    const lines: Detail['lines'] = [];
+    object.traverse((o) => {
+      o.matrixAutoUpdate = false;
+      if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || !o.material.userData.thick) return;
+      let size = o.matrixWorld.getMaxScaleOnAxis();
+      if (o instanceof THREE.InstancedMesh) {
+        let most = 0;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, sizeOf);
+          most = Math.max(most, sizeOf.getMaxScaleOnAxis());
+        }
+        size *= most;
+      }
+      // The brush is about twice as wide as its name says.
+      lines.push({ mesh: o, within: (o.material.userData.thick * 2 * size * DOTS) / THIN });
+    });
+    detail.push({ object, box: new THREE.Box3().setFromObject(object), lines });
   };
   for (const g of [
-    buildMountainSnow(terrain, snow),
     buildBridges(terrain, snow),
     buildRamps(terrain, snowPaint(shade, { offset: true })),
     buildGrinds(terrain),
     buildIce(terrain, snow),
     buildSignage(terrain),
   ]) for (const o of [...g.children]) add(o);
+  // Only the snow in sight is built before the first picture. The rest follows a strip at a time
+  // while everybody waits in the gate, or at once if the camera gets there first.
+  const strips = buildMountainSnow(terrain, snow);
+  const lay = (to: number): void => {
+    while (strips.length && strips[0].from < to) add(strips.shift()!.make());
+  };
+  lay(SIGHT);
+  const layRest = async (): Promise<void> => {
+    while (strips.length && !gone) {
+      await new Promise((r) => setTimeout(r, 12));
+      if (strips.length && !gone) lay(strips[0].from + 1);
+    }
+  };
   const sets = buildSets(terrain, snow);
   for (const o of sets.pieces) add(o);
   const hops = sets.jumping.map((j) => {
     add(j.group);
     return { ...j, at: detail[detail.length - 1] };
   });
-  groves.group.traverse((o) => (o.matrixAutoUpdate = false));
-  pieces.add(groves.group);
+  for (const o of [...groves.children]) add(o);
   scene.add(group);
 
-  let gone = false;
-  const ready = buildCrags(terrain, (g, near, far) => {
-    if (!gone) add(g, near, far);
+  const crags = buildCrags(terrain, (g) => {
+    if (!gone) add(g);
   }).catch((e: unknown) => console.warn('scenery did not load', e));
+  const ready = Promise.all([crags, layRest()]).then(() => {});
 
   const before = { fog: scene.fog, background: scene.background };
   const fog = new THREE.Fog(HAZE.clone(), 260, 1250);
@@ -97,6 +133,7 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
     update(camera, dt) {
       time += dt;
       const z = camera.position.z;
+      lay(z + SIGHT);
       const f = terrain.fogAt(z);
       thick = f.amount;
       fog.near = 260 * Math.pow(f.near / 260, f.amount);
@@ -108,14 +145,19 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
       massif.follow(camera, top, f.amount * 0.82);
       setMood(z);
       fog.color.copy(HAZE).multiply(MOOD.sky.value);
-      for (const l of groves.lods) {
-        const near = Math.abs(l.z - z) < NEAR_TREES;
-        l.near.visible = near;
-        l.far.visible = !near;
+      for (const d of detail) {
+        const { min, max } = d.box;
+        d.object.visible = max.z > z - BEHIND && min.z < z + SIGHT;
+        if (!d.object.visible) continue;
+        const away = d.box.distanceToPoint(camera.position);
+        for (const l of d.lines) l.mesh.visible = away < l.within;
+        const { within } = d.object.userData;
+        if (within === undefined) continue;
+        d.object.children[0].visible = away < within;
+        d.object.children[1].visible = away >= within;
       }
-      for (const d of detail) d.object.visible = d.to > z - BEHIND && d.from < z + d.far && d.from >= z + d.near;
       for (const h of hops) {
-        if (!h.at.object.visible || h.at.from > z + 260) continue;
+        if (!h.at.object.visible || h.at.box.min.z > z + 260) continue;
         h.group.position.y = Math.max(0, Math.sin(time * 7 + h.phase)) * 0.22;
         h.group.updateMatrix();
         h.group.updateMatrixWorld(true);

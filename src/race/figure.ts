@@ -25,6 +25,19 @@ function nameTag(name: string, color: string): THREE.Sprite {
   return s;
 }
 
+/** The left part of the screen the progress bar stands in, as a share of the width. */
+const EDGE = 0.08;
+const at = new THREE.Vector3();
+
+/** True when no part of the tag reaches into the strip kept for the progress bar. */
+function clearOfEdge(camera: THREE.Camera, tag: THREE.Sprite): boolean {
+  camera.updateMatrixWorld();
+  at.copy(tag.position).applyMatrix4(camera.matrixWorldInverse);
+  if (at.z >= 0) return false;
+  at.x -= tag.scale.x / 2;
+  return at.applyMatrix4(camera.projectionMatrix).x > EDGE * 2 - 1;
+}
+
 export class Figure {
   private readonly view: RiderView;
   private readonly tag: THREE.Sprite;
@@ -52,6 +65,7 @@ export class Figure {
     this.tag.scale.set(2.4 * k, 0.6 * k, 1);
     this.tag.position.copy(this.view.root.position);
     this.tag.position.y += 2.3 + 0.3 * k;
+    if (this.tag.visible) this.tag.visible = clearOfEdge(camera, this.tag);
   }
 
   dispose(): void {

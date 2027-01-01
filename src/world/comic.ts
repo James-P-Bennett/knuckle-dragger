@@ -83,6 +83,7 @@ export function comicInk(thick: number, shell = false): THREE.Material {
     );
   };
   m.customProgramCacheKey = () => `brush${t}${shell}`;
+  m.userData.thick = thick;
   return m;
 }
 

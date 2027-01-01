@@ -3,7 +3,7 @@
 import type { Rail } from '../sim/rails';
 import { V3, clamp, norm, smooth, v3 } from '../sim/vec';
 import { Surface, WALL, buildCuts, edgeAt } from './cuts';
-import type { Block, Course, Deck, Key, Kicker, RailSpec } from './format';
+import type { Block, Course, Deck, Key, Kicker, RailSpec, WallSpec } from './format';
 
 /** The bank and the forest beyond the groomed snow. */
 const BANK_RISE = 13;
@@ -292,22 +292,46 @@ export function buildTerrain(course: Course): Terrain {
 
   function baseHeight(x: number, z: number): number {
     const y = wholeHeight(x, z);
-    return cuts.any ? y - cuts.depth(x - line.at(z), z) : y;
+    return cuts.any ? y - cuts.depth(x - rowAt(z).line, z) : y;
+  }
+
+  // What only depends on z is the same all the way across the hill, and the snow is asked for row by
+  // row with a second row one step down, so the last two rows are kept.
+  interface Row { z: number; line: number; width: number; fall: number; tilt: number; bank: number; roll: number; walls: WallSpec[] }
+  const blank = (): Row => ({ z: NaN, line: 0, width: 0, fall: 0, tilt: 0, bank: 1, roll: 0, walls: [] });
+  let newer = blank();
+  let older = blank();
+  function rowAt(z: number): Row {
+    if (newer.z === z) return newer;
+    const q = older;
+    older = newer;
+    newer = q;
+    if (q.z === z) return q;
+    q.z = z;
+    q.line = line.at(z);
+    q.width = width.at(z);
+    q.fall = fall.at(z);
+    q.tilt = tilt.at(z);
+    q.bank = bank ? bank.at(z) : 1;
+    q.roll = roll.at(z);
+    q.walls = wallsAt(z);
+    return q;
   }
 
   /** The snow before any cliff or crevasse is cut into it. */
   function wholeHeight(x: number, z: number): number {
-    const xr = x - line.at(z);
-    const w = width.at(z);
+    const row = rowAt(z);
+    const xr = x - row.line;
+    const w = row.width;
     const off = Math.abs(xr);
-    let y = top - fall.at(z);
+    let y = top - row.fall;
     // Tilt holds across the groomed snow and levels out past it.
     const reach = w + 12;
-    y -= tilt.at(z) * reach * Math.tanh(xr / reach);
+    y -= row.tilt * reach * Math.tanh(xr / reach);
     // Banks keep riders on the course.
     const past = off - w;
     if (past > 0) {
-      const rise = bank ? bank.at(z) : 1;
+      const rise = row.bank;
       y += BANK_RISE * rise * smooth(past / BANK_RUN);
       // Beyond the bank the mountain climbs on one side and drops away on the other.
       const out = off - w - BANK_RUN;
@@ -320,7 +344,7 @@ export function buildTerrain(course: Course): Terrain {
     y += shaped(xr, z);
     const rock = spines.length ? spineIn(xr, z) : null;
     if (rock && rock.deep > 0) y += rock.height * Math.min(1, rock.deep / 1.2);
-    for (const wall of wallsAt(z)) {
+    for (const wall of row.walls) {
       if (z < wall.from || z > wall.to || xr * wall.side < w - 10) continue;
       // The ends come down as snow slopes, so the rock never shows its thin side.
       const run = Math.min(Math.max(25, wall.height * 1.7), (wall.to - wall.from) / 2);
@@ -332,7 +356,7 @@ export function buildTerrain(course: Course): Terrain {
       y += wall.height * rise * (0.82 + 0.18 * Math.sin(z * 0.075 + wall.from) * Math.sin(z * 0.031 + wall.side)) * clamp((off - w - wall.out - 1.5 * Math.sin(z * 0.17)) / 1.5, 0, 1);
     }
     // Rollers and a little variation across the slope.
-    const r = roll.at(z);
+    const r = row.roll;
     y += r * Math.sin(z * 0.052) * (0.75 + 0.25 * Math.sin(z * 0.011 + 1.3));
     y += 0.3 * r * Math.sin(x * 0.06 + z * 0.02);
     return y;

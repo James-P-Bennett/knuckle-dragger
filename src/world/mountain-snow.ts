@@ -68,12 +68,45 @@ export function bakeShade(t: Terrain): Shade {
   const sz = LOW_SUN.z / flat;
   const rise = LOW_SUN.y / flat;
 
+  // The highest snow in each tile, and then in everything a ray from that tile can pass over. Most
+  // rays climb clear of that after a step or two and need not be followed to the end.
+  const TILE = 16;
+  const LONG = 75;
+  const tw = Math.ceil(w / TILE) + 1;
+  const tn = Math.ceil(n / TILE) + 1;
+  const peak = new Float32Array(tw * tn).fill(-Infinity);
+  for (let j = 0; j < gn; j++) {
+    for (let i = 0; i < gw; i++) {
+      // A spot between two corners reads both, so a corner on a seam counts for the tiles around it.
+      for (const q of [Math.max(0, j * G - 2), j * G + 2]) {
+        for (const p of [Math.max(0, i * G - 2), i * G + 2]) {
+          const k = Math.min(tn - 1, Math.floor(q / TILE)) * tw + Math.min(tw - 1, Math.floor(p / TILE));
+          peak[k] = Math.max(peak[k], ground[j * gw + i]);
+        }
+      }
+    }
+  }
+  const above = new Float32Array(tw * tn);
+  for (let j = 0; j < tn; j++) {
+    for (let i = 0; i < tw; i++) {
+      const di = Math.trunc((sx * LONG) / TILE) + Math.sign(sx);
+      const dj = Math.trunc((sz * LONG) / TILE) + Math.sign(sz);
+      let m = -Infinity;
+      for (let q = Math.max(0, Math.min(j, j + dj)); q <= Math.min(tn - 1, Math.max(j, j + dj)); q++) {
+        for (let p = Math.max(0, Math.min(i, i + di)); p <= Math.min(tw - 1, Math.max(i, i + di)); p++) m = Math.max(m, peak[q * tw + p]);
+      }
+      above[j * tw + i] = m;
+    }
+  }
+
   const dark = new Float32Array(w * n).fill(-9);
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < w; i++) {
       const y = at(i, j);
+      const room = above[Math.floor(j / TILE) * tw + Math.floor(i / TILE)] - y;
       let m = -9;
-      for (let s = 2.5; s < 75; s += 2.5) m = Math.max(m, at(i + sx * s, j + sz * s) - y - rise * s);
+      // The picture only tells REACH either way apart, so stop once the answer is past that.
+      for (let s = 2.5; s < LONG && m < REACH && room - rise * s > -REACH; s += 2.5) m = Math.max(m, at(i + sx * s, j + sz * s) - y - rise * s);
       dark[j * w + i] = m;
     }
   }
@@ -258,8 +291,13 @@ export class Sheet {
   }
 }
 
-export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group {
-  const group = new THREE.Group();
+/** One strip of snow across the whole hill, built when it is first asked for. */
+export interface Strip {
+  from: number;
+  make(): THREE.Mesh;
+}
+
+export function buildMountainSnow(t: Terrain, mat: THREE.Material): Strip[] {
   const end = t.course.length + t.course.runout + 380;
   const n = new THREE.Vector3();
   const nc = COLUMNS.length;
@@ -277,7 +315,7 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
     if (gorge) return sheet.add([x, y, z], n, x - t.centerX(z), half, 0, below > gorge.floor ? 1 : 0);
     return sheet.add([x, y, z], n, x - t.centerX(z), half, below, t.surfaceAt(x, z) === 'ice' ? 1 : 0);
   };
-  for (let from = -200; from < end; from += STRIP) {
+  const strip = (from: number): THREE.Mesh => {
     const sheet = new Sheet();
     const rows = STRIP / ROW;
     for (let j = 0; j <= rows; j++) {
@@ -311,9 +349,11 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
         }
       }
     }
-    group.add(new THREE.Mesh(sheet.build(), mat));
-  }
-  return group;
+    return new THREE.Mesh(sheet.build(), mat);
+  };
+  const strips: Strip[] = [];
+  for (let from = -200; from < end; from += STRIP) strips.push({ from, make: () => strip(from) });
+  return strips;
 }
 
 /** Snow bridges: a thick slab with a ragged belly, lying where the course data puts a deck. */
