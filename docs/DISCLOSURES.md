@@ -30,6 +30,12 @@ Scanned models from [Poly Haven](https://polyhaven.com), all under CC0 1.0 (publ
 * [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03) by Jenelle van Heerden and Dario Barresi: boulders
 * [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) by Jenelle van Heerden and Rico Cilliers: fallen trees
 
+Fonts, all under the SIL Open Font License 1.1, files unmodified, license texts shipped with the game. Added January 1.
+
+* [Knewave](https://fonts.google.com/specimen/Knewave) by Tyler Finck: place, trick names, callouts
+* [Barlow Condensed ExtraBold](https://fonts.google.com/specimen/Barlow+Condensed) by The Barlow Project Authors: numbers, menus, help
+* [Patrick Hand SC](https://fonts.google.com/specimen/Patrick+Hand+SC) by The Patrick Hand Authors: balloons, captions
+
 Sound recordings from [Freesound](https://freesound.org), all under CC0, are being auditioned. The ones that end up in the game will be listed here with their authors.
 
 ## Reused work
