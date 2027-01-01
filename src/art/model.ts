@@ -12,6 +12,8 @@ export type Side = 'L' | 'R';
 export const SIDES: readonly Side[] = ['L', 'R'];
 export const sgn = (s: Side) => (s === 'L' ? 1 : -1);
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const PEN_INK = 0x1d1a24;
+const fine = () => coarse(100, 0) === 100; // the close up model, not the race one
 const UP = V(0, 1, 0);
 const FRONT = V(0, 0, 1);
 
@@ -28,7 +30,33 @@ export interface HeadShape {
   chin: number; // chin pushed forward
   cheek: number;
   square: number; // 0 round, 1 blocky lower face
+  tuck?: number; // pulls locks of hair in to fit a narrower head
+  nose?: number; // 1 is an ordinary nose
+  real?: number; // 1 sculpts a believable face into the head
+  angle?: number; // 1 gives a hard jaw corner that runs straight down to a narrow chin
 }
+const bump = (x: number, at: number, wide: number) => Math.exp(-(((x - at) / wide) ** 2));
+// A believable face: brow, eye sockets, nose, cheekbones, lips and chin, in head radius units.
+function features(az: number, y: number, k: number, big: number): number {
+  const a = Math.abs(az);
+  const nose = smooth(0.2, -0.24, y) * (1 - smooth(-0.27, -0.36, y));
+  return (
+    k *
+    (0.045 * bump(y, 0.24, 0.1) * bump(a, 0.32, 0.3) -
+      0.085 * bump(y, 0.05, 0.13) * bump(a, 0.37, 0.2) +
+      (0.04 + 0.2 * nose * big) * bump(az, 0, (0.085 + 0.05 * nose) * Math.sqrt(big)) * smooth(0.26, 0.1, y) * (1 - smooth(-0.27, -0.36, y)) +
+      0.05 * nose * smooth(-0.1, -0.24, y) * bump(a, 0.15, 0.07) +
+      0.05 * bump(y, -0.14, 0.12) * bump(a, 0.78, 0.25) -
+      0.05 * bump(y, -0.48, 0.16) * bump(a, 0.8, 0.25) +
+      0.05 * bump(y, -0.53, 0.14) * bump(az, 0, 0.3) +
+      0.035 * bump(y, -0.47, 0.035) * bump(az, 0, 0.2) +
+      0.045 * bump(y, -0.585, 0.04) * bump(az, 0, 0.17) -
+      0.035 * bump(y, -0.68, 0.05) * bump(az, 0, 0.22) +
+      0.075 * bump(y, -0.84, 0.1) * bump(az, 0, 0.3))
+  );
+}
+// Half width of an angular face by height, from the chin up to the cheekbones.
+const JAW = table([[-1, 0.02], [-0.985, 0.3], [-0.9, 0.42], [-0.6, 0.8], [-0.46, 0.9], [0, 1]]);
 export const ROUND_HEAD: HeadShape = { w: 0.95, h: 1, d: 0.95, jaw: 0, chin: 0.06, cheek: 0.05, square: 0 };
 
 export class Model {
@@ -79,26 +107,35 @@ export class Model {
       x *= k;
       z *= k;
     }
+    if (s.angle && y < 0) {
+      const ring = Math.max(0.02, Math.cos(el));
+      const k = mix(1, JAW(y)[0] / ring, s.angle);
+      x *= k;
+      z *= mix(1, k, 0.5);
+    }
     // A fuller jaw line: the lower face keeps its width longer than a ball would.
     const full = 1 + low * (0.1 + s.jaw);
     const cheek = s.cheek * Math.exp(-Math.pow((y + 0.3) / 0.25, 2)) * Math.exp(-Math.pow((Math.abs(az) - 0.75) / 0.5, 2));
     const chin = s.chin * Math.exp(-Math.pow((y + 0.8) / 0.22, 2)) * Math.max(0, Math.cos(az)) ** 2;
     const p = V(x * s.w * full, y * s.h, z * s.d * (1 + low * 0.04) + chin);
     const len = p.length();
-    p.multiplyScalar((len + cheek + push) / len);
+    p.multiplyScalar((len + cheek + (s.real ? features(az, y, s.real, s.nose ?? 1) : 0) + push) / len);
     return p.multiplyScalar(this.R).add(this.headAt);
   }
 
   skull(): void {
-    const rows = coarse(26, 14);
-    const cols = coarse(36, 20);
+    const real = (this.headShape.real ?? 0) > 0;
+    const rows = real ? coarse(72, 21) : coarse(26, 14);
+    const cols = real ? coarse(88, 24) : coarse(36, 20);
     const w: Weights = [[B.head, 1]];
     this.sc.grid(
       rows,
       cols,
       (r, c) => {
         const el = -Math.PI / 2 + (r / rows) * Math.PI;
-        const az = -Math.PI + (c / cols) * Math.PI * 2;
+        const q = (c / cols) * 2 - 1;
+        // A sculpted face gets most of its columns at the front.
+        const az = Math.PI * (real ? Math.sign(q) * Math.pow(Math.abs(q), 1.5) : q);
         const u = 0.5 + (az * Math.cos(el)) / (2 * FACE_SPAN);
         const v = 0.5 + el / (2 * FACE_SPAN);
         const back = Math.abs(az) > 2.1;
@@ -109,7 +146,7 @@ export class Model {
         };
       },
       this.look.skin,
-      { wrap: true, skin: true },
+      { wrap: true, skin: true, ink: real ? 0.5 : 1 },
     );
   }
 
@@ -151,17 +188,25 @@ export class Model {
   }
 
   // A lock of hair or a strap on the head. Points are in head radius units from the middle of the head.
-  lock(pts: readonly (readonly [number, number, number])[], r0: number, r1: number, color: Color, o: PieceOptions & { flat?: number; mid?: number; rows?: number; cols?: number } = {}): void {
+  lock(pts: readonly (readonly [number, number, number])[], r0: number, r1: number, color: Color, o: PieceOptions & { flat?: number; mid?: number; rows?: number; cols?: number; front?: THREE.Vector3; bare?: boolean } = {}): Loft {
     const R = this.R;
+    const tuck = this.headShape.tuck ?? 1;
     const size = table([[0, r0], [0.45, o.mid ?? mix(r0, r1, 0.35)], [1, r1]]);
-    strand(
+    const l = strand(
       this.sc,
-      pts.map((p) => V(...p).multiplyScalar(R).add(this.headAt)),
+      pts.map((p) => V(p[0] * tuck, p[1], p[2]).multiplyScalar(R).add(this.headAt)),
       (u) => [size(u)[0] * R, size(u)[0] * R * (o.flat ?? 1)],
       [[B.head, 1]],
       color,
       { rows: 7, cols: 8, cap0: r0 * R * 0.6, cap1: r1 * R * 0.6, ...o },
     );
+    if (this.headShape.real && !o.bare) this.strands(l, color);
+    return l;
+  }
+  // Pen lines that run along a lock of hair.
+  private strands(l: Loft, color: Color, wide = 0.0022): void {
+    const line = shade(color, 0.34);
+    for (const [a, u0, u1] of [[-0.8, 0.08, 0.8], [0.15, 0.2, 0.95], [0.95, 0.05, 0.7], [2.4, 0.1, 0.85], [3.7, 0.2, 0.9]]) l.stroke(this.sc, [[u0, a], [(u0 + u1) / 2, a + 0.12], [u1, a - 0.05]], wide, line, { rows: 12 });
   }
   onHead(x: number, y: number, z: number): THREE.Vector3 {
     return V(x, y, z).multiplyScalar(this.R).add(this.headAt);
@@ -175,6 +220,7 @@ export class Model {
     }
   }
   nose(w = 0.12, h = 0.12, d = 0.16, y = -0.13, tone = 0.9): void {
+    if (this.headShape.real) return; // already part of the head
     const p = this.headPoint(0, y, 0.02);
     this.ball('head', p, this.R, shade(this.look.skin, tone), { scale: [w, h, d], skin: true, ink: 0.55 });
   }
@@ -201,7 +247,7 @@ export class Model {
     const c = smooth(0.2, 0.36, t);
     return [[B.hips, 1 - s], [B.spine, s * (1 - c)], [B.chest, s * c]];
   }
-  torso(rows: readonly (readonly number[])[], o: { square?: number; weights?: (t: number) => Weights } = {}): Loft {
+  torso(rows: readonly (readonly number[])[], o: { square?: number; weights?: (t: number) => Weights; relief?: (t: number, a: number) => number } = {}): Loft {
     return new Loft({
       path: (t) => V(0, this.torsoY(t), 0),
       size: table(rows),
@@ -210,6 +256,7 @@ export class Model {
       t0: rows[0][0],
       t1: rows[rows.length - 1][0],
       square: o.square ?? 2.5,
+      relief: o.relief,
     });
   }
   // The rider's own shape plus cloth. Rows can then be changed by an outfit.
@@ -239,9 +286,15 @@ export class Model {
     return l;
   }
 
+  // Cloth that bunches where a body bends. Snug is 0 for a loose fit and 1 for tights.
+  private folds(snug: number, out: number, leg: boolean): (t: number, a: number) => number {
+    const k = 1 - 0.75 * snug;
+    return (t, a) => k * (0.008 * Math.sin(t * 27 + a * 1.5) * Math.exp(-(((t - 1) / 0.2) ** 2)) + (leg ? 0.007 : 0.006) * Math.sin(t * 36 + Math.sin(a * 2 + out) * 1.5) * smooth(1.45, 1.85, t) + 0.003 * Math.sin(a * 3 + t * 6));
+  }
   // ---------- limbs ----------
   // Along an arm: 0 is the shoulder, 1 the elbow, 2 the wrist.
-  sleeve(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number; square?: number } = {}): Loft {
+  sleeve(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number; square?: number; relief?: (t: number, a: number) => number; snug?: number } = {}): Loft {
+    const auto = !!this.headShape.real && !o.relief && !o.skin && rows[0][0] < 0.5 && rows[rows.length - 1][0] > 1.3;
     const r = this.rest.at;
     const [a, e, w] = [r[`arm${s}`], r[`fore${s}`], r[`hand${s}`]];
     const l = new Loft({
@@ -256,12 +309,18 @@ export class Model {
       t0: rows[0][0],
       t1: rows[rows.length - 1][0],
       square: o.square,
+      relief: auto && fine() ? this.folds(o.snug ?? 0.3, sgn(s), false) : o.relief,
     });
-    l.emit(this.sc, color, { rows: 22, cols: 14, ...o });
+    l.emit(this.sc, color, { rows: auto && fine() ? 40 : 22, cols: auto && fine() ? 22 : 14, ...o, ...(auto && fine() ? { rows: 40, cols: 22 } : {}) });
+    if (auto) {
+      const w = 0.0034 * (1 - 0.45 * (o.snug ?? 0.3));
+      for (const [x, q, n] of [[0.93, 0, 0.9], [1.04, 0.2, 1.1], [1.13, -0.2, 0.7], [1.56, 1.2, 0.9], [1.7, -0.6, 1.0], [0.12, -sgn(s) * 1.5, 0.9], [0.23, -sgn(s) * 1.4, 0.7]]) l.stroke(this.sc, [[x, q - n], [x + 0.05, q], [x, q + n]], w, PEN_INK);
+    }
     return l;
   }
   // Along a leg: 0 is the hip, 1 the knee, 2 the ankle.
-  trouser(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number } = {}): Loft {
+  trouser(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number; relief?: (t: number, a: number) => number; snug?: number } = {}): Loft {
+    const auto = !!this.headShape.real && !o.relief && rows[0][0] < 0.5 && rows[rows.length - 1][0] > 1.3;
     const r = this.rest.at;
     const [a, e, w] = [r[`thigh${s}`], r[`shin${s}`], r[`foot${s}`]];
     const l = new Loft({
@@ -275,8 +334,16 @@ export class Model {
       front: FRONT,
       t0: rows[0][0],
       t1: rows[rows.length - 1][0],
+      relief: auto && fine() ? this.folds(o.snug ?? 0.3, sgn(s), true) : o.relief,
     });
-    l.emit(this.sc, color, { rows: 22, cols: 16, ...o });
+    l.emit(this.sc, color, { rows: 22, cols: 16, ...o, ...(auto && fine() ? { rows: 42, cols: 26 } : {}) });
+    if (auto) {
+      const w = 0.0038 * (1 - 0.45 * (o.snug ?? 0.3));
+      const k = sgn(s);
+      for (const [x, y] of [[0.02, 0.2], [0.1, 0.36], [0.2, 0.5]]) l.stroke(this.sc, [[x, -k * 1.5], [x + 0.06, -k * 0.9], [y, -k * 0.1]], w, PEN_INK);
+      for (const [x, n] of [[0.9, 0.9], [0.99, 1.2], [1.08, 0.8]]) l.stroke(this.sc, [[x - 0.05, Math.PI - n], [x + 0.02, Math.PI], [x - 0.04, Math.PI + n]], w, PEN_INK);
+      for (const [x, q, n] of [[1.58, 0.3, 0.8], [1.68, -0.5, 1.0], [1.66, 2.8, 1.0]]) l.stroke(this.sc, [[x, q - n], [x + 0.04, q], [x - 0.01, q + n]], w, PEN_INK);
+    }
     return l;
   }
 
@@ -369,7 +436,7 @@ export class Model {
   }
 
   // ---------- what they ride ----------
-  board(o: { top: Color; base: Color; len?: number; wide?: number; paint?: (t: number, across: number) => Color | null; fish?: boolean }): Loft {
+  board(o: { top: Color; base: Color; len?: number; wide?: number; paint?: (t: number, across: number) => Color | null; fish?: boolean; fine?: boolean }): Loft {
     const len = o.len ?? 0.8; // half length
     const wide = (o.wide ?? 0.135) * 1;
     const size = (t: number) => {
@@ -390,7 +457,7 @@ export class Model {
         if (c < 0.3) return c < -0.3 ? o.base : 0x3a3d48;
         return o.paint?.(t, Math.sin(a)) ?? o.top;
       },
-      { rows: 44, cols: 28, cap0: 0.004, cap1: 0.004, ink: 1.1 },
+      { rows: o.fine && coarse(100, 0) === 100 ? 130 : 44, cols: o.fine && coarse(100, 0) === 100 ? 72 : 28, cap0: 0.004, cap1: 0.004, ink: 1.1 },
     );
     for (const s of SIDES) {
       const z = sgn(s) * this.b.stance;
@@ -447,11 +514,11 @@ export class Model {
   }
 
   // A swinging chain of cloth, hair or a bag.
-  tail(slot: TailSpec['slot'], parent: BoneName, pts: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], size: (u: number) => number[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stiff?: number; drag?: number; weight?: number; cap?: number; rows?: number; cols?: number; front?: THREE.Vector3; bare?: boolean } = {}): void {
+  tail(slot: TailSpec['slot'], parent: BoneName, pts: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], size: (u: number) => number[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stiff?: number; drag?: number; weight?: number; cap?: number; rows?: number; cols?: number; front?: THREE.Vector3; bare?: boolean; hair?: Color } = {}): void {
     this.tails.push({ slot, parent, points: pts, stiff: o.stiff ?? 7, drag: o.drag ?? 2.5, weight: o.weight ?? 5 });
     if (o.bare) return;
     const b = [B[`tail${slot}1`], B[`tail${slot}2`], B[`tail${slot}3`]];
-    strand(
+    const l = strand(
       this.sc,
       pts,
       size,
@@ -464,5 +531,6 @@ export class Model {
       color,
       { rows: o.rows ?? 14, cols: o.cols ?? 10, cap0: o.cap ?? 0.015, cap1: o.cap ?? 0.02, front: o.front, ...o },
     );
+    if (this.headShape.real && o.hair !== undefined) this.strands(l, o.hair, 0.003);
   }
 }

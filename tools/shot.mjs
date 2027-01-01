@@ -19,6 +19,8 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 await page.goto(url);
 await page.waitForFunction('window.kd && window.kd.frames() > 5', null, { timeout: 30000 });
+await page.evaluate('window.kd.free()');
+await page.waitForTimeout(300);
 await page.screenshot({ path: `${out}/0-start.png` });
 
 const state = () =>

@@ -17,10 +17,20 @@ General tools, none made for this game.
 * **Vitest** (MIT): tests
 * **Playwright** (Apache 2.0): automated browser checks
 * **FFmpeg** with libopus: compresses sound files during the build. It does not ship with the game. Added January 1.
+* **Blender** (GPL): cuts down and exports models. It does not ship with the game. Added January 1.
+* **ImageMagick**: converts textures. It does not ship with the game. Added January 1.
 
 ## Third party assets
 
-None yet.
+Scanned models from [Poly Haven](https://polyhaven.com), all under CC0 1.0 (public domain). Added January 1. Each was cut down in Blender and drawn under the game's own ink and color.
+
+* [Rock Face 01](https://polyhaven.com/a/rock_face_01) by Dario Barresi: cliff walls
+* [Rock Face 02](https://polyhaven.com/a/rock_face_02) by Dario Barresi and Rico Cilliers: cliff walls
+* [Namaqualand Cliff 02](https://polyhaven.com/a/namaqualand_cliff_02) by Dario Barresi and Rico Cilliers: cliff walls
+* [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03) by Jenelle van Heerden and Dario Barresi: boulders
+* [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) by Jenelle van Heerden and Rico Cilliers: fallen trees
+
+Sound recordings from [Freesound](https://freesound.org), all under CC0, are being auditioned. The ones that end up in the game will be listed here with their authors.
 
 ## Reused work
 

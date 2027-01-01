@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { part, toon } from '../art/toon';
+import { comicInk, comicPaint, twin } from './comic';
 
 /** One solid color over a whole shape, stored in the shape, so many colors share one material. */
 export function paint(geo: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
@@ -42,12 +43,14 @@ export function ink(thick: number): THREE.Material {
   if (!m) {
     m = (part(speck, 0xffffff, { thick }).children[0] as THREE.Mesh).material as THREE.Material;
     inks.set(thick, m);
+    twin(m, () => comicInk(thick));
   }
   return m;
 }
 
 /** Toon shading that takes its colors from the shape. */
 export const painted = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toon(0xffffff).gradientMap });
+twin(painted, () => comicPaint(painted.gradientMap, { scale: 6 }, 0.75));
 
 /** A painted shape with its outline, as one object. */
 export function inked(geo: THREE.BufferGeometry, thick = 0.05): THREE.Group {

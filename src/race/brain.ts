@@ -2,7 +2,7 @@
 // It never touches the rider directly, so a rival can do nothing the player could not do.
 
 import { Input, NO_INPUT, Rider, TUNE } from '../sim/rider';
-import { RAILS, Solid, TERRAIN, height, normal, rng } from '../sim/terrain';
+import { RAILS, Solid, TERRAIN, height, normal, rng, surfaceAt } from '../sim/terrain';
 import { KEY_J, KEY_K, KEY_L, TRICK, offBy } from '../sim/tricks';
 import { clamp, smooth } from '../sim/vec';
 import type { Personality } from './personality';
@@ -16,6 +16,7 @@ interface Target {
   xFrom: number;
   xTo: number;
   hop: boolean; // needs a jump to get on
+  leap?: { bridge: number | null }; // throws the rider over a crevasse, and where the bridge is if there is one
 }
 
 /** What a brain is told about the race. */
@@ -45,7 +46,7 @@ export function timeToSnow(r: Rider): number {
   const dt = 0.05;
   for (let t = dt; t < 5; t += dt) {
     const y = r.pos.y + r.vel.y * t - 0.5 * TUNE.gravity * t * t;
-    if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t)) return t;
+    if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t, r.pos.y)) return t;
   }
   return 5;
 }
@@ -56,6 +57,19 @@ function bestSpeed(z: number): number {
   const grade = (TERRAIN.baseHeight(x, z - 60) - TERRAIN.baseHeight(TERRAIN.centerX(z + 20), z + 20)) / 80;
   const pull = (TUNE.gravity * grade) / Math.hypot(1, grade) - TUNE.friction;
   return Math.sqrt(Math.max(pull, 1) / (TUNE.airDrag * TUNE.tuckDrag));
+}
+
+/** Slower than this, a rider takes the bridge and not the jump. */
+const LEAP_SPEED = 21;
+
+/** Whether a crevasse lies across the landing of a ramp, and the bridge over it. */
+function leapAfter(x: number, lip: number): Target['leap'] {
+  for (let d = 2; d < 50; d += 2) {
+    if (surfaceAt(TERRAIN.centerX(lip + d) + x, lip + d) !== 'gap') continue;
+    const deck = (TERRAIN.course.decks ?? []).find((q) => q.z < lip + d && q.z + q.length > lip + d);
+    return { bridge: deck ? deck.x : null };
+  }
+  return undefined;
 }
 
 /** Which way the rider is going along the board. Either end can lead, and the one in front counts. */
@@ -103,9 +117,9 @@ export class Brain {
     for (const k of TERRAIN.kickers) {
       const play = Math.max(0, k.halfWidth - 2.5);
       // Everyone takes a ramp as wide as the course, each in their own lane.
-      const x = k.halfWidth > 12 ? clamp(this.lane * 2, -play, play) : k.x + (this.random() * 2 - 1) * play;
+      const x = k.halfWidth > 12 ? k.x + clamp(this.lane * 2, -play, play) : k.x + (this.random() * 2 - 1) * play;
       const lip = k.z + k.length;
-      all.push({ kind: 'ramp', from: k.z, to: lip, clear: lip + 25, xFrom: x, xTo: x, hop: false });
+      all.push({ kind: 'ramp', from: k.z, to: lip, clear: lip + 25, xFrom: x, xTo: x, hop: false, leap: leapAfter(x, lip) });
     }
     for (const rail of RAILS) {
       const a = rail.points[0];
@@ -124,7 +138,16 @@ export class Brain {
     const out: Target[] = [];
     let z = 0;
     let x = this.lane;
+    const leaps = all.filter((t) => t.leap);
     for (const t of all) {
+      // Nothing is worth missing the ramp over a crevasse for.
+      if (!t.leap && leaps.some((l) => t.clear > l.from - 90 && t.from < l.clear + 20)) continue;
+      if (t.leap) {
+        out.push(t);
+        z = t.clear;
+        x = t.xTo;
+        continue;
+      }
       const shared = t.kind === 'ramp' && Math.abs(t.xFrom) < 30 && TERRAIN.kickers.some((k) => k.z === t.from && k.halfWidth > 12);
       const want = t.kind === 'ramp' ? this.who.ramps : this.who.rails;
       if (!shared && this.random() > want + (1 - want) * this.hunger * 0.8) continue;
@@ -145,7 +168,8 @@ export class Brain {
     const lead = clamp(speed * 2.6, 45, 110);
     const near = smooth((z - (t.from - lead)) / (lead * 0.5));
     const along = clamp((z - t.from) / (t.to - t.from), 0, 1);
-    const x = t.xFrom + (t.xTo - t.xFrom) * along;
+    let x = t.xFrom + (t.xTo - t.xFrom) * along;
+    if (t.leap && t.leap.bridge !== null && speed < LEAP_SPEED && z < t.to) x = t.leap.bridge;
     return { x: free + (x - free) * near, pull: 0.12 + near * 1.4 };
   }
 
@@ -156,6 +180,11 @@ export class Brain {
     for (let b = z + 10; b < z + far + 30; b += 60) for (const o of TERRAIN.solidsNear(b)) this.solids.push(o);
     const goal = this.goalAt(z + ahead, speed);
     const w = TERRAIN.halfWidth(z + ahead) - WALL + 2;
+    // Crevasses ahead that no ramp is about to carry the rider over.
+    const t = this.plan[this.next];
+    const leaping = t?.leap && speed >= LEAP_SPEED && z > t.from - far;
+    const open: number[] = [];
+    if (TERRAIN.course.gaps && !leaping) for (let d = 4; d < far; d += 5) open.push(d);
     let best = Infinity;
     let pick = this.aim;
     const closeTo = TERRAIN.halfWidth(z) + 4;
@@ -171,6 +200,7 @@ export class Brain {
         const gap = Math.abs(at(d) - ox) - o.radius;
         if (gap < 2.6) cost += (2.6 - gap) * 30 * (1.3 - d / far);
       }
+      for (const d of open) if (surfaceAt(TERRAIN.centerX(z + d) + at(d), z + d) === 'gap') cost += 25 * (1.3 - d / far);
       for (const o of s.others) {
         if (o === r) continue;
         const d = o.pos.z - z;

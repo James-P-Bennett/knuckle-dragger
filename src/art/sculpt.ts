@@ -211,6 +211,7 @@ export interface LoftSpec {
   t0: number;
   t1: number;
   square?: number; // 2 is round, higher is boxier
+  relief?: (t: number, ang: number) => number; // folds, ribs and other bumps
 }
 
 export class Loft {
@@ -235,6 +236,7 @@ export class Loft {
       x *= k;
       z *= k;
     }
+    if (s.relief) push += s.relief(t, ang);
     return c.addScaledVector(this.side, x * (rx + push)).addScaledVector(this.fwd, z * (rz + push) + shift);
   }
 
@@ -272,6 +274,36 @@ export class Loft {
       },
       pick,
       { ...o, wrap: true },
+    );
+  }
+
+  // A pen stroke on the surface, thick in the middle and thin at both ends. Points are [t, angle].
+  // Race models leave these out.
+  stroke(sc: Sculpt, pts: readonly (readonly [number, number])[], wide: number, color: Color, o: PieceOptions & { lift?: number; rows?: number; even?: boolean } = {}): void {
+    if (detail < 1) return;
+    const at = table(pts.map((p, i) => [i / (pts.length - 1), p[0], p[1]]));
+    const rows = o.rows ?? 14;
+    const e = 0.01;
+    sc.grid(
+      rows,
+      2,
+      (r, c) => {
+        const u = r / rows;
+        const [t, a] = at(u);
+        const [t1, a1] = at(Math.min(1, u + e));
+        const [t2, a2] = at(Math.max(0, u - e));
+        // Measure both directions on the real surface so the line keeps its width.
+        const long = this.s.path(Math.min(this.s.t1, t + e)).distanceTo(this.s.path(Math.max(this.s.t0, t - e))) / (2 * e) || 1;
+        const round = (this.s.size(t)[0] + this.s.size(t)[1]) / 2;
+        const dt = (t1 - t2) * long;
+        const da = (a1 - a2) * round;
+        const len = Math.hypot(dt, da) || 1;
+        const w = wide * (o.even ? 1 : Math.pow(Math.sin(Math.PI * clamp(u, 0.02, 0.98)), 0.7)) * (c - 1);
+        const q = clamp(t + ((-da / len) * w) / long, this.s.t0, this.s.t1);
+        return { p: this.point(q, a + ((dt / len) * w) / round, o.lift ?? 0.0025), w: this.s.weights(q) };
+      },
+      color,
+      { ink: 0, unlit: 1, ...o },
     );
   }
 

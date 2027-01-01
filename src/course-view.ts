@@ -3,10 +3,20 @@
 import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { buildCharacter } from './art/character';
+import { RiderPoser } from './art/ride-pose';
 import { pilot } from './course/pilot';
-import { Input, Rider, createRider, forward, stepRider } from './sim/rider';
-import { TERRAIN, height, normal } from './sim/terrain';
+import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
+import { Input, NO_INPUT, Rider, createRider, forward, stepRider } from './sim/rider';
+import { COURSES, RAILS, TERRAIN, height, loadCourse, normal } from './sim/terrain';
+import { setRails } from './sim/rails';
 import { buildWorld } from './world/world';
+
+// course.html?course=big-mountain rides another course than the first.
+const wanted = COURSES[new URLSearchParams(location.search).get('course') ?? ''];
+if (wanted) {
+  loadCourse(wanted);
+  setRails(RAILS);
+}
 
 const STEP = 1 / 120;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -20,18 +30,28 @@ const t0 = performance.now();
 const world = buildWorld(scene, TERRAIN);
 const buildMs = performance.now() - t0;
 
+// The comic book look is on trial for one section. Hazmad turned it down, so it is off until asked for.
+// C goes around: old, old on the left and new on the right, then new.
+type LookMode = 'old' | 'new' | 'split';
+const TRIAL = TERRAIN.course.sections.findIndex((s) => s.name === 'Air Mail');
+const setComic = world.comic(TERRAIN.course.sections[TRIAL].z - 40, TERRAIN.course.sections[TRIAL + 1]?.z ?? TERRAIN.finishZ);
+let lookMode: LookMode = 'old';
+
 interface Racer {
   sim: Rider;
   root: THREE.Group;
   offset: number;
+  poser: RiderPoser;
+  input: Input;
 }
 
-const racers: Racer[] = CAST.slice(0, 8).map((c, i) => {
+const racers: Racer[] = CAST.map((c, i) => {
   const root = new THREE.Group();
-  root.add(buildCharacter(c.look, c.ride).root);
+  const ch = buildCharacter(c.look, c.ride);
+  root.add(ch.root);
   root.visible = i === 0;
   scene.add(root);
-  return { sim: createRider(), root, offset: 0 };
+  return { sim: createRider(), root, offset: 0, poser: new RiderPoser(ch), input: NO_INPUT };
 });
 
 let auto = false;
@@ -43,7 +63,7 @@ let camReady = false;
 function goTo(z: number): void {
   racers.forEach((r, i) => {
     r.sim = createRider();
-    const lane = crowd || i > 0 ? (i - 3.5) * TERRAIN.course.slotSpacing : 0;
+    const lane = crowd || i > 0 ? (i - (racers.length - 1) / 2) * TERRAIN.course.slotSpacing : 0;
     const at = z <= 6 ? 6 : z;
     const x = TERRAIN.centerX(at) + lane;
     r.offset = lane * 0.35;
@@ -70,6 +90,7 @@ window.addEventListener('keydown', (e) => {
     goTo(section.z);
   } else if (e.code === 'KeyR') goTo(checkpoint < 0 || racers[0].sim.finished ? 0 : TERRAIN.checkpoints[checkpoint].z);
   else if (e.code === 'KeyF') auto = !auto;
+  else if (e.code === 'KeyC') lookMode = lookMode === 'new' ? 'old' : lookMode === 'old' ? 'split' : 'new';
   else if (e.code === 'KeyG') setCrowd(!crowd);
   else if (e.code === 'KeyH') {
     const h = document.getElementById('help')!;
@@ -92,7 +113,7 @@ function readInput(): Input {
     tuck: on('KeyW', 'ArrowUp'),
     brake: on('KeyS', 'ArrowDown'),
     jump: on('Space'),
-    trick: 0,
+    trick: (on('KeyJ') ? KEY_J : 0) | (on('KeyK') ? KEY_K : 0) | (on('KeyL') ? KEY_L : 0),
     super: false,
   };
 }
@@ -102,6 +123,7 @@ function tick(): void {
     if (i > 0 && !crowd) return;
     const input = i === 0 && !auto ? readInput() : pilot(r.sim, r.offset);
     if (r.sim.finished) Object.assign(input, { tuck: false, brake: true });
+    r.input = input;
     stepRider(r.sim, input, STEP);
   });
   const next = TERRAIN.checkpoints[checkpoint + 1];
@@ -131,8 +153,7 @@ function draw(dt: number): void {
     right.crossVectors(up, fwd).normalize();
     r.root.quaternion.setFromRotationMatrix(basis.makeBasis(right, up, fwd));
     r.root.position.set(s.pos.x, s.pos.y, s.pos.z);
-    r.root.rotateZ(s.lean * 0.5);
-    if (s.crashed > 0) r.root.rotateX(-1.2);
+    r.poser.update(s, r.input, dt);
   }
 
   const s = racers[0].sim;
@@ -163,7 +184,16 @@ function draw(dt: number): void {
   line.textContent = s.finished ? `finished in ${s.time.toFixed(1)} s, R to ride again` : `${Math.round(Math.hypot(speed, s.vel.y) * 3.6)} km/h, ${s.time.toFixed(1)} s`;
   hud.replaceChildren(name, line);
   fill.style.width = `${Math.min(100, (s.pos.z / TERRAIN.finishZ) * 100)}%`;
+  setComic(lookMode === 'new');
   renderer.render(scene, camera);
+  if (lookMode !== 'split') return;
+  // The old look is already drawn. Draw the new one again over the right half.
+  const half = Math.floor(window.innerWidth / 2);
+  setComic(true);
+  renderer.setScissorTest(true);
+  renderer.setScissor(half, 0, window.innerWidth - half, window.innerHeight);
+  renderer.render(scene, camera);
+  renderer.setScissorTest(false);
 }
 
 let last = performance.now();
@@ -194,10 +224,12 @@ window.addEventListener('resize', () => {
 // For the automated checks.
 const kdCourse = {
   frames: () => frames,
+  ready: world.ready,
   rider: () => racers[0].sim,
   goTo,
   auto: (on: boolean) => void (auto = on),
   crowd: setCrowd,
+  comic: (m: LookMode) => void (lookMode = m),
   solo: (on: boolean) => void (racers[0].root.visible = on),
   pause: (on: boolean) => void (paused = on),
   /** Look from a fixed place: height above the snow, aimed at another spot on the course. */
@@ -207,6 +239,18 @@ const kdCourse = {
     still = { x: a, y: height(a, z) + h, z, tx: b, ty: height(b, toZ) + toH, tz: toZ };
   },
   follow: () => void (still = null),
+  /** Milliseconds the graphics card needs for one frame from here, averaged over many. */
+  cost: (m: 'old' | 'new', count = 60) => {
+    const gl = renderer.getContext();
+    const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    setComic(m === 'new');
+    renderer.render(scene, camera);
+    wait();
+    const from = performance.now();
+    for (let i = 0; i < count; i++) renderer.render(scene, camera);
+    wait();
+    return (performance.now() - from) / count;
+  },
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs: Math.round(buildMs) }),
 };
 declare global {

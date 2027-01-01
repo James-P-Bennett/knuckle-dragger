@@ -6,7 +6,8 @@ import { pilot } from './course/pilot';
 import { Figure } from './race/figure';
 import { Mode, Race } from './race/race';
 import type { Input } from './sim/rider';
-import { TERRAIN, height } from './sim/terrain';
+import { COURSES, RAILS, TERRAIN, height, loadCourse } from './sim/terrain';
+import { setRails } from './sim/rails';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { buildWorld } from './world/world';
 
@@ -17,6 +18,12 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1600);
+// race.html?course=big-mountain races on another course than the first.
+const wanted = COURSES[new URLSearchParams(location.search).get('course') ?? ''];
+if (wanted) {
+  loadCourse(wanted);
+  setRails(RAILS);
+}
 const world = buildWorld(scene, TERRAIN);
 
 const el = (id: string): HTMLElement => document.getElementById(id)!;
@@ -48,12 +55,10 @@ let bigTime = 0;
 
 function build(): void {
   for (const f of figures) {
-    scene.remove(f.root);
     f.dispose();
   }
   race = new Race({ entrants: CAST, player: who, mode, skill: LEVELS[level].skill, closeness: 0.6, seed: seed++ });
-  figures = race.racers.map((r) => new Figure(r));
-  for (const f of figures) scene.add(f.root);
+  figures = race.racers.map((r) => new Figure(scene, r));
   camReady = false;
 }
 
@@ -242,14 +247,21 @@ function draw(dt: number): void {
     camera.position.copy(camPos);
     camera.lookAt(look.addScaledVector(camDir, 6));
   }
+  if (closeUp) {
+    camera.position.set(s.pos.x + closeUp[0], s.pos.y + closeUp[1], s.pos.z + closeUp[2]);
+    camera.lookAt(s.pos.x, s.pos.y + 0.5, s.pos.z);
+  }
   const fov = inMenu ? 50 : 62 + Math.min(20, speed * 0.4);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
-  for (const f of figures) f.update(camera);
+  for (const f of figures) f.update(camera, dt, race.phase === 'countdown');
   world.update(camera, dt);
   drawHud(dt);
   renderer.render(scene, camera);
 }
+
+/** For checks: look at the player from this far off, in meters. */
+let closeUp: [number, number, number] | null = null;
 
 let last = performance.now();
 let acc = 0;
@@ -280,6 +292,7 @@ const kdRace = {
   frames: () => frames,
   race: () => race,
   watch: (on: boolean) => void (watching = on),
+  closeUp: (at: [number, number, number] | null) => void (closeUp = at),
   /** Run the event forward without drawing it. */
   skipTo: (time: number) => {
     while (race.phase !== 'done' && race.time < time) tick();

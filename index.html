@@ -48,11 +48,31 @@
       #fight-key { position: relative; font-size: 46px; }
       #fight-ring { position: absolute; inset: -6px; border: 6px solid #fff; border-radius: 50%; }
       #fight.flash #fight-pips { color: #ff6a5a; }
+      .menu #hud, .menu #trick, .menu #meter, .menu #score { display: none; }
+      [hidden] { display: none !important; }
+      #race, #gate, #results, #big { color: #fff; font: 800 20px/1.3 system-ui, sans-serif; pointer-events: none; }
+      #race { position: fixed; left: 24px; top: 16px; }
+      #place, #gap, #big { paint-order: stroke fill; -webkit-text-stroke: 6px #10131c; }
+      #place { font-size: 76px; line-height: 1; min-height: 76px; } #place small { font-size: 26px; }
+      #gap { min-height: 1.3em; margin: 4px 0 10px; }
+      #board:not(:empty) { width: 210px; padding: 8px 12px; border-radius: 10px; background: rgba(16,19,28,.55); font-size: 16px; font-weight: 700; }
+      #board div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; } #board .me { color: #ffc928; }
+      #big { position: fixed; left: 0; right: 0; top: 28%; text-align: center; font-size: 150px; line-height: 1; -webkit-text-stroke-width: 14px; }
+      #gate { position: fixed; left: 20px; top: 50%; transform: translateY(-50%); width: 320px; padding: 22px 28px; border-radius: 16px; background: rgba(16,19,28,.82); }
+      #gate h1, #results h1 { margin: 0 0 12px; font-size: 28px; line-height: 1.1; } #gate p { margin: 8px 0; }
+      #gate b, #results .me { color: #ffc928; } #gate small { opacity: .75; } #gate .card { font-size: 15px; font-weight: 600; margin: 2px 0; } #gate .go { font-size: 24px; margin-top: 18px; }
+      #results { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 24px 32px; border-radius: 16px; background: rgba(16,19,28,.88); text-align: center; }
+      #results th, #results td { padding: 4px 14px; text-align: left; font-variant-numeric: tabular-nums; } #results th { font-size: 14px; opacity: .75; }
+      #results p { margin: 14px 0 0; }
     </style>
   </head>
   <body>
     <div id="hud"></div>
     <div id="msg"></div>
+    <div id="race" hidden><div id="place"></div><div id="gap"></div><div id="board"></div></div>
+    <div id="big"></div>
+    <div id="gate" hidden></div>
+    <div id="results" hidden></div>
     <div id="fight">
       <div id="fight-pips"><span id="fight-me"></span><span id="fight-them"></span></div>
       <div id="fight-word"></div>
@@ -62,7 +82,7 @@
     <div id="balance"><i></i></div>
     <div id="trick"><div id="grade"></div><div id="name"></div><div id="chain"></div><div id="clock"><i></i></div></div>
     <div id="meter"><i></i><span></span></div>
-    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />F bring a rival: steer in to grab, then W A S D, Shift bails<br />R last checkpoint &nbsp; T start over<br />1 to 8 change rider &nbsp; M sound</div>
+    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />F leave the race and spar: steer in to grab, then W A S D, Shift bails<br />R last checkpoint &nbsp; T back to the gate &nbsp; C camera &nbsp; M sound</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

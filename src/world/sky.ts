@@ -58,7 +58,8 @@ function peaks(radius: number, tops: number[], lit: number, shade: number, cap: 
   return g;
 }
 
-export function buildSky(): { group: THREE.Group; update(camera: THREE.Camera, fog: number, time: number): void } {
+/** With far given, that is the far view instead of the painted peaks. */
+export function buildSky(far?: THREE.Object3D): { group: THREE.Group; update(camera: THREE.Camera, fog: number, time: number): void } {
   const group = new THREE.Group();
   const haze = { value: 0 };
   const fogColor = { value: FOG_COLOR };
@@ -130,7 +131,8 @@ export function buildSky(): { group: THREE.Group; update(camera: THREE.Camera, f
   const front = new THREE.Mesh(peaks(620, ridge(4.1, 38, -10, 130), 0x6f94cc, 0x5a7fbb, 0xf6fbff, 0xaecbf2), rock);
   back.renderOrder = -8;
   front.renderOrder = -7;
-  range.add(back, front);
+  if (!far) range.add(back, front);
+  else group.add(far);
   group.add(range);
 
   return {

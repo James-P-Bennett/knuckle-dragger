@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import type { Solid, Terrain } from '../course/build';
 import { box, copies, hullOf, inked, ink, merge, paint, painted, place, signTexture, tube } from './kit';
-import { SUN, shadowGeometry } from './snow';
+import { comicUnlit, twin } from './comic';
+import { SNOW_INK, SUN, shadowGeometry } from './snow';
 
 const RED = 0xe2232e;
 const BLUE = 0x2357d8;
@@ -99,6 +100,7 @@ const shadowMat = new THREE.MeshBasicMaterial({
   polygonOffsetFactor: -2,
   polygonOffsetUnits: -2,
 });
+twin(shadowMat, () => comicUnlit(shadowMat, { scale: 9, paint: 0.2, ink: SNOW_INK }, 1.6));
 
 /** Flat shadows that lie along the snow, on the side away from the sun. */
 function shadows(t: Terrain, list: { x: number; z: number; wide: number; long: number }[]): THREE.InstancedMesh {
@@ -328,15 +330,15 @@ export function buildGates(t: Terrain): THREE.Group {
 export function buildSigns(t: Terrain): THREE.Group {
   const group = new THREE.Group();
   const flag = merge([tube(0.08, 0.08, 3.2, 5, 0, -0.3, 0, WHITE), box(0.08, 0.8, 1.2, 0, 2.5, 0.6, ORANGE)]);
-  const flags: THREE.Matrix4[] = [];
+  const flags: { z: number; at: THREE.Matrix4 }[] = [];
   for (const k of t.kickers) {
     const z = k.z + k.length;
     for (const s of [-1, 1]) {
       const x = t.centerX(z) + k.x + s * (k.halfWidth + 3.4);
-      flags.push(place(x, t.baseHeight(x, z), z));
+      flags.push({ z, at: place(x, t.baseHeight(x, z), z) });
     }
   }
-  group.add(copies(flag, flags, 0.03));
+  for (const l of chunked(flags).values()) group.add(copies(flag, l.map((f) => f.at), 0.03));
 
   const arrow = (dir: number): THREE.BufferGeometry => {
     const shape = new THREE.Shape();
@@ -372,7 +374,8 @@ export function buildLifts(t: Terrain): { group: THREE.Group; update(time: numbe
     box(0.5, 0.35, 1.6, -2.9, 12.4, 0, YELLOW),
     box(0.5, 0.35, 1.6, 2.9, 12.4, 0, YELLOW),
   ]);
-  group.add(copies(tower, t.towers.map((s) => place(s.x, t.baseHeight(s.x, s.z), s.z)), 0.06));
+  const towerHull = hullOf(tower);
+  for (const l of chunked(t.towers).values()) group.add(copies(tower, l.map((s) => place(s.x, t.baseHeight(s.x, s.z), s.z)), 0.06, towerHull));
 
   const chair = merge([
     box(0.1, 2.3, 0.1, 0, -1.15, 0, 0x3a4257),
@@ -403,6 +406,7 @@ export function buildLifts(t: Terrain): { group: THREE.Group; update(time: numbe
       const body = new THREE.InstancedMesh(chair, painted, n);
       const edge = new THREE.InstancedMesh(hull, ink(0.035), n);
       if (s > 0) line.reverse();
+      body.userData.moves = edge.userData.moves = true;
       runs.push({ line, total, body, edge, n });
       group.add(body, edge);
     }

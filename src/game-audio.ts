@@ -22,8 +22,8 @@ export class PlayerSound {
   }
 
   /** After every simulation step. */
-  step(r: Rider, ride: Ride): void {
-    this.audio.riderEvents(r, ride);
+  step(r: Rider, ride: Ride, podium = true): void {
+    this.audio.riderEvents(r, ride, undefined, undefined, podium);
     if (r.struck && r.events.includes('crash')) this.audio.event('tree');
   }
 

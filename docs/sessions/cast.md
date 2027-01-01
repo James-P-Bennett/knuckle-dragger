@@ -25,7 +25,7 @@ Known weak spots: Bex's hair reads as a hood and her head camera is hidden. Tori
 4. **Finish three riders first,** to the quality Hazmad would put in a trailer: Brayden, Mabel and Joe. Fix silhouettes, add hands and detail, and give each an idle that shows who they are. Then do the other five.
 5. **Speed.** Eight riders on screen at 60 frames a second. Merge shapes so each rider is only a few draw calls.
 
-The style is a cartoon with flat color bands and inked outlines, and cartoon violence, never realistic. Strong silhouettes matter more than detail. Bex's outfit is a low cut top and yoga pants, played as a loud streamer costume and nothing more.
+The style is a comic book look, revised by Hazmad on January 1: believable human proportions, heavy uneven ink, pen hatching and painted shading. The violence stays comic, never gory. Strong silhouettes matter more than detail. Bex's outfit is a low cut top and yoga pants, played as a loud streamer costume and nothing more.
 
 ## Milestones
 
