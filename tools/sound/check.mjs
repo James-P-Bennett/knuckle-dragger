@@ -48,6 +48,25 @@ console.log('buttons pressed:', pressed, ' frames a second:', ((ran.f - f0) / 8)
 if (ran.voices > 40) errors.push('sounds are piling up');
 await page.evaluate(() => window.kdSound.mode('off'));
 
+// One line at a time: an equal line waits, a more urgent one cuts in, and each ended callback runs.
+const voice = await page.evaluate(async () => {
+  const m = window.kdSound.audio.mixer;
+  const clip = new AudioBuffer({ length: 48000 * 3, sampleRate: 48000 });
+  let ended = 0;
+  const a = m.playVoice(clip, { priority: 1 });
+  a.ended = () => { ended++; };
+  const b = m.playVoice(clip, { priority: 1 });
+  const c = m.playVoice(clip, { priority: 2 });
+  c.ended = () => { ended++; };
+  const cut = !a.playing && ended === 1;
+  c.stop();
+  const d = m.playVoice(clip);
+  d?.stop();
+  return { refused: b === null, cut, both: ended === 2, free: d !== null };
+});
+console.log('voice priority:', JSON.stringify(voice));
+if (!Object.values(voice).every(Boolean)) errors.push('voice priority is wrong');
+
 const names = await page.evaluate(() => window.kdSound.scripts());
 console.log('script'.padEnd(22), 'LUFS   peak   bands 0 60 120 250 500 1k 2k 4k 8k 16k');
 for (const name of names.filter((n) => n.startsWith(prefix))) {

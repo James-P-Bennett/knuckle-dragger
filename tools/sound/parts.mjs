@@ -1,5 +1,5 @@
 // Building blocks shared by the one shot recipes.
-import { SR, ad, add, drive, env, filt, gain, grainSet, line, modes, osc, pink, scatter, sec, sweep, top, unit, white } from './dsp.mjs';
+import { SR, ad, add, drive, env, filt, gain, grainSet, line, modes, osc, pink, scatter, sec, sweep, top, unit, wander, white } from './dsp.mjs';
 
 /** Mix parts of any length: [sound, level, start time]. Each part is scaled to its peak first. */
 export function layer(...parts) {
@@ -59,25 +59,44 @@ export function tone(f, d, { a = 0.003, bright = 0.25, wob = 0 } = {}) {
 export const note = (semi) => 440 * Math.pow(2, semi / 12); // semitones from A4
 
 const VOWELS = { a: [760, 1200, 2600], o: [520, 900, 2500], u: [340, 820, 2350], e: [560, 1750, 2550], i: [320, 2150, 2950] };
-/** A crowd: many made up voices, each with its own pitch, throat and timing. */
-export function crowd(r, seconds, count, { pitch, level, vowels = ['a', 'o'], spread = 0.25, breath = 0.35, lp = 3800 }) {
+/** A crowd: many made up voices, each with its own pitch, throat, mouth shape and timing. */
+export function crowd(r, seconds, count, { pitch, level, vowels = ['a', 'o'], spread = 0.25, breath = 0.35, lp = 3800, glide = 0.35 }) {
   const n = sec(seconds);
   const o = new Float32Array(n);
   for (let v = 0; v < count; v++) {
     const high = r() < 0.45;
-    const base = (high ? r.exp(190, 330) : r.exp(95, 175));
+    const base = high ? r.exp(190, 330) : r.exp(95, 175);
     const late = r() * spread;
-    const vib = r.range(4, 7.5), vibd = r.range(0.004, 0.02), ph = r() * 6;
-    const wob = r.range(0.9, 1.12);
-    const src = osc(n, (t) => base * wob * pitch(Math.max(0, t - late), v) * (1 + vibd * Math.sin(vib * 6.28 * t + ph)), 'saw', r());
+    const vib = r.range(4, 7.5), vibd = r.range(0.004, 0.02), ph = r() * 6, wob = r.range(0.9, 1.12);
+    // Throats are rough: the pitch shakes at random, more so when someone is yelling.
+    const rough = wander(n, r, r.range(25, 60)), drift = wander(n, r, 3);
+    const src = osc(n, (t) => {
+      const i = Math.min(n - 1, sec(t));
+      return base * wob * pitch(Math.max(0, t - late), v) * (1 + vibd * Math.sin(vib * 6.28 * t + ph) + 0.022 * rough[i] + 0.03 * drift[i]);
+    }, 'saw', r());
     add(src, white(n, r), breath);
-    const fv = VOWELS[vowels[Math.floor(r() * vowels.length)]];
+    // A mouth moves from one shape to another: woo, yeah, whoa.
+    const pick = () => VOWELS[vowels[Math.floor(r() * vowels.length)]];
+    const from = pick(), to = pick();
     const size = (high ? 1.15 : 1) * r.range(0.93, 1.08);
     const mouth = new Float32Array(n);
-    fv.forEach((f, i) => add(mouth, filt(src, 'bp', f * size, [5, 8, 10][i]), [1, 0.7, 0.3][i]));
+    for (let i = 0; i < 3; i++) {
+      const f = (t) => size * (from[i] + (to[i] - from[i]) * Math.min(1, Math.max(0, t - late) / glide));
+      add(mouth, sweep(src, 'bp', f, [4.5, 7, 9][i]), [1, 0.7, 0.35][i]);
+    }
     env(mouth, (t) => level(Math.max(0, t - late), v, seconds));
-    add(o, mouth, r.range(0.4, 1));
+    // Nobody is equally far away.
+    const far = r();
+    add(o, filt(mouth, 'lp', lp * (1.25 - 0.75 * far)), 1 - 0.75 * far);
   }
-  return filt(filt(o, 'lp', lp), 'hp', 130);
+  return filt(o, 'hp', 130);
+}
+/** Fingers in the mouth whistle: up, then down. */
+export function whistle(r, d) {
+  const f = r.range(1900, 2500);
+  const n = sec(d);
+  const tone = osc(n, line([[0, f * 0.8], [d * 0.35, f * 1.25], [d * 0.6, f * 1.2], [d, f * 0.75]]));
+  add(tone, filt(white(n, r), 'bp', f, 3), 0.35);
+  return env(tone, line([[0, 0], [0.03, 1], [d * 0.75, 0.9], [d, 0]]));
 }
 export { SR, ad, add, drive, env, filt, gain, grainSet, line, modes, osc, pink, scatter, sec, sweep, top, unit, white };

@@ -6,7 +6,7 @@ import type { SoundName } from './bank.gen';
 export type Surface = 'packed' | 'powder' | 'ice';
 export type Ride = 'board' | 'skis'; // same words as the cast list
 
-export type Rail = 'metal' | 'wood';
+export type Rail = 'metal' | 'wood' | 'box';
 
 export interface RideState {
   speed: number; // meters per second
@@ -19,11 +19,13 @@ export interface RideState {
   tuck: boolean;
   rail: Rail | null; // what is being ground on, if anything
   down: boolean; // crashed and not riding
+  turned: number; // radians spun and flipped so far in this air
+  chopper: boolean; // in the helicopter super move
 }
 
 export const STILL: RideState = {
   speed: 0, edge: 0, brake: 0, surface: { packed: 1, powder: 0, ice: 0 }, ride: 'board',
-  grounded: true, airTime: 0, tuck: false, rail: null, down: false,
+  grounded: true, airTime: 0, tuck: false, rail: null, down: false, turned: 0, chopper: false,
 };
 
 export interface Layer { gain: number; rate: number; cutoff: number; pan: number }
@@ -32,7 +34,7 @@ export type LayerName = Extract<SoundName,
   | 'powder-glide' | 'powder-carve' | 'powder-skid'
   | 'ice-glide' | 'ice-carve' | 'ice-skid'
   | 'body-board' | 'body-ski' | 'wind-low' | 'wind-high' | 'air-rush'
-  | 'grind-metal' | 'grind-wood'>;
+  | 'grind-metal' | 'grind-wood' | 'grind-box' | 'chopper'>;
 export type RideMix = Record<LayerName, Layer>;
 
 /** Speed that counts as flat out, in meters per second. About 150 km/h. */
@@ -103,6 +105,9 @@ export function rideMix(s: RideState): RideMix {
   const grindRate = 0.82 + 0.4 * v;
   mix['grind-metal'] = { gain: s.rail === 'metal' ? 0.9 * grind : 0, rate: grindRate, cutoff: 5000 + 13000 * fast, pan: 0 };
   mix['grind-wood'] = { gain: s.rail === 'wood' ? grind : 0, rate: grindRate, cutoff: 5000 + 13000 * fast, pan: 0 };
+
+  mix['grind-box'] = { gain: s.rail === 'box' ? grind : 0, rate: grindRate, cutoff: 4000 + 12000 * fast, pan: 0 };
+  mix.chopper = { gain: s.chopper ? 1 : 0, rate: 1, cutoff: 20000, pan: 0 };
 
   // Wind. Leaving the lip cuts it to near silence, then it comes rushing back.
   const air = s.grounded ? 0 : 1;
