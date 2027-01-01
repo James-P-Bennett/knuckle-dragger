@@ -166,7 +166,7 @@ export function buildTerrain(course: Course): Terrain {
     if (z <= length) return keyed(course.grade, z) * smooth((z + 12) / 14) + 0.02 * (1 - smooth((z + 12) / 14));
     const t = (z - length) / runout;
     if (t < 1) return keyed(course.grade, length) * (1 - smooth(t));
-    return -0.16 * smooth((t - 1) / 1.2);
+    return -0.16 * smooth((t - 1) / 0.5) * smooth((2.4 - t) / 0.6);
   };
   const fall = new Table(z0, z1, (z) => {
     for (let s = last; s < z - 1e-9; s += 0.5) sum += gradeAt(s + 0.25) * 0.5;
@@ -297,10 +297,10 @@ export function buildTerrain(course: Course): Terrain {
   const rows = Math.floor((length + runout + 300) / 2.4);
   for (let i = 0; i < rows; i++) {
     const z = -120 + i * 2.4 + r() * 2.4;
-    for (const side of [-1, 1]) {
+    for (const side of [-1, 1, -1, 1, -1, 1]) {
       const thin = 0.55 + 0.45 * Math.sin(z * 0.013 + side * 1.9) * Math.sin(z * 0.0047 + side);
-      if (r() > thin) continue;
-      const xr = side * (width.at(z) + 11 + Math.pow(r(), 1.5) * 75);
+      if (r() > (thin * keyed(course.forest, z)) / 3) continue;
+      const xr = side * (width.at(z) + 11 + Math.pow(r(), 1.5) * 80);
       const x = line.at(z) + xr;
       if (towers.some((t) => Math.abs(t.z - z) < 7 && Math.abs(t.x - x) < 7)) continue;
       trees.push({ x, z, radius: 0.55, size: 0.9 + r() * 1.1 });

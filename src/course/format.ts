@@ -87,6 +87,7 @@ export interface Course {
   line: LinePoint[];
   grade: Key[]; // meters of drop per meter traveled
   halfWidth: Key[]; // groomed snow on each side of the center line
+  forest: Key[]; // how thick the trees stand on the banks, 1 is normal
   rollers: Key[]; // height of the rolling bumps, in meters
   bankGain: number; // how strongly the snow tilts into a bend
   kickers: Kicker[];
