@@ -22,7 +22,7 @@ function pilot(offset = 0): (r: Rider) => Input {
     const target = centerX(r.pos.z + 25) + offset;
     const wantYaw = Math.atan2(target - r.pos.x, 25);
     const err = wantYaw - r.yaw;
-    return { steer: r.grounded ? Math.max(-1, Math.min(1, -err * 3)) : 0, tuck: true, brake: false, jump: false };
+    return { steer: r.grounded ? Math.max(-1, Math.min(1, -err * 3)) : 0, tuck: true, brake: false, jump: false, trick: 0, super: false };
   };
 }
 
@@ -82,8 +82,11 @@ describe('rider', () => {
     run(r, 4, () => NO_INPUT);
     run(r, 0.55, () => ({ ...NO_INPUT, jump: true }));
     stepRider(r, NO_INPUT, DT); // release: now in the air
-    r.yaw += Math.PI / 2; // turn the board across the direction of travel
-    const seen = run(r, 3, () => NO_INPUT);
+    // Hold the board across the direction of travel all the way down.
+    const seen = run(r, 3, (rr) => {
+      if (!rr.grounded) rr.yaw = Math.atan2(rr.vel.x, rr.vel.z) + Math.PI / 2;
+      return NO_INPUT;
+    });
     expect(seen).toContain('crash');
   });
 });
