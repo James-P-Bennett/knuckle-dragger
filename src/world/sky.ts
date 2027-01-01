@@ -59,7 +59,7 @@ function peaks(radius: number, tops: number[], lit: number, shade: number, cap: 
 }
 
 /** With far given, that is the far view instead of the painted peaks. */
-export function buildSky(far?: THREE.Object3D): { group: THREE.Group; update(camera: THREE.Camera, fog: number, time: number): void } {
+export function buildSky(far?: THREE.Object3D, mood: { sky: { value: THREE.Color }; glow: { value: THREE.Color }; glowing: { value: number } } = { sky: { value: new THREE.Color(1, 1, 1) }, glow: { value: new THREE.Color() }, glowing: { value: 0 } }): { group: THREE.Group; update(camera: THREE.Camera, fog: number, time: number): void } {
   const group = new THREE.Group();
   const haze = { value: 0 };
   const fogColor = { value: FOG_COLOR };
@@ -77,13 +77,16 @@ export function buildSky(far?: THREE.Object3D): { group: THREE.Group; update(cam
 
   const domeMat = new THREE.MeshBasicMaterial({ ...base, side: THREE.BackSide });
   domeMat.onBeforeCompile = (s) => {
+    s.uniforms.uTint = mood.sky;
+    s.uniforms.uGlow = mood.glow;
+    s.uniforms.uGlowing = mood.glowing;
     s.uniforms.uHaze = haze;
     s.uniforms.uFogColor = fogColor;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vDir;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir = position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uHaze;\nuniform vec3 uFogColor;\nvarying vec3 vDir;')
+      .replace('#include <common>', '#include <common>\nuniform float uHaze;\nuniform vec3 uFogColor;\nuniform vec3 uTint;\nuniform vec3 uGlow;\nuniform float uGlowing;\nvarying vec3 vDir;')
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `
@@ -96,8 +99,10 @@ export function buildSky(far?: THREE.Object3D): { group: THREE.Group; update(cam
         sky = mix(sky, vec3(0.525, 0.757, 0.984), smoothstep(2.4 - w, 2.4 + w, y));
         sky = mix(sky, vec3(0.384, 0.651, 0.949), smoothstep(3.6 - w, 3.6 + w, y));
         sky = mix(sky, vec3(0.263, 0.537, 0.886), smoothstep(4.9 - w, 4.9 + w, y));
+        // The glow comes up from the horizon in the same flat bands.
+        float band = 1.0 - 0.22 * (smoothstep(1.3 - w, 1.3 + w, y) + smoothstep(2.4 - w, 2.4 + w, y) + smoothstep(3.6 - w, 3.6 + w, y) + smoothstep(4.9 - w, 4.9 + w, y));
         #include <opaque_fragment>
-        gl_FragColor.rgb = mix(pow(sky, vec3(2.2)), uFogColor, uHaze);`,
+        gl_FragColor.rgb = mix(pow(min(mix(sky * uTint, uGlow, uGlowing * band), vec3(1.0)), vec3(2.2)), uFogColor, uHaze);`,
       );
   };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 24, 24), domeMat);

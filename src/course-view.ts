@@ -252,6 +252,18 @@ const kdCourse = {
     wait();
     return (performance.now() - from) / count;
   },
+  /** Triangles on the way to the card right now, by the piece that holds them. */
+  heavy: () => {
+    const out: Record<string, number> = {};
+    scene.traverseVisible((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const g = o.geometry as THREE.BufferGeometry;
+      const n = ((g.index ?? g.attributes.position).count / 3) * (o instanceof THREE.InstancedMesh ? o.count : 1);
+      const key = `${o instanceof THREE.InstancedMesh ? 'many' : 'one'} ${(g.index ?? g.attributes.position).count / 3}`;
+      out[key] = (out[key] ?? 0) + n;
+    });
+    return Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  },
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs: Math.round(buildMs) }),
 };
 declare global {

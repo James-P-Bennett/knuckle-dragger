@@ -9,6 +9,15 @@ import { COLUMNS } from './snow';
 /** Low in the sky and off to one side, so cliffs throw shade right across the run. */
 export const LOW_SUN = new THREE.Vector3(-0.72, 0.78, -0.34).normalize();
 
+/** The light where the camera is now. Every paint that follows the time of day looks here. */
+export const MOOD = {
+  warm: { value: new THREE.Color(1, 1, 1) }, // on lit snow
+  cool: { value: new THREE.Color(1, 1, 1) }, // in the shade
+  sky: { value: new THREE.Color(1, 1, 1) },
+  glow: { value: new THREE.Color(1, 1, 1) }, // what the sky turns to near the horizon
+  glowing: { value: 0 },
+};
+
 const STRIP = 120;
 const ROW = 2;
 const FINE = 5; // a cell with a wall in it is cut this many times each way
@@ -125,13 +134,15 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: !!o.offset, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uSun = { value: LOW_SUN };
+    s.uniforms.uWarm = MOOD.warm;
+    s.uniforms.uCool = MOOD.cool;
     s.uniforms.uShade = { value: shade.texture };
     s.uniforms.uArea = { value: shade.area };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 lane;\nattribute vec2 ground;\nvarying vec2 vLane;\nvarying vec2 vGround;\nvarying vec3 vN;\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = lane; vGround = ground; vN = normal; vW = (modelMatrix * vec4(position, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uSun;\nuniform sampler2D uShade;\nuniform vec4 uArea;\nvarying vec2 vLane;\nvarying vec2 vGround;\nvarying vec3 vN;\nvarying vec3 vW;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uSun;\nuniform sampler2D uShade;\nuniform vec4 uArea;\nuniform vec3 uWarm;\nuniform vec3 uCool;\nvarying vec2 vLane;\nvarying vec2 vGround;\nvarying vec3 vN;\nvarying vec3 vW;\n${NOISE}`)
       .replace(
         '#include <color_fragment>',
         /* glsl */ `
@@ -183,29 +194,35 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
         // Glare ice: blue, with long white scratches.
         float icy = smoothstep(0.45, 0.55, vGround.y + (mNoise(vW.xz * 0.5) - 0.5) * 0.5);
         float scratch = smoothstep(0.72, 0.76, mNoise(vec2(vW.x * 2.6, vW.z * 0.16)));
-        snow = mix(snow, mix(vec3(0.50, 0.80, 0.97), vec3(0.92, 0.98, 1.0), scratch) * mix(1.0, 0.72, shaded), icy);
+        snow = mix(snow, mix(vec3(0.50, 0.80, 0.97), vec3(0.92, 0.98, 1.0), scratch) * mix(vec3(1.0), vec3(0.66, 0.82, 0.98), shaded), icy);
 
         // Bare walls. Inside a crevasse they are ice, getting deeper blue on the way down.
         float steep = 1.0 - smoothstep(0.50, 0.58, face.y);
         float below = vGround.x;
         float along = vW.x * 0.72 + vW.z;
-        float layer = vW.y * 0.55 + mNoise(vec2(along * 0.10, vW.y * 0.2)) * 2.4;
-        float lw = fwidth(layer);
-        float seam = (1.0 - smoothstep(0.03, 0.03 + lw, abs(fract(layer) - 0.5))) * (1.0 - smoothstep(0.2, 0.6, lw));
-        float split = (1.0 - smoothstep(0.03, 0.08 + fwidth(along) * 0.2, abs(mNoise(vec2(along * 0.35, vW.y * 0.05)) - 0.5)));
-        float facing = step(0.15, dot(face, uSun));
-        vec3 rock = mix(vec3(0.30, 0.31, 0.38), vec3(0.42, 0.43, 0.50), step(0.5, mNoise(vec2(along * 0.9, vW.y * 0.4)) * 0.7 + facing * 0.25));
-        rock = mix(rock, vec3(0.10, 0.09, 0.16), max(seam * 0.25, split * 0.5));
-        float chunk = step(0.5, mNoise(vec2(along * 0.45, vW.y * 0.22 + 3.0)));
-        vec3 ice = mix(vec3(0.66, 0.90, 1.0), vec3(0.45, 0.76, 0.98), chunk);
-        ice = mix(ice, mix(vec3(0.16, 0.45, 0.86), vec3(0.11, 0.35, 0.76), chunk), smoothstep(3.0, 14.0, below));
-        ice = mix(ice, vec3(0.03, 0.09, 0.30), smoothstep(12.0, 32.0, below));
-        ice = mix(ice, ice * vec3(0.35, 0.45, 0.72), max(seam, split) * 0.8);
-        float inside = smoothstep(0.05, 0.5, below);
-        vec3 wall = mix(rock, ice, inside);
+        float aw = fwidth(along);
+        float lw = fwidth(vW.y) * 0.55 + aw * 0.2;
         snow = mix(snow, vec3(0.05, 0.13, 0.36), smoothstep(6.0, 20.0, below));
-        vec3 c = mix(snow, wall, steep);
-        diffuseColor.rgb = pow(c, vec3(2.2));`,
+        vec3 c = snow;
+        // Most of the screen is snow, so the walls are only worked out where there are any.
+        if (steep > 0.0) {
+          float layer = vW.y * 0.55 + mNoise(vec2(along * 0.10, vW.y * 0.2)) * 2.4;
+          float seam = (1.0 - smoothstep(0.03, 0.03 + lw, abs(fract(layer) - 0.5))) * (1.0 - smoothstep(0.2, 0.6, lw));
+          float split = (1.0 - smoothstep(0.03, 0.08 + aw * 0.2, abs(mNoise(vec2(along * 0.35, vW.y * 0.05)) - 0.5)));
+          float facing = step(0.15, dot(face, uSun));
+          vec3 rock = mix(vec3(0.30, 0.31, 0.38), vec3(0.42, 0.43, 0.50), step(0.5, mNoise(vec2(along * 0.9, vW.y * 0.4)) * 0.7 + facing * 0.25));
+          rock = mix(rock, vec3(0.10, 0.09, 0.16), max(seam * 0.25, split * 0.5));
+          float chunk = step(0.5, mNoise(vec2(along * 0.45, vW.y * 0.22 + 3.0)));
+          vec3 ice = mix(vec3(0.66, 0.90, 1.0), vec3(0.45, 0.76, 0.98), chunk);
+          ice = mix(ice, mix(vec3(0.16, 0.45, 0.86), vec3(0.11, 0.35, 0.76), chunk), smoothstep(3.0, 14.0, below));
+          ice = mix(ice, vec3(0.03, 0.09, 0.30), smoothstep(12.0, 32.0, below));
+          ice = mix(ice, ice * vec3(0.35, 0.45, 0.72), max(seam, split) * 0.8);
+          float inside = smoothstep(0.05, 0.5, below);
+          vec3 wall = mix(rock, ice, inside);
+          c = mix(snow, wall, steep);
+        }
+        c *= mix(uWarm, uCool, max(shaded, 1.0 - smoothstep(0.64, 0.68, light)));
+        diffuseColor.rgb = pow(min(c, vec3(1.0)), vec3(2.2));`,
       );
   };
   m.customProgramCacheKey = () => `mountain${o.offset ? 1 : 0}`;
@@ -253,7 +270,7 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
     // Right beside a drop the slope across it means nothing.
     if (n.y / n.length() < 0.55) n.set(0, 1, 0);
     n.normalize();
-    const half = z < -14 || z > t.course.length + t.course.runout + 120 ? -10 : t.halfWidth(z);
+    const half = z < -14 || z > t.course.length + t.course.runout + 30 ? -10 : t.halfWidth(z);
     const below = t.gapDepth(x, z);
     const gorge = gorges.find((g) => z > g.from && z < g.to);
     // A gorge is rock all the way down, with a frozen river along the bottom.

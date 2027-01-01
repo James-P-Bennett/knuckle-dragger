@@ -6,6 +6,7 @@ import type { Piece } from '../join';
 export const TALL_TIMBER: Piece = {
   name: 'Tall Timber',
   length: 900,
+  moods: [{ z: 0, warm: [0.99, 0.99, 0.94], cool: [0.9, 0.99, 0.99], sky: [0.98, 1.0, 0.98] }],
   pennants: [210, 640],
 
   line: [
@@ -34,8 +35,8 @@ export const TALL_TIMBER: Piece = {
   halfWidth: [
     { z: 20, v: 25 },
     { z: 150, v: 26 },
-    { z: 260, v: 35 },
-    { z: 600, v: 35 },
+    { z: 260, v: 39 },
+    { z: 600, v: 38 },
     { z: 720, v: 27 },
     { z: 880, v: 26 },
   ],
@@ -61,12 +62,12 @@ export const TALL_TIMBER: Piece = {
   forest: [{ z: 20, v: 2.4 }, { z: 880, v: 2.2 }],
   rollers: [{ z: 20, v: 0.2 }, { z: 700, v: 0.3 }, { z: 880, v: 0.1 }],
 
-  spines: [{ path: [{ x: 8, z: 232 }, { x: 9, z: 340 }, { x: 8, z: 455 }], halfWidth: 4.5, height: 15, apart: 145 }],
+  spines: [{ path: [{ x: 12, z: 232 }, { x: 13, z: 340 }, { x: 12, z: 455 }], halfWidth: 4.5, height: 15, apart: 145 }],
   // The shelf keeps its height while the low line drops away, and ends in a 10 m step across the run.
-  cliffs: [{ edge: [{ x: 7.5, z: 262 }, { x: 9.5, z: 590 }, { x: 60, z: 612 }], drop: 10, around: 260, side: 3.5, ragged: 0.5 }],
-  edges: [{ on: 'cliff', index: 0, fromX: 8.8, toX: 9.45, natural: 'rock' }],
+  cliffs: [{ edge: [{ x: 11.5, z: 262 }, { x: 13.5, z: 590 }, { x: 60, z: 612 }], drop: 10, around: 260, side: 3.5, ragged: 0.5 }],
+  edges: [{ on: 'cliff', index: 0, fromX: 12.8, toX: 13.45, natural: 'rock' }],
 
-  kickers: [{ x: 22, z: 588, halfWidth: 8, length: 12, height: 2 }],
+  kickers: [{ x: 26, z: 588, halfWidth: 8, length: 12, height: 2 }],
   walls: [
     { from: 30, to: 210, side: -1, out: 6, height: 26 },
     { from: 220, to: 520, side: -1, out: 5, height: 40 },
@@ -80,8 +81,8 @@ export const TALL_TIMBER: Piece = {
     { x: -17, z: 180, count: 5, spread: 4 },
     { x: -27, z: 300, count: 5, spread: 4 },
     { x: -27, z: 410, count: 5, spread: 4 },
-    { x: 29, z: 360, count: 4, spread: 3 },
-    { x: 29, z: 470, count: 4, spread: 3 },
+    { x: 34, z: 360, count: 4, spread: 3 },
+    { x: 34, z: 470, count: 4, spread: 3 },
     { x: 17, z: 720, count: 6, spread: 4 },
     { x: -20, z: 745, count: 4, spread: 4 },
     { x: 16, z: 800, count: 6, spread: 4 },
@@ -90,8 +91,8 @@ export const TALL_TIMBER: Piece = {
   rocks: [{ x: -20, z: 560, radius: 2.4 }],
   rails: [
     // Two trunks on the shelf, and one in the creek.
-    { kind: 'log', x: 21, z: 290, length: 46, height: 1, endX: 18, rideOn: true, natural: 'tree' },
-    { kind: 'log', x: 20, z: 400, length: 52, height: 1.2, endX: 22, rideOn: true, natural: 'tree' },
+    { kind: 'log', x: 25, z: 290, length: 46, height: 1, endX: 23, rideOn: true, natural: 'tree' },
+    { kind: 'log', x: 25, z: 400, length: 52, height: 1.2, endX: 27, rideOn: true, natural: 'tree' },
     { kind: 'log', x: -4, z: 480, length: 44, height: 1, endX: -9, rideOn: true, natural: 'tree' },
   ],
 };

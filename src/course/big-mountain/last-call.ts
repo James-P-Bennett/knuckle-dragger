@@ -6,6 +6,7 @@ import type { Piece } from '../join';
 export const LAST_CALL: Piece = {
   name: 'Last Call',
   length: 1000,
+  moods: [{ z: 0, warm: [1.0, 0.84, 0.68], cool: [1.02, 0.82, 0.98], sky: [1.15, 0.78, 0.9], glow: [1, 0.6, 0.4, 0.95] }],
   pennants: [40, 380, 760, 830, 900],
 
   line: [
@@ -41,7 +42,11 @@ export const LAST_CALL: Piece = {
     { z: 310, v: 0.15 },
     { z: 400, v: 0 },
   ],
-  gullies: [{ path: [{ x: 8, z: 260 }, { x: -8, z: 320 }, { x: 4, z: 400 }], halfWidth: 15, depth: 4.5 }],
+  gullies: [
+    { path: [{ x: 8, z: 260 }, { x: -8, z: 320 }, { x: 4, z: 400 }], halfWidth: 15, depth: 4.5 },
+    // Beside the ramp the snow falls away to the rim, so the gorge shows before the jump.
+    { path: [{ x: -38, z: 400 }, { x: -37, z: 470 }, { x: -37, z: 530 }, { x: -37, z: 580 }], halfWidth: 14, depth: 8 },
+  ],
   drifts: [
     { edge: [{ x: -60, z: 131.5 }, { x: 8, z: 131.5 }], height: 1.2, run: 14, fall: 1 },
     { edge: [{ x: -8, z: 229.5 }, { x: 60, z: 229.5 }], height: 1.2, run: 14, fall: 1 },

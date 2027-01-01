@@ -7,6 +7,7 @@ import type { Piece } from '../join';
 export const AIR_MAIL: Piece = {
   name: 'Air Mail',
   length: 1780,
+  moods: [{ z: 0, warm: [1, 1, 1], cool: [1, 1, 1], sky: [1, 1, 1] }],
   pennants: [136, 460, 590, 1125, 1600],
 
   line: [

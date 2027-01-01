@@ -6,6 +6,7 @@ import type { Piece } from '../join';
 export const MILK_RUN: Piece = {
   name: 'Milk Run',
   length: 760,
+  moods: [{ z: 0, warm: [0.95, 0.99, 1.02], cool: [0.95, 1, 1.02], sky: [0.95, 0.98, 1] }],
 
   line: [
     { z: 0, x: 0 },
@@ -67,7 +68,7 @@ export const MILK_RUN: Piece = {
   ],
   rails: [
     { kind: 'log', x: 12, z: 62, length: 46, height: 0.9, endX: 8, rideOn: true, natural: 'ice' },
-    { kind: 'log', x: -5, z: 275, length: 50, height: 0.9, endX: 3, rideOn: true, natural: 'ice' },
+    { kind: 'log', x: -9, z: 275, length: 50, height: 0.9, endX: -6, rideOn: true, natural: 'ice' },
     { kind: 'log', x: 10, z: 560, length: 40, height: 0.9, endX: 6, rideOn: true, natural: 'tree' },
   ],
   fog: [{ from: 380, to: 790, blend: 110, near: 18, far: 230 }],

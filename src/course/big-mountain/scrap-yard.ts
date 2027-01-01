@@ -6,6 +6,7 @@ import type { Piece } from '../join';
 export const SCRAP_YARD: Piece = {
   name: 'Scrap Yard',
   length: 940,
+  moods: [{ z: 0, warm: [1.0, 0.93, 0.77], cool: [1.0, 0.93, 0.97], sky: [1, 0.98, 0.96], glow: [1, 0.86, 0.6, 0.7] }],
   pennants: [560],
 
   line: [
@@ -76,7 +77,11 @@ export const SCRAP_YARD: Piece = {
     { kind: 'rail', x: -14, z: 800, length: 44, height: 0.9, endX: -10 },
   ],
   walls: [
-    { from: 560, to: 760, side: -1, out: 7, height: 34 },
+    { from: 10, to: 190, side: -1, out: 9, height: 32 },
+    { from: 20, to: 230, side: 1, out: 9, height: 24 },
+    { from: 410, to: 570, side: 1, out: 8, height: 30 },
+    { from: 440, to: 575, side: -1, out: 8, height: 30 },
+    { from: 590, to: 760, side: -1, out: 7, height: 34 },
     { from: 600, to: 900, side: 1, out: 7, height: 28 },
   ],
   scenery: [

@@ -170,6 +170,8 @@ export function buildTerrain(course: Course): Terrain {
     if (z <= length) return keyed(course.grade, z) * smooth((z + 12) / 14) + 0.02 * (1 - smooth((z + 12) / 14));
     const t = (z - length) / runout;
     if (t < 1) return keyed(course.grade, length) * (1 - smooth(t));
+    // On the big mountain the run ends in a low crest, with the valley behind it.
+    if (course.look) return -0.12 * smooth((t - 1) / 0.25) * smooth((1.6 - t) / 0.3) + 0.45 * smooth((t - 1.6) / 0.35);
     return -0.16 * smooth((t - 1) / 0.5) * smooth((2.4 - t) / 0.6);
   };
   const fall = new Table(z0, z1, (z) => {
@@ -293,7 +295,7 @@ export function buildTerrain(course: Course): Terrain {
       const out = off - w - BANK_RUN;
       if (out > 0) {
         const hill = (out * out) / (out + 60);
-        y += xr < 0 && rise > 0 ? hill * 0.5 * rise : hill * -0.45;
+        y += hill * (xr < 0 ? -0.45 + 0.95 * clamp(rise, 0, 1) : -0.45);
         y += Math.min(1, out / 30) * 3 * Math.sin(x * 0.045 + 1.7) * Math.sin(z * 0.031);
       }
     }
@@ -308,7 +310,7 @@ export function buildTerrain(course: Course): Terrain {
       // Snow drifted up against the foot of it, which can be ridden like a bank.
       const foot = clamp((off - w - wall.out + 14) / 14, 0, 1);
       y += 5 * ends * foot * foot;
-      y += wall.height * ends * (0.85 + 0.15 * Math.sin(z * 0.09) * Math.sin(z * 0.023)) * clamp((off - w - wall.out - 1.5 * Math.sin(z * 0.17)) / 1.5, 0, 1);
+      y += wall.height * ends * (0.82 + 0.18 * Math.sin(z * 0.075 + wall.from) * Math.sin(z * 0.031 + wall.side)) * clamp((off - w - wall.out - 1.5 * Math.sin(z * 0.17)) / 1.5, 0, 1);
     }
     // Rollers and a little variation across the slope.
     const r = roll.at(z);

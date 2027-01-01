@@ -177,6 +177,15 @@ export type EdgeSpec =
 
 export type Natural = 'rock' | 'ice' | 'tree';
 
+/** The light of a section, as three multipliers for red, green and blue. All ones is plain midday. */
+export interface Mood {
+  z: number; // from here on, blending in from the one before
+  warm: [number, number, number]; // on lit snow
+  cool: [number, number, number]; // in the shade
+  sky: [number, number, number];
+  glow?: [number, number, number, number]; // a color near the horizon, and how much of it
+}
+
 export interface FogZone {
   from: number;
   to: number;
@@ -226,6 +235,7 @@ export interface Course {
   caves?: Cave[];
   crowds?: Crowd[];
   scenery?: Scenery[];
+  moods?: Mood[];
   kickers: Kicker[];
   stands: Stand[];
   rocks: RockSpec[];

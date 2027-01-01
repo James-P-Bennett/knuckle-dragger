@@ -6,6 +6,7 @@ import type { Piece } from '../join';
 export const FIRST_CHAIR_TOP: Piece = {
   name: 'First Chair',
   length: 900,
+  moods: [{ z: 0, warm: [1.0, 0.93, 0.84], cool: [0.97, 0.93, 1.05], sky: [1, 0.97, 0.98], glow: [1, 0.85, 0.72, 0.6] }],
   pennants: [60, 250, 600],
 
   line: [
@@ -37,8 +38,8 @@ export const FIRST_CHAIR_TOP: Piece = {
     { z: 880, v: 0.3 },
   ],
   halfWidth: [
-    { z: 0, v: 18 },
-    { z: 90, v: 19 },
+    { z: 0, v: 15 },
+    { z: 90, v: 15 },
     { z: 200, v: 32 },
     { z: 640, v: 36 },
     { z: 800, v: 32 },

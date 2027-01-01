@@ -21,7 +21,7 @@ export function join(whole: Whole, pieces: Piece[]): Course {
     grade: [], halfWidth: [], forest: [], rollers: [], tilt: [], bank: [],
     kickers: [], stands: [], rocks: [], rails: [], fog: [], sections: [], fences: [], lifts: [],
     cliffs: [], gaps: [], decks: [], ice: [], walls: [], pennants: [], edges: [],
-    gullies: [], drifts: [], landmarks: [], spines: [], blocks: [], caves: [], crowds: [], scenery: [],
+    gullies: [], drifts: [], landmarks: [], spines: [], blocks: [], caves: [], crowds: [], scenery: [], moods: [],
   };
   let z = 0;
   let x = 0;
@@ -37,7 +37,7 @@ export function join(whole: Whole, pieces: Piece[]): Course {
     out.edges!.push(...(p.edges ?? []).map((e) => ({ ...e, index: e.index + (e.on === 'cliff' ? out.cliffs!.length : out.gaps!.length) })));
     for (const key of ['cliffs', 'drifts'] as const) for (const q of p[key] ?? []) (out[key] as unknown[]).push({ ...q, edge: at(q.edge) });
     for (const key of ['gaps', 'gullies', 'spines'] as const) for (const q of p[key] ?? []) (out[key] as unknown[]).push({ ...q, path: at(q.path) });
-    for (const key of ['kickers', 'stands', 'rocks', 'decks', 'ice', 'landmarks', 'blocks', 'crowds', 'scenery'] as const) (out[key] as unknown[]).push(...at<{ z: number }>(p[key]));
+    for (const key of ['kickers', 'stands', 'rocks', 'decks', 'ice', 'landmarks', 'blocks', 'crowds', 'scenery', 'moods'] as const) (out[key] as unknown[]).push(...at<{ z: number }>(p[key]));
     for (const key of ['walls', 'fog', 'fences', 'lifts', 'caves'] as const) (out[key] as unknown[]).push(...span<{ from: number; to: number }>(p[key]));
     out.rails.push(...at(p.rails));
     out.pennants!.push(...(p.pennants ?? []).map((q) => q + z));

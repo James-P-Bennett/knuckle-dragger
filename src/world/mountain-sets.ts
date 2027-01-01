@@ -139,14 +139,18 @@ function cavern(t: Terrain, c: Cave, paintIce: THREE.Material): THREE.Group {
   for (const q of teeth) q.deleteAttribute('uv');
   g.add(iced(t, teeth, paintIce, 3));
   // Day falling through the holes.
-  const ray = new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
+  const ray = new THREE.MeshBasicMaterial({ color: 0xd8f0ff, vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
   for (const h of holes) {
     const x = t.centerX(h);
     const y = t.baseHeight(x, h);
     for (let i = 0; i < 4; i++) {
       const w = 2.5 + jig(i, h) * 3;
       const s = new THREE.Shape([new THREE.Vector2(-w / 2, c.rise), new THREE.Vector2(w / 2, c.rise), new THREE.Vector2(w * 1.1 + 5, -1), new THREE.Vector2(-w * 0.4 + 5, -1)]);
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), ray);
+      const geo = new THREE.ShapeGeometry(s);
+      const p = geo.attributes.position;
+      // Bright at the hole and gone at the floor.
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: p.count * 3 }, (_, q) => (p.getY(Math.floor(q / 3)) > 0 ? 1 : 0)), 3));
+      const m = new THREE.Mesh(geo, ray);
       m.position.set(x - 5 + i * 3.1, y, h - 4 + i * 2.6);
       g.add(m);
     }

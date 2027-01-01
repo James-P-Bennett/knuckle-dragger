@@ -23,6 +23,7 @@ const BARK = 0x5d4331;
 const ICE = 0x8fd0f2;
 
 const CHUNK = 160;
+const CRISP = 70; // meters ahead in which scanned rock is drawn with every corner
 
 export const pen = comicPaint(toon(0xffffff).gradientMap, { scale: 2 }, 0.45);
 const inkOf = new Map<number, THREE.Material>();
@@ -52,10 +53,10 @@ export function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE
   return g;
 }
 
-export function byChunk<T>(list: T[], z: (t: T) => number): T[][] {
+export function byChunk<T>(list: T[], z: (t: T) => number, chunk = CHUNK): T[][] {
   const out = new Map<number, T[]>();
   for (const s of list) {
-    const k = Math.floor(z(s) / CHUNK);
+    const k = Math.floor(z(s) / chunk);
     out.set(k, [...(out.get(k) ?? []), s]);
   }
   return [...out.values()];
@@ -160,7 +161,7 @@ function facing(x: number, y: number, z: number, fx: number, fz: number, s: numb
  * Scans along every wall and cliff, overlapped so the same rock is hard to pick out twice.
  * They load after the course is already rideable, and are put in as they arrive.
  */
-export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Promise<void> {
+export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number, to?: number) => void): Promise<void> {
   const names = ['namaqualand_cliff_02', 'rock_face_01', 'rock_face_02'];
   const width = [20, 7, 4.9];
   const tall = [6.6, 5.6, 4.7];
@@ -168,6 +169,9 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
   const put = (kind: number, x: number, y: number, z: number, fx: number, fz: number, s: number, h = s): void => {
     sets[kind].push({ at: facing(x, y, z, fx, fz, s, h), z });
   };
+  // A ridge is seen from behind as well. Without an outline the open back of a scan stays invisible.
+  const ridge: Placing[] = [];
+  const lone = (x: number, y: number, z: number, fx: number, fz: number, s: number): void => void ridge.push({ at: facing(x, y, z, fx, fz, s), z });
   (t.course.walls ?? []).forEach((w, n) => {
     for (let z = w.from + 8, i = 0; z < w.to - 6; i++) {
       const at = (d: number, q = z): number => t.centerX(q) + w.side * (t.halfWidth(q) + w.out + d);
@@ -198,18 +202,20 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
       const long = Math.hypot(b.x - a.x, b.z - a.z);
       const nx = -(b.z - a.z) / long;
       const nz = (b.x - a.x) / long;
-      for (let d = 3, i = 0; d < long + 4; i++) {
-        const s = Math.min(1.5, c.drop / 7) * (0.85 + 0.3 * jig(i, c.drop));
+      for (let d = 3, i = 0; d < long + (c.side ?? 6) * 0.9; i++) {
+        let s = Math.min(1.5, c.drop / 7) * (0.85 + 0.3 * jig(i, c.drop));
         const z = a.z + ((b.z - a.z) * d) / long + nz * 0.6;
         const x = t.centerX(z) + a.x + ((b.x - a.x) * d) / long + nx * 0.6;
         const low = t.baseHeight(x + nx * 3, z + nz * 3);
         // Never above the lip, where somebody is about to land or grind. The top row ends right under it.
         const high = t.baseHeight(x - nx * 2.5, z - nz * 2.5) - low;
+        // Smaller and smaller where the drop runs out into the slope beside it.
+        s = Math.max(0.3, Math.min(s, high / tall[0], (long + (c.side ?? 6) + 1 - d) / 8));
         const span = high - 0.25 - tall[0] * s;
         const rows = Math.max(1, Math.ceil((span + 1.5) / (tall[0] * s * 0.7)) + 1);
         for (let r = 0; r < rows && span > -1.5; r++) {
           const y = rows === 1 ? span : -1.5 + ((span + 1.5) * r) / (rows - 1);
-          put(0, x - nx * (1.2 + 0.3 * r), low + y, z - nz * (1.2 + 0.3 * r), nx + (jig(i, r) - 0.5) * 0.3, nz, s);
+          put(0, x - nx * (0.8 * s + 0.3 * r), low + y, z - nz * (0.8 * s + 0.3 * r), nx + (jig(i, r) - 0.5) * 0.3, nz, s);
         }
         d += width[0] * s * 0.5;
       }
@@ -230,7 +236,7 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
         const high = t.baseHeight(x(0), z) - foot;
         const whole = tall[0] * size;
         const rows = Math.max(1, Math.ceil((high + 2.5 - whole) / (whole * 0.75)) + 1);
-        for (let r = 0; r < rows; r++) put(0, x(d - 1.6 - r * 0.5), foot + (rows === 1 ? Math.min(-1, high + 1 - whole) : -1.5 + ((high + 2.5 - whole) * r) / (rows - 1)), z + (jig(i, r + 3) - 0.5) * 4, side, (jig(i, r + side) - 0.5) * 0.7, size);
+        for (let r = 0; r < rows; r++) lone(x(d - 3 - r * 0.6), foot + (rows === 1 ? Math.min(-1, high - 0.4 - whole) : -1.5 + ((high + 1.1 - whole) * r) / (rows - 1)), z + (jig(i, r + 3) - 0.5) * 4, side, (jig(i, r + side) - 0.5) * 0.7, size);
       }
       z += 8 * size;
     }
@@ -243,8 +249,8 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
         let z = mid + side * (gap.path[1].width / 2 + 8);
         const x = t.centerX(mid) + xr;
         while (Math.abs(z - mid) > 5 && t.gapDepth(x, z) === 0) z -= side * 0.5;
-        const top = t.baseHeight(x, z + side * 1.5);
-        for (let down = 1.2 + tall[0] * size, r = 0; down < gap.depth + 6; down += tall[0] * size * 0.78, r++) put(jig(i, r + 60) < 0.8 ? 0 : 1, x, top - down, z + side * (0.4 - r * 0.25), (jig(i, r) - 0.5) * 0.5, -side, size);
+        const top = Math.min(...[-16, -8, 0, 8, 16].map((q) => t.baseHeight(x + q, z + side * 2.5)));
+        for (let down = 2.4 + tall[0] * size, r = 0; down < gap.depth + 6; down += tall[0] * size * 0.78, r++) put(jig(i, r + 60) < 0.8 ? 0 : 1, x, top - down, z + side * (0.4 - r * 0.25), (jig(i, r) - 0.5) * 0.5, -side, size);
       }
       xr += 20 * size * 0.48;
     }
@@ -275,18 +281,31 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
 
   const show = async (name: string, list: Placing[], look: ScanLook, thick: number): Promise<void> => {
     if (!list.length) return;
-    const scan = await loadScan(name);
+    const lighter = name !== 'dead_tree_trunk_02';
+    const [scan, small] = await Promise.all([loadScan(name), lighter ? loadScan(`${name}_far`) : null]);
     const geo = scan.geometry.clone();
     geo.computeBoundingBox();
     const b = geo.boundingBox!;
     geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
     const mat = comicScan(scan, look);
-    const hull = hullOf(geo);
-    for (const l of byChunk(list, (p) => p.z)) add(many(geo, mat, hull, thick, l.map((p) => p.at)));
+    const hull = thick ? hullOf(geo) : null;
+    if (!small) {
+      for (const l of byChunk(list, (p) => p.z)) add(many(geo, mat, hull, thick, l.map((p) => p.at)));
+      return;
+    }
+    // Past a couple of hundred meters the same rock with a tenth of the corners looks the same.
+    const plain = small.geometry.clone().translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+    const line = thick ? hullOf(plain) : null;
+    for (const l of byChunk(list, (p) => p.z, CHUNK / 2)) {
+      const at = l.map((p) => p.at);
+      add(many(geo, mat, hull, thick, at), 0, CRISP);
+      add(many(plain, mat, line, thick * 1.3, at), CRISP);
+    }
   };
   await Promise.all([
     ...names.map((n, i) => show(n, sets[i], ROCK, 0.022)),
     show('namaqualand_boulder_03', stones, { ...ROCK, scale: 2.5, snow: 0.4 }, 0.02),
+    show(names[0], ridge, ROCK, 0),
     show('namaqualand_boulder_03', fist, { ...ROCK, scale: 9, snow: 0.3 }, 0.012),
     show('dead_tree_trunk_02', logs, { tint: 0x8a6a50, tintAmount: 0.5, flatten: 0.7, snow: 0.35, scale: 2 }, 0.014),
   ]);
