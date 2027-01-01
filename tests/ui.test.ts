@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { type Callout, CalloutQueue } from '../src/ui/callouts';
+import { Coach, LESSONS, type Scene } from '../src/ui/help';
+import { cutEdge } from '../src/ui/paper';
+
+const call = (word: string, rank: Callout['rank'], seconds = 1): Callout => ({ word, rank, seconds });
+const SNOW: Scene = { grounded: true, air: 0, tiny: false, rail: false, lit: false, holding: false, speed: 15, down: false, riding: 1, item: false };
+const AIR: Scene = { ...SNOW, grounded: false, air: 0.5 };
+const run = (c: Coach, s: Scene, seconds: number): void => {
+  for (let t = 0; t < seconds; t += 0.05) c.step(s, 0.05);
+};
+
+describe('callouts', () => {
+  it('a bigger moment takes over at once and a smaller one waits its turn', () => {
+    const q = new CalloutQueue();
+    q.push(call('perfect', 1));
+    expect(q.push(call('wipeout', 3))).toBe(true);
+    q.step(0.5);
+    expect(q.push(call('paid', 2))).toBe(false);
+    expect(q.now?.word).toBe('wipeout');
+    expect(q.step(0.6)).toBe(true);
+    expect(q.now?.word).toBe('paid');
+  });
+
+  it('old news is dropped', () => {
+    const q = new CalloutQueue();
+    q.push(call('wipeout', 3, 3));
+    q.push(call('perfect', 1));
+    for (let i = 0; i < 31; i++) q.step(0.1);
+    expect(q.now).toBe(null);
+  });
+});
+
+describe('the coach', () => {
+  it('teaches steering first and stops once it has been used', () => {
+    const c = new Coach();
+    run(c, SNOW, 0.2);
+    expect(c.now?.id).toBe('steer');
+    c.press('KeyA');
+    c.press('ArrowRight');
+    run(c, SNOW, 4);
+    expect(c.now).toBe(null);
+  });
+
+  it('teaches flips in the air, and a key pressed on the snow does not count', () => {
+    const c = new Coach();
+    c.step(SNOW, 0.05);
+    c.press('KeyW');
+    c.clear();
+    run(c, AIR, 0.1);
+    expect(c.now?.id).toBe('flip');
+  });
+
+  it('never brings back what was learned before', () => {
+    const c = new Coach(LESSONS.map((l) => l.id));
+    run(c, { ...SNOW, riding: 30, item: true }, 10);
+    expect(c.now).toBe(null);
+  });
+
+  it('gives up on a lesson nobody wants', () => {
+    const c = new Coach(LESSONS.filter((l) => l.id !== 'steer').map((l) => l.id));
+    run(c, SNOW, 60);
+    expect(c.now).toBe(null);
+  });
+});
+
+describe('paper', () => {
+  it('cuts the same edge for the same seed and stays inside the box', () => {
+    expect(cutEdge(200, 40, 3)).toBe(cutEdge(200, 40, 3));
+    for (const n of cutEdge(200, 40, 3).match(/[\d.-]+/g)!) expect(Number(n) >= 0 && Number(n) <= 100).toBe(true);
+  });
+});
