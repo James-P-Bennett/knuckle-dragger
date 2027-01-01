@@ -110,7 +110,7 @@ export class RiderView {
 
   update(r: Rider, input: Pick<Input, 'tuck' | 'brake'>, dt: number): void {
     const { up, fwd, right, tmp, tumble, root } = this;
-    const snow = normal(r.pos.x, r.pos.z);
+    const snow = normal(r.pos.x, r.pos.z, r.pos.y);
     const n = r.grounded ? snow : { x: 0, y: 1, z: 0 };
     // Ease the up direction so takeoffs and touchdowns do not snap.
     tmp.set(n.x, n.y, n.z);
@@ -148,7 +148,7 @@ export class RiderView {
     this.poser.update(r, input, dt);
 
     // A soft shadow straight below, so height over the snow is easy to read.
-    const y = height(r.pos.x, r.pos.z);
+    const y = height(r.pos.x, r.pos.z, r.pos.y);
     this.shadow.position.set(r.pos.x, y + 0.05, r.pos.z);
     this.shadow.quaternion.setFromUnitVectors(FLAT, tmp.set(snow.x, snow.y, snow.z));
     this.shadow.scale.setScalar(1 + Math.min(1.5, Math.max(0, r.pos.y - y) * 0.08));

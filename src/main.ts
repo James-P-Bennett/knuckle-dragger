@@ -384,6 +384,7 @@ function tick(): void {
     tapped.clear();
     return;
   }
+  const { x, z } = rider.pos;
   const input = auto && !rider.finished ? pilot(rider) : rider.finished ? { ...NO_INPUT, brake: rider.grounded } : readInput();
   const fists: FightInput = { press: freshDir(), bail: tapped.has('ShiftLeft') || tapped.has('ShiftRight') };
   tapped.clear();
@@ -414,6 +415,9 @@ function tick(): void {
       emitSpray(rider, 90, 0);
       say('Wipeout!');
       shake = 0.5;
+    } else if (e === 'fell') {
+      say('Mind the gap!');
+      shake = 0.5;
     } else if (e === 'finish' && !race) {
       say(`Finished in ${rider.time.toFixed(1)} s with ${rider.score.total.toLocaleString('en-US')} points. R to ride again`, 9999);
     }
@@ -424,6 +428,8 @@ function tick(): void {
     if (fight.events.includes('hit') || fight.events.includes('knockdown')) shake = Math.max(shake, 0.25);
   }
   trickHud.events(rider);
+  // Put down somewhere else: cut to it, a swing across the hill would only confuse.
+  if (Math.hypot(rider.pos.x - x, rider.pos.z - z) > 3) camReady = false;
   if (rider.rail && Math.random() < 0.4) emitSpray(rider, 1, Math.random() < 0.5 ? -1 : 1, 0.35);
   if (rider.grounded && speed > 6) {
     const carve = Math.abs(rider.lean);
@@ -434,6 +440,7 @@ function tick(): void {
 let shake = 0;
 let air01 = 0;
 let fight01 = 0;
+let rimY = 0; // camera height before a fall
 
 const look = new THREE.Vector3();
 const want = new THREE.Vector3();
@@ -483,6 +490,9 @@ function draw(dt: number): void {
   back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
   want.copy(look).addScaledVector(back, -dist);
   want.y += 2.6 - 1.9 * fight01;
+  // Stay above the edge of a crevasse and watch the rider drop into it.
+  if (rider.pit) want.copy(look).addScaledVector(camDir, -4).setY(rimY + 3);
+  else rimY = camPos.y;
   const floor = height(want.x, want.z) + 1.2 - 0.3 * fight01;
   if (want.y < floor) want.y = floor;
   if (!camReady) {
@@ -497,7 +507,7 @@ function draw(dt: number): void {
     camera.position.x += (Math.random() - 0.5) * shake * 0.8;
     camera.position.y += (Math.random() - 0.5) * shake * 0.8;
   }
-  look.addScaledVector(camDir, 6 * (1 - fight01));
+  if (!rider.pit) look.addScaledVector(camDir, 6 * (1 - fight01));
   camera.lookAt(look);
   if (stage === 'gate') {
     // Down the hill a little, looking back up at everyone lined up in the gate.

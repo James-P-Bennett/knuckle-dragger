@@ -37,6 +37,7 @@ const RULES: Record<RiderEvent, Rule> = {
   lit: () => ({ name: 'meterFull', scoring: true }),
   // A crash already says it all.
   unlit: (r) => (has(r, 'crash') ? null : { name: 'meterOut', scoring: true }),
+  fell: () => null, // silent until the sounds are rebuilt
   finish: (_r, podium) => ({ name: podium ? 'finish' : 'lose', scoring: true }),
 };
 export const RIDER_EVENTS = Object.keys(RULES) as RiderEvent[];
