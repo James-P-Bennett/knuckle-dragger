@@ -2,7 +2,8 @@
 
 import type { Rail } from '../sim/rails';
 import { V3, clamp, norm, smooth, v3 } from '../sim/vec';
-import type { Course, Key, Kicker, RailSpec } from './format';
+import { Surface, WALL, buildCuts } from './cuts';
+import type { Course, Deck, Key, Kicker, RailSpec } from './format';
 
 /** The bank and the forest beyond the groomed snow. */
 const BANK_RISE = 13;
@@ -52,10 +53,17 @@ export interface Terrain {
   centerX(z: number): number;
   centerSlope(z: number): number;
   halfWidth(z: number): number;
-  height(x: number, z: number): number;
+  /**
+   * The highest surface here. With fromY, the highest one a rider at that height could stand on,
+   * so somebody under a bridge gets the floor and not the bridge.
+   */
+  height(x: number, z: number, fromY?: number): number;
   /** The same snow with the kickers taken off, for drawing. */
   baseHeight(x: number, z: number): number;
-  normal(x: number, z: number): V3;
+  normal(x: number, z: number, fromY?: number): V3;
+  surfaceAt(x: number, z: number, fromY?: number): Surface;
+  /** Where to put back a rider who fell in: the nearest clear snow beside or below, never uphill. */
+  rescueAt(x: number, z: number): { x: number; z: number };
   solidsNear(z: number): Solid[];
   /** Every rail that passes within a bucket of z. */
   railsNear(z: number): Rail[];
@@ -205,7 +213,15 @@ export function buildTerrain(course: Course): Terrain {
     return y;
   }
 
+  const cuts = buildCuts(course);
+
   function baseHeight(x: number, z: number): number {
+    const y = wholeHeight(x, z);
+    return cuts.any ? y - cuts.depth(x - line.at(z), z) : y;
+  }
+
+  /** The snow before any cliff or crevasse is cut into it. */
+  function wholeHeight(x: number, z: number): number {
     const xr = x - line.at(z);
     const w = width.at(z);
     const off = Math.abs(xr);
@@ -232,16 +248,50 @@ export function buildTerrain(course: Course): Terrain {
     return y;
   }
 
-  function height(x: number, z: number): number {
-    return baseHeight(x, z) + kickerHeight(x - line.at(z), z);
+  function height(x: number, z: number, fromY = Infinity): number {
+    const xr = x - line.at(z);
+    const y = baseHeight(x, z) + kickerHeight(xr, z);
+    if (!cuts.any) return y;
+    let best = y;
+    for (const d of cuts.decks(xr, z)) {
+      const top = deckTop(x, z, d);
+      if (top > best && top <= fromY + WALL) best = top;
+    }
+    return best;
   }
 
-  function normal(x: number, z: number): V3 {
+  /** A deck is laid across from end to end, and rides level with the snow that leads onto it. */
+  function deckTop(x: number, z: number, d: Deck): number {
+    const a = d.z - 1;
+    const b = d.z + d.length + 1;
+    const at = (q: number): number => wholeHeight(line.at(q) + x - line.at(z), q) - cuts.depth(x - line.at(z), q);
+    return at(a) + ((at(b) - at(a)) * (z - a)) / (b - a) + d.rise;
+  }
+
+  function normal(x: number, z: number, fromY?: number): V3 {
     const e = 0.25;
+    if (cuts.any) return cutNormal(x, z, fromY);
     const dx = height(x + e, z) - height(x - e, z);
     // Looks uphill only. A kicker ends in a sharp drop, and sampling across that lip would
     // tilt the board downward just before takeoff and kill the jump.
     const dz = 2 * (height(x, z) - height(x, z - e));
+    return norm(v3(-dx, 2 * e, -dz));
+  }
+
+  /** The same, next to cliffs: a neighbor a wall's height away is another surface and does not count. */
+  function cutNormal(x: number, z: number, fromY?: number): V3 {
+    const e = 0.25;
+    const y = height(x, z, fromY);
+    const near = (qx: number, qz: number): number | null => {
+      const h = height(qx, qz, fromY === undefined ? undefined : y);
+      return Math.abs(h - y) < WALL * 0.6 ? h - y : null;
+    };
+    const right = near(x + e, z);
+    const left = near(x - e, z);
+    const dx = right !== null && left !== null ? right - left : right !== null ? 2 * right : left !== null ? -2 * left : 0;
+    const back = near(x, z - e);
+    const ahead = back === null ? near(x, z + e) : null;
+    const dz = back !== null ? -2 * back : ahead !== null ? 2 * ahead : 0;
     return norm(v3(-dx, 2 * e, -dz));
   }
 
@@ -260,12 +310,31 @@ export function buildTerrain(course: Course): Terrain {
       if (s.rideOn) lift = 0.3 + (lift - 0.3) * smooth((s.length * t) / 8);
       points.push(v3(x, baseHeight(x, z) + lift, z));
     }
-    return { points, radius: RAIL_RADIUS[s.kind], kind: s.kind };
+    return { points, radius: RAIL_RADIUS[s.kind], kind: s.kind, ...(s.natural && { natural: s.natural }) };
   });
+  // Natural edges follow the lip itself, a hand above it.
+  for (const s of course.edges ?? []) {
+    let spots: { x: number; z: number }[];
+    if (s.on === 'gap') spots = cuts.rim(course.gaps![s.index], s.side, s.from, s.to);
+    else {
+      const n = Math.max(1, Math.round(Math.abs(s.toX - s.fromX) / 2));
+      spots = Array.from({ length: n + 1 }, (_, i) => cuts.lip(course.cliffs![s.index], s.fromX + ((s.toX - s.fromX) * i) / n));
+    }
+    if (spots[0].z > spots[spots.length - 1].z) spots.reverse();
+    rails.push({
+      kind: 'log',
+      radius: 0.2,
+      natural: s.natural,
+      points: spots.map((p) => {
+        const x = line.at(p.z) + p.x;
+        return v3(x, baseHeight(x, p.z) + 0.15, p.z);
+      }),
+    });
+  }
 
   /** True if something solid here would block a jump, its landing or a rail. */
   function blocked(xr: number, z: number): boolean {
-    if (Math.abs(xr) < CLEAR_LANE) return true;
+    if (Math.abs(xr) < CLEAR_LANE || nearCut(xr, z)) return true;
     for (const k of course.kickers) {
       if (z > k.z - 45 && z < k.z + k.length + 60 + k.height * 14 && Math.abs(xr - k.x) < k.halfWidth + 7) return true;
     }
@@ -274,6 +343,13 @@ export function buildTerrain(course: Course): Terrain {
       if (z > s.z - 30 && z < s.z + s.length + 30 && xr > Math.min(s.x, x1) - 5 && xr < Math.max(s.x, x1) + 5) return true;
     }
     return false;
+  }
+
+  /** Nothing grows on a cliff face, in a crevasse or right at the edge of one. */
+  function nearCut(xr: number, z: number): boolean {
+    if (!cuts.any) return false;
+    const d = cuts.depth(xr, z);
+    return [[4, 0], [-4, 0], [0, 6], [0, -6]].some(([a, b]) => Math.abs(cuts.depth(xr + a, z + b) - d) > WALL * 2) || cuts.surface(xr, z) !== 'snow';
   }
 
   const towers: Solid[] = [];
@@ -297,7 +373,8 @@ export function buildTerrain(course: Course): Terrain {
       const xr = side * (width.at(z) + 11 + Math.pow(r(), 1.5) * 80);
       const x = line.at(z) + xr;
       if (towers.some((t) => Math.abs(t.z - z) < 7 && Math.abs(t.x - x) < 7)) continue;
-      trees.push({ x, z, radius: 0.55, size: 0.9 + r() * 1.1 });
+      const size = 0.9 + r() * 1.1;
+      if (!nearCut(xr, z)) trees.push({ x, z, radius: 0.55, size });
     }
   }
   for (const s of course.stands) {
@@ -324,7 +401,37 @@ export function buildTerrain(course: Course): Terrain {
     const side = r() < 0.5 ? -1 : 1;
     const radius = 0.9 + r() * 2;
     const xr = side * (width.at(z) + 9 + r() * 30);
-    rocks.push({ x: line.at(z) + xr, z, radius, size: radius * 0.3 });
+    if (!nearCut(xr, z)) rocks.push({ x: line.at(z) + xr, z, radius, size: radius * 0.3 });
+  }
+
+  function surfaceAt(x: number, z: number, fromY = Infinity): Surface {
+    const xr = x - line.at(z);
+    // On a bridge it is snow, whatever lies below.
+    if (cuts.any && cuts.decks(xr, z).some((d) => deckTop(x, z, d) <= fromY + WALL)) return 'snow';
+    return cuts.surface(xr, z);
+  }
+
+  function rescueAt(x: number, z: number): { x: number; z: number } {
+    const xr = clamp(x - line.at(z), -width.at(z), width.at(z));
+    const clear = (qr: number, q: number): boolean => {
+      const qx = line.at(q) + qr;
+      for (let a = -2; a <= 8; a++) {
+        for (const b of [-1.5, 0, 1.5]) if (cuts.surface(qr + b, q + a) === 'gap' || cuts.surface(qr + b, q + a) === 'rock') return false;
+      }
+      return ![...trees, ...rocks].some((s) => Math.abs(s.z - q - 3) < 7 && Math.abs(s.x - qx) < s.radius + 2);
+    };
+    let best = { x: line.at(z), z: z + 200 };
+    let cost = Infinity;
+    for (let dz = 0; dz <= 200 && dz < cost; dz += 1) {
+      for (let dx = -60; dx <= 60; dx += 2) {
+        // Going sideways counts double, so a crevasse across the run is passed and not walked around.
+        const c = dz + 2 * Math.abs(dx);
+        if (c >= cost || Math.abs(xr + dx) > width.at(z + dz) || !clear(xr + dx, z + dz)) continue;
+        cost = c;
+        best = { x: line.at(z + dz) + xr + dx, z: z + dz };
+      }
+    }
+    return best;
   }
 
   const solidBuckets = new Map<number, Solid[]>();
@@ -372,6 +479,8 @@ export function buildTerrain(course: Course): Terrain {
     height,
     baseHeight,
     normal,
+    surfaceAt,
+    rescueAt,
     solidsNear(z) {
       const k = Math.floor(z / BUCKET);
       return [...(solidBuckets.get(k - 1) ?? []), ...(solidBuckets.get(k) ?? []), ...(solidBuckets.get(k + 1) ?? [])];

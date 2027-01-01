@@ -10,6 +10,7 @@ export interface Rail {
   kind: RailKind; // looks and sound, and how wide it draws
   points: V3[]; // world positions along the top, start to end, two or more, at least 1 m apart
   radius: number; // how thick it draws, the simulation rides the top line
+  natural?: 'rock' | 'ice' | 'tree'; // a natural edge, not metal
 }
 
 let rails: Rail[] = [];
