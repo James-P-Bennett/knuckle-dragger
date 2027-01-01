@@ -5,6 +5,7 @@ The jam requires every entry to list its AI tools, third party assets and reused
 ## AI tools
 
 * **Claude Code** by Anthropic: research, tool tests and documentation before the start. From January 1 it writes the code, directed and reviewed by me. It runs on Claude Opus and Claude Mythos models.
+* **VoxCPM2** by OpenBMB ([model](https://huggingface.co/openbmb/VoxCPM2), [code](https://github.com/OpenBMB/VoxCPM)), Apache 2.0 license, run on my own PC. Added January 1. Used to design original rider voices from written descriptions and to act their lines. No recording of any real person goes into it.
 
 ## Open source libraries and tools
 
