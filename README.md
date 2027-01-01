@@ -2,11 +2,15 @@
 
 My entry for [Asmongold's AI Game Jam 2027](https://joinaigamejam.com/).
 
-An arcade snowboarding and skiing game that runs in the browser: big air, big tricks, one mountain.
+**Board. Ski. Brawl.** An arcade snowboarding and skiing game that runs in the browser: big air, big tricks, fist fights at full speed, one mountain.
 
 ## Status
 
-There is nothing to play yet, and that is on purpose. The jam rules say work on the game itself starts on January 1, 2027 at midnight Central Time, so until then this repo holds only this page. From that moment on, the commit history here is the record of how the game got built.
+The jam opened on January 1, 2027 at midnight Central Time, and the build started that minute. From here on, the commit history is the record of how the game got made.
+
+* [Decision records](docs/adr/README.md): what was decided, when and why
+* [Build plan](docs/PLAN.md): the parts, the dates and the finish line
+* [Disclosures](docs/DISCLOSURES.md): every AI tool, asset and piece of earlier work
 
 Before the start I did only what the rules allow: I tried out engines and tools, and I read up on the genre.
 
