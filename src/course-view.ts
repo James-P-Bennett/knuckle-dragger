@@ -92,6 +92,8 @@ function readInput(): Input {
     tuck: on('KeyW', 'ArrowUp'),
     brake: on('KeyS', 'ArrowDown'),
     jump: on('Space'),
+    trick: 0,
+    super: false,
   };
 }
 
