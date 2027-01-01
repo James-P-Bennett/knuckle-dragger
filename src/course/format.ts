@@ -59,6 +59,7 @@ export interface RailSpec {
 
 /** A sheer drop. Everything past the edge is lower from there on. */
 export interface Cliff {
+  grows?: boolean; // starts from nothing and gets its full drop over the length of around
   edge: { x: number; z: number }[]; // the lip, from the lowest x to the highest, and it can slant
   drop: number;
   around: number; // meters of slope that make the same drop on either side of the cliff
@@ -155,6 +156,7 @@ export interface Landmark {
 
 /** A rock wall standing along one side of the run. */
 export interface WallSpec {
+  sheer?: boolean; // the uphill end is a rock face and not a snow slope
   from: number;
   to: number;
   side: -1 | 1;
@@ -228,6 +230,7 @@ export interface Course {
   tilt?: Key[]; // meters of side slope per meter on top of that, lower toward +x when positive
   gullies?: Gully[];
   drifts?: Drift[];
+  markers?: { x: number; z: number }[]; // tall striped masts, to be seen from far up the slope
   landmarks?: Landmark[];
   bank?: Key[]; // how the edges lie: 1 they rise, which is normal, below 0 they fall away
   spines?: Spine[];

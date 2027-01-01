@@ -50,6 +50,7 @@ export const MILK_RUN: Piece = {
     { from: 20, to: 180, side: -1, out: 6, height: 30 },
     { from: 110, to: 520, side: 1, out: 3, height: 26 },
     { from: 110, to: 500, side: -1, out: 3, height: 26 },
+    { from: 530, to: 745, side: -1, out: 2, height: 62 },
   ],
   caves: [{ from: 178, to: 428, rise: 17 }],
   ice: [

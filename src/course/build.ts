@@ -328,7 +328,8 @@ export function buildTerrain(course: Course): Terrain {
       // Snow drifted up against the foot of it, which can be ridden like a bank.
       const foot = clamp((off - w - wall.out + 14) / 14, 0, 1);
       y += 5 * ends * foot * foot;
-      y += wall.height * ends * (0.82 + 0.18 * Math.sin(z * 0.075 + wall.from) * Math.sin(z * 0.031 + wall.side)) * clamp((off - w - wall.out - 1.5 * Math.sin(z * 0.17)) / 1.5, 0, 1);
+      const rise = wall.sheer ? clamp((z - wall.from) / 1.5, 0, 1) * smooth((wall.to - z) / run) : ends;
+      y += wall.height * rise * (0.82 + 0.18 * Math.sin(z * 0.075 + wall.from) * Math.sin(z * 0.031 + wall.side)) * clamp((off - w - wall.out - 1.5 * Math.sin(z * 0.17)) / 1.5, 0, 1);
     }
     // Rollers and a little variation across the slope.
     const r = roll.at(z);

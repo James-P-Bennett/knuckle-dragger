@@ -104,8 +104,9 @@ export function buildCuts(course: Course): Cuts {
       const out = Math.max(a.x - xr, xr - b.x);
       const around = smooth(out / (c.side ?? 6));
       const slope = smooth((z - Math.min(a.z, b.z)) / c.around);
-      down += c.drop * (sheer * (1 - around) + slope * around);
-      if (sheer > 0 && sheer < 1 && around < 0.5) face = true;
+      const full = c.grows ? slope : 1;
+      down += c.drop * (sheer * full * (1 - around) + slope * around);
+      if (sheer > 0 && sheer < 1 && around < 0.5 && full * c.drop > 2) face = true;
     }
     return { down, face };
   }

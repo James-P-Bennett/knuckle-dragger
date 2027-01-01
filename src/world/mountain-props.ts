@@ -173,6 +173,17 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
   // A ridge is seen from behind as well. Without an outline the open back of a scan stays invisible.
   const ridge: Placing[] = [];
   const lone = (x: number, y: number, z: number, fx: number, fz: number, s: number): void => void ridge.push({ at: facing(x, y, z, fx, fz, s), z });
+  // A wall that starts sheer turns its end to the riders.
+  for (const w of (t.course.walls ?? []).filter((q) => q.sheer)) {
+    for (let d = 5, i = 0; d < 75; i++) {
+      const size = 2 * (0.85 + 0.35 * jig(i, 71));
+      const x = t.centerX(w.from) + w.side * (t.halfWidth(w.from) + w.out + d);
+      const top = Math.min(...[-9, 0, 9].map((q) => t.baseHeight(x + q, w.from + 4)));
+      const foot = t.baseHeight(x, w.from - 1);
+      for (let y = top - 1.5 - tall[0] * size, r = 0; y > foot - tall[0] * size; y -= tall[0] * size * 0.78, r++) put(jig(i, r + 80) < 0.8 ? 0 : 1, x, y, w.from + 0.6 - r * 0.15, (jig(i, r + 9) - 0.5) * 0.5, -1, size);
+      d += width[0] * size * 0.48;
+    }
+  }
   (t.course.walls ?? []).forEach((w, n) => {
     for (let z = w.from + 8, i = 0; z < w.to - 6; i++) {
       const at = (d: number, q = z): number => t.centerX(q) + w.side * (t.halfWidth(q) + w.out + d);
@@ -216,7 +227,8 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
         const high = t.baseHeight(x - nx * 2.5, z - nz * 2.5) - low;
         // Smaller and smaller where the drop runs out into the slope beside it.
         s = Math.max(0.3, Math.min(s, high / tall[0], (long + (c.side ?? 6) + 1 - d) / 8));
-        const span = high - 0.25 - tall[0] * s;
+        // Under a cornice they stay well down, or they poke through the snow.
+        const span = high - (c.cornice ? 1.9 : 0.25) - tall[0] * s;
         const rows = Math.max(1, Math.ceil((span + 1.5) / (tall[0] * s * 0.7)) + 1);
         for (let r = 0; r < rows && span > -1.5; r++) {
           const y = rows === 1 ? span : -1.5 + ((span + 1.5) * r) / (rows - 1);

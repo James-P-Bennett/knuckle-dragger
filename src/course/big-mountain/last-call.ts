@@ -78,8 +78,9 @@ export const LAST_CALL: Piece = {
     { from: 20, to: 240, side: -1, out: 7, height: 38 },
     { from: 40, to: 300, side: 1, out: 7, height: 30 },
     { from: 260, to: 480, side: -1, out: 7, height: 30 },
-    { from: 600, to: 800, side: -1, out: 9, height: 40 },
-    { from: 610, to: 790, side: 1, out: 9, height: 30 },
+    // These stand on the far rim, tall enough to show over the last ramp with the gorge in front of them.
+    { from: 566, to: 800, side: -1, out: -2, height: 46, sheer: true },
+    { from: 570, to: 790, side: 1, out: 5, height: 44, sheer: true },
   ],
   rocks: [{ x: 23, z: 190, radius: 2.6 }],
   rails: [

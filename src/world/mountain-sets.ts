@@ -170,6 +170,13 @@ function cavern(t: Terrain, c: Cave, paintIce: THREE.Material): THREE.Group {
 
 // ---------- cornices ----------
 
+/** A striped mast with a flag on top, to be seen from far up the slope. */
+function marker(x: number, y: number, z: number, side: number): THREE.BufferGeometry[] {
+  const parts = [feather(6, ORANGE).rotateY(side > 0 ? 0 : Math.PI).translate(x, y + 10, z)];
+  for (let k = 0; k < 7; k++) parts.push(tube(0.3, 0.3, 1.6, 8, x, y - 0.5 + k * 1.6, z, k % 2 ? WHITE : RED));
+  return parts;
+}
+
 /** Packed snow that curls out over a lip, blue underneath, with a row of icicles. */
 function cornices(t: Terrain, snow: THREE.Material): THREE.Group {
   const g = new THREE.Group();
@@ -214,8 +221,7 @@ function cornices(t: Terrain, snow: THREE.Material): THREE.Group {
     };
     for (const s of [-1, 1]) {
       const [x, y, z] = spot(open + s * 13, 3);
-      for (let k = 0; k < 7; k++) gear.push(tube(0.3, 0.3, 1.6, 8, x, y - 0.5 + k * 1.6, z, k % 2 ? WHITE : RED));
-      gear.push(feather(6, ORANGE).rotateY(s > 0 ? 0 : Math.PI).translate(x, y + 10, z));
+      gear.push(...marker(x, y, z, s));
       const stop = s < 0 ? lo : hi;
       let last: THREE.Vector3 | null = null;
       for (let xr = open + s * 16, k = 0; (stop - xr) * s > 0; xr += s * 3.5, k++) {
@@ -624,6 +630,10 @@ export function buildSets(t: Terrain, snow: THREE.Material): Sets {
   const take = (g: THREE.Object3D): void => void pieces.push(...[...g.children]);
   for (const cave of c.caves ?? []) take(cavern(t, cave, snow));
   take(cornices(t, snow));
+  for (const m of c.markers ?? []) {
+    const x = t.centerX(m.z) + m.x;
+    pieces.push(drawn(merge(marker(x, t.baseHeight(x, m.z), m.z, Math.sign(m.x) || 1)), 0.014));
+  }
   (c.blocks ?? []).forEach((b, i) => pieces.push(block(t, b, i)));
   c.rails.forEach((r, i) => {
     if (r.cable !== undefined) pieces.push(cable(t, t.rails[i].points.map((p) => v(p.x, p.y, p.z))));

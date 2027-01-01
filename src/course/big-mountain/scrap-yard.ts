@@ -91,7 +91,8 @@ export const SCRAP_YARD: Piece = {
     { from: 410, to: 570, side: 1, out: 8, height: 30 },
     { from: 440, to: 575, side: -1, out: 8, height: 30 },
     { from: 590, to: 760, side: -1, out: 7, height: 34 },
-    { from: 600, to: 900, side: 1, out: 7, height: 28 },
+    // Inside the bend, tall enough to hide the peak for a while.
+    { from: 590, to: 900, side: 1, out: 3, height: 62 },
   ],
   scenery: [
     { kind: 'station', x: -42, z: 214, yaw: 0 },
