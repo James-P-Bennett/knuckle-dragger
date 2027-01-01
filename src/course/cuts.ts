@@ -77,13 +77,25 @@ export function buildCuts(course: Course): Cuts {
   );
   const decksAt = sort(decks, (d) => d.z, (d) => d.z + d.length);
 
+  // A cliff far up the hill has lowered everything by now, and one further down has done nothing yet.
+  const reach = cliffs.map((c) => {
+    const zs = c.edge.map((p) => p.z);
+    const lo = Math.min(...zs);
+    return { c, lo: lo - (c.ragged ?? 0) - 1, hi: Math.max(lo + c.around, Math.max(...zs) + (c.ragged ?? 0) + 2) };
+  });
+  const cliffsAt = sort(reach, (q) => q.lo, (q) => q.hi);
+  const passed = (z: number): number => reach.reduce((sum, q) => sum + (Math.floor(q.hi / BUCKET) < z ? q.c.drop : 0), 0);
+  const fallen = new Map<number, number>();
+
   const at = <T>(m: Map<number, T[]>, z: number): T[] => m.get(Math.floor(z / BUCKET)) ?? [];
 
   /** How much a cliff has lowered this spot, and whether the spot is on its face. */
   function cliffs01(xr: number, z: number): { down: number; face: boolean } {
-    let down = 0;
+    const k = Math.floor(z / BUCKET);
+    let down = fallen.get(k);
+    if (down === undefined) fallen.set(k, (down = passed(k)));
     let face = false;
-    for (const c of cliffs) {
+    for (const { c } of at(cliffsAt, z)) {
       const past = z - edgeAt(c.edge, xr) - (c.ragged ?? 0) * rough(xr, 1);
       const sheer = clamp(past / FACE, 0, 1);
       // Outside the cliff the same drop is a slope, which is the easy way around.

@@ -5,6 +5,7 @@ import type { Terrain } from '../course/build';
 import { buildMassif } from './massif';
 import { buildCrags, buildGrinds, buildGroves, buildIce, buildRamps, buildSignage } from './mountain-props';
 import { LOW_SUN, bakeShade, buildBridges, buildMountainSnow, snowPaint } from './mountain-snow';
+import { buildSets } from './mountain-sets';
 import { buildSky } from './sky';
 import type { World } from './world';
 
@@ -42,6 +43,12 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
     buildIce(terrain, snow),
     buildSignage(terrain),
   ]) for (const o of [...g.children]) add(o);
+  const sets = buildSets(terrain, snow);
+  for (const o of sets.pieces) add(o);
+  const hops = sets.jumping.map((j) => {
+    add(j.group);
+    return { ...j, at: detail[detail.length - 1] };
+  });
   groves.group.traverse((o) => (o.matrixAutoUpdate = false));
   pieces.add(groves.group);
   scene.add(group);
@@ -70,6 +77,9 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
       thick = f.amount;
       fog.near = 260 * Math.pow(f.near / 260, f.amount);
       fog.far = 1250 * Math.pow(f.far / 1250, f.amount);
+      // Under a roof the sun is gone.
+      const roof = (terrain.course.caves ?? []).reduce((m, c) => Math.max(m, Math.min(1, (z - c.from) / 15, (c.to - z) / 15)), 0);
+      sun.intensity = 2.1 - 1.5 * roof;
       sky.update(camera, Math.min(1, f.amount * 0.94), time);
       massif.follow(camera, top);
       for (const l of groves.lods) {
@@ -78,6 +88,12 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
         l.far.visible = !near;
       }
       for (const d of detail) d.object.visible = d.to > z - 260 && d.from < z + SIGHT;
+      for (const h of hops) {
+        if (!h.at.object.visible || h.at.from > z + 260) continue;
+        h.group.position.y = Math.max(0, Math.sin(time * 7 + h.phase)) * 0.22;
+        h.group.updateMatrix();
+        h.group.updateMatrixWorld(true);
+      }
     },
     dispose() {
       gone = true;

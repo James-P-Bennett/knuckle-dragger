@@ -3,7 +3,7 @@
 import type { Rail } from '../sim/rails';
 import { V3, clamp, norm, smooth, v3 } from '../sim/vec';
 import { Surface, WALL, buildCuts, edgeAt } from './cuts';
-import type { Course, Deck, Key, Kicker, RailSpec } from './format';
+import type { Block, Course, Deck, Key, Kicker, RailSpec } from './format';
 
 /** The bank and the forest beyond the groomed snow. */
 const BANK_RISE = 13;
@@ -64,6 +64,8 @@ export interface Terrain {
   surfaceAt(x: number, z: number, fromY?: number): Surface;
   /** Meters below the rim inside a crevasse, 0 everywhere else. */
   gapDepth(x: number, z: number): number;
+  /** Is this inside a rock spine, or something built? Riders have to go around, or over. */
+  barrierAt(x: number, z: number): boolean;
   /** Where to put back a rider who fell in: the nearest clear snow beside or below, never uphill. */
   rescueAt(x: number, z: number): { x: number; z: number };
   solidsNear(z: number): Solid[];
@@ -156,6 +158,7 @@ export function buildTerrain(course: Course): Terrain {
 
   const line = new Table(z0, z1, spline(course.line));
   const width = new Table(z0, z1, (z) => keyed(course.halfWidth, z));
+  const bank = course.bank && new Table(z0, z1, (z) => keyed(course.bank!, z));
   const roll = new Table(z0, z1, (z) => keyed(course.rollers, z));
 
   // Drop from the start gate, added up from the grade. Flat behind the gate, easing to flat at
@@ -223,6 +226,30 @@ export function buildTerrain(course: Course): Terrain {
     return { ...g, from, to, blend: Math.min(40, (to - from) / 3), at: new Table(from - 4, to + 4, spline(g.path)) };
   });
 
+  const spines = (course.spines ?? []).map((s) => {
+    const from = s.path[0].z;
+    const to = s.path[s.path.length - 1].z;
+    return { ...s, from, to, at: new Table(from - 4, to + 4, spline(s.path)) };
+  });
+
+  /** Meters inside the rock of a spine, below 0 outside it. It comes to a point at both ends. */
+  function spineIn(xr: number, z: number): { deep: number; height: number } | null {
+    for (const s of spines) {
+      if (z < s.from - 12 || z > s.to + 12) continue;
+      const ends = Math.min(1, Math.max(0, Math.min(z - s.from, s.to - z)) / 30);
+      const half = s.halfWidth * Math.sqrt(ends) * (0.85 + 0.15 * Math.sin(z * 0.23));
+      return { deep: half - Math.abs(xr - s.at.at(clamp(z, s.from, s.to))), height: s.height * (0.45 + 0.55 * smooth(ends)) * (0.85 + 0.15 * Math.sin(z * 0.11)) };
+    }
+    return null;
+  }
+
+  /** Meters past the rim of anything solid and built or standing in the run, or below 0 outside it. */
+  function barrier(xr: number, z: number): number {
+    let in0 = spineIn(xr, z)?.deep ?? -Infinity;
+    for (const b of course.blocks ?? []) in0 = Math.max(in0, Math.min(b.halfWidth - Math.abs(xr - b.x), z - b.z, b.z + b.length - z));
+    return in0;
+  }
+
   /** Gullies and wind drifts: the snow's own shapes, on top of the slope. */
   function shaped(xr: number, z: number): number {
     let y = 0;
@@ -260,16 +287,19 @@ export function buildTerrain(course: Course): Terrain {
     // Banks keep riders on the course.
     const past = off - w;
     if (past > 0) {
-      y += BANK_RISE * smooth(past / BANK_RUN);
+      const rise = bank ? bank.at(z) : 1;
+      y += BANK_RISE * rise * smooth(past / BANK_RUN);
       // Beyond the bank the mountain climbs on one side and drops away on the other.
       const out = off - w - BANK_RUN;
       if (out > 0) {
         const hill = (out * out) / (out + 60);
-        y += xr < 0 ? hill * 0.5 : hill * -0.45;
+        y += xr < 0 && rise > 0 ? hill * 0.5 * rise : hill * -0.45;
         y += Math.min(1, out / 30) * 3 * Math.sin(x * 0.045 + 1.7) * Math.sin(z * 0.031);
       }
     }
     y += shaped(xr, z);
+    const rock = spines.length ? spineIn(xr, z) : null;
+    if (rock && rock.deep > 0) y += rock.height * Math.min(1, rock.deep / 1.2);
     for (const wall of course.walls ?? []) {
       if (z < wall.from || z > wall.to || xr * wall.side < w - 10) continue;
       // The ends come down as snow slopes, so the rock never shows its thin side.
@@ -292,11 +322,22 @@ export function buildTerrain(course: Course): Terrain {
     const y = baseHeight(x, z) + kickerHeight(xr, z);
     if (!cuts.any) return y;
     let best = y;
+    for (const b of course.blocks ?? []) {
+      if (z < b.z || z > b.z + b.length || Math.abs(xr - b.x) > b.halfWidth) continue;
+      best = Math.max(best, blockTop(b, xr, z));
+    }
     for (const d of cuts.decks(xr, z)) {
       const top = deckTop(x, z, d);
       if (top > best && top <= fromY + WALL) best = top;
     }
     return best;
+  }
+
+  /** Roofs and containers are straight from end to end, whatever the snow under them does. */
+  function blockTop(b: Block, xr: number, z: number): number {
+    const at = (q: number): number => baseHeight(line.at(q) + b.x, q);
+    const a = at(b.z);
+    return a + ((at(b.z + b.length) - a) * (z - b.z)) / b.length + b.height + (b.ridge ?? 0) * (1 - Math.abs(xr - b.x) / b.halfWidth);
   }
 
   /** A deck is laid across from end to end, and rides level with the snow that leads onto it. */
@@ -349,10 +390,13 @@ export function buildTerrain(course: Course): Terrain {
       if (s.rideOn) lift = 0.3 + (lift - 0.3) * smooth((s.length * t) / 8);
       points.push(v3(x, baseHeight(x, z) + lift, z));
     }
-    if (s.span) {
+    if (s.span || s.cable !== undefined) {
       const a = points[0].y;
       const b = points[n].y;
-      points.forEach((p, i) => (p.y = a + ((b - a) * i) / n));
+      points.forEach((p, i) => (p.y = a + ((b - a) * i) / n - (s.cable ?? 0) * 4 * (i / n) * (1 - i / n)));
+    }
+    if (s.on === 'block') {
+      points.forEach((p) => (p.y = height(p.x, p.z) + s.height));
     }
     return { points, radius: RAIL_RADIUS[s.kind], kind: s.kind, ...(s.natural && { natural: s.natural }) };
   });
@@ -361,8 +405,10 @@ export function buildTerrain(course: Course): Terrain {
     let spots: { x: number; z: number }[];
     if (s.on === 'gap') spots = cuts.rim(course.gaps![s.index], s.side, s.from, s.to);
     else {
-      const n = Math.max(1, Math.round(Math.abs(s.toX - s.fromX) / 2));
-      spots = Array.from({ length: n + 1 }, (_, i) => cuts.lip(course.cliffs![s.index], s.fromX + ((s.toX - s.fromX) * i) / n));
+      const c = course.cliffs![s.index];
+      const long = Math.hypot(s.toX - s.fromX, cuts.lip(c, s.toX).z - cuts.lip(c, s.fromX).z);
+      const n = Math.max(1, Math.round(long / 2.5));
+      spots = Array.from({ length: n + 1 }, (_, i) => cuts.lip(c, s.fromX + ((s.toX - s.fromX) * i) / n));
     }
     if (spots[0].z > spots[spots.length - 1].z) spots.reverse();
     rails.push({
@@ -392,6 +438,7 @@ export function buildTerrain(course: Course): Terrain {
   /** Nothing grows on a cliff face, in a crevasse or right at the edge of one. */
   function nearCut(xr: number, z: number): boolean {
     if (!cuts.any) return false;
+    if (barrier(xr, z) > -9) return true;
     const d = cuts.depth(xr, z);
     return [[4, 0], [-4, 0], [0, 6], [0, -6]].some(([a, b]) => Math.abs(cuts.depth(xr + a, z + b) - d) > WALL * 2) || cuts.surface(xr, z) !== 'snow';
   }
@@ -467,6 +514,7 @@ export function buildTerrain(course: Course): Terrain {
       for (let a = -2; a <= 8; a++) {
         for (const b of [-1.5, 0, 1.5]) if (cuts.surface(qr + b, q + a) === 'gap' || cuts.surface(qr + b, q + a) === 'rock') return false;
       }
+      for (let a = 0; a <= 30; a += 2) if (barrier(qr, q + a) > -2) return false;
       return ![...trees, ...rocks].some((s) => Math.abs(s.z - q - 3) < 7 && Math.abs(s.x - qx) < s.radius + 2);
     };
     let best = { x: line.at(z), z: z + 200 };
@@ -530,6 +578,7 @@ export function buildTerrain(course: Course): Terrain {
     normal,
     surfaceAt,
     gapDepth: (x, z) => cuts.gapDepth(x - line.at(z), z),
+    barrierAt: (x, z) => barrier(x - line.at(z), z) > -1,
     rescueAt,
     solidsNear(z) {
       const k = Math.floor(z / BUCKET);

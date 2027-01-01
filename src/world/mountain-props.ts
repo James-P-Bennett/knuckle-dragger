@@ -24,22 +24,22 @@ const ICE = 0x8fd0f2;
 
 const CHUNK = 160;
 
-const pen = comicPaint(toon(0xffffff).gradientMap, { scale: 2 }, 0.45);
+export const pen = comicPaint(toon(0xffffff).gradientMap, { scale: 2 }, 0.45);
 const inkOf = new Map<number, THREE.Material>();
-const ink = (thick: number): THREE.Material => {
+export const ink = (thick: number): THREE.Material => {
   let m = inkOf.get(thick);
   if (!m) inkOf.set(thick, (m = comicInk(thick)));
   return m;
 };
 
-function drawn(geo: THREE.BufferGeometry, thick = 0.02): THREE.Group {
+export function drawn(geo: THREE.BufferGeometry, thick = 0.02): THREE.Group {
   const g = new THREE.Group();
   g.add(new THREE.Mesh(geo, pen));
   if (thick > 0) g.add(new THREE.Mesh(hullOf(geo), ink(thick)));
   return g;
 }
 
-function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE.BufferGeometry | null, thick: number, at: THREE.Matrix4[]): THREE.Group {
+export function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE.BufferGeometry | null, thick: number, at: THREE.Matrix4[]): THREE.Group {
   const g = new THREE.Group();
   if (!at.length) return g;
   const meshes = [new THREE.InstancedMesh(geo, mat, at.length)];
@@ -52,7 +52,7 @@ function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE.Buffer
   return g;
 }
 
-function byChunk<T>(list: T[], z: (t: T) => number): T[][] {
+export function byChunk<T>(list: T[], z: (t: T) => number): T[][] {
   const out = new Map<number, T[]>();
   for (const s of list) {
     const k = Math.floor(z(s) / CHUNK);
@@ -62,7 +62,7 @@ function byChunk<T>(list: T[], z: (t: T) => number): T[][] {
 }
 
 /** The same unevenness every time. */
-const jig = (a: number, b = 0): number => {
+export const jig = (a: number, b = 0): number => {
   const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
@@ -215,6 +215,40 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
       }
     }
   }
+  for (const s of t.course.spines ?? []) {
+    const from = s.path[0].z;
+    const to = s.path[s.path.length - 1].z;
+    for (let z = from + 6, i = 0; z < to - 4; i++) {
+      const near = s.path.reduce((a, b) => (Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a));
+      const size = 1.15 * (0.85 + 0.4 * jig(i, 31));
+      for (const side of [-1, 1]) {
+        // Walk in from outside until the rock starts.
+        let d = s.halfWidth + 3;
+        const x = (q: number): number => t.centerX(z) + near.x + side * q;
+        const foot = t.baseHeight(x(d + 1), z);
+        while (d > 0 && t.baseHeight(x(d - 0.4), z) - t.baseHeight(x(d), z) < 1) d -= 0.4;
+        const high = t.baseHeight(x(0), z) - foot;
+        const whole = tall[0] * size;
+        const rows = Math.max(1, Math.ceil((high + 2.5 - whole) / (whole * 0.75)) + 1);
+        for (let r = 0; r < rows; r++) put(0, x(d - 1.6 - r * 0.5), foot + (rows === 1 ? Math.min(-1, high + 1 - whole) : -1.5 + ((high + 2.5 - whole) * r) / (rows - 1)), z + (jig(i, r + 3) - 0.5) * 4, side, (jig(i, r + side) - 0.5) * 0.7, size);
+      }
+      z += 8 * size;
+    }
+  }
+  for (const gap of (t.course.gaps ?? []).filter((q) => q.rock)) {
+    const mid = gap.path[1].z;
+    for (let xr = -92, i = 0; xr < 92; i++) {
+      const size = 1.9 * (0.85 + 0.4 * jig(i, 51));
+      for (const side of [-1, 1]) {
+        let z = mid + side * (gap.path[1].width / 2 + 8);
+        const x = t.centerX(mid) + xr;
+        while (Math.abs(z - mid) > 5 && t.gapDepth(x, z) === 0) z -= side * 0.5;
+        const top = t.baseHeight(x, z + side * 1.5);
+        for (let down = 1.2 + tall[0] * size, r = 0; down < gap.depth + 6; down += tall[0] * size * 0.78, r++) put(jig(i, r + 60) < 0.8 ? 0 : 1, x, top - down, z + side * (0.4 - r * 0.25), (jig(i, r) - 0.5) * 0.5, -side, size);
+      }
+      xr += 20 * size * 0.48;
+    }
+  }
   // Boulders, and the trunks of old trees left lying near them.
   const stones = t.rocks.map((r) => ({ at: place(r.x, t.baseHeight(r.x, r.z) - r.radius * 0.55, r.z, jig(r.x) * 6.28, r.radius * 0.8), z: r.z }));
   const logs = t.rocks.filter((r, i) => i % 2 === 0 && Math.abs(r.x - t.centerX(r.z)) > t.halfWidth(r.z) + 8).map((r) => {
@@ -264,7 +298,7 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
 const sideAt = (share: number): number => 3 * (0.5 + Math.sin(Math.asin(1 - 2 * (1 - share)) / 3));
 
 /** Words on both faces, so neither side reads backward. */
-function banner(text: string, w: number, h: number, back: string, front = '#ffffff'): THREE.Group {
+export function banner(text: string, w: number, h: number, back: string, front = '#ffffff'): THREE.Group {
   const g = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({ map: signTexture(text, back, front, w / h) });
   for (const s of [0, 1]) {
@@ -277,7 +311,7 @@ function banner(text: string, w: number, h: number, back: string, front = '#ffff
 }
 
 /** A tall curved flag on a bent pole. */
-function feather(height: number, color: number): THREE.BufferGeometry {
+export function feather(height: number, color: number): THREE.BufferGeometry {
   const parts = [tube(0.05, 0.035, height, 6, 0, -0.4, 0, DARK), tube(0.22, 0.26, 0.35, 8, 0, -0.1, 0, DARK)];
   const shape = new THREE.Shape();
   shape.moveTo(0, height * 0.28);
@@ -297,6 +331,8 @@ function feather(height: number, color: number): THREE.BufferGeometry {
 function ramp(t: Terrain, k: Kicker, snow: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   const lip = k.z + k.length;
+  const [board, board2, post, seam] = { timber: [TIMBER, 0x8a5c35, TIMBER_DARK, STEEL], ice: [0xa9dcf6, 0x7cc2ec, 0x3f86c4, WHITE], steel: [0xc2572e, 0x9c4626, DARK, YELLOW] }[k.made ?? 'timber'];
+  const name = t.course.sections[t.sectionAt(k.z)].name.toUpperCase();
   const up = new THREE.Vector3();
   const spread = k.halfWidth + 3;
 
@@ -337,7 +373,7 @@ function ramp(t: Terrain, k: Kicker, snow: THREE.Material): THREE.Group {
       };
       const n = Math.max(1, Math.round((lip - from) / 4));
       for (let i = 0; i < n; i++) {
-        beam(spot(from + ((lip - from) * i) / n + 0.04), spot(from + ((lip - from) * (i + 1)) / n - 0.04), 0.2, 0.46, jig(row, i) > 0.5 ? TIMBER : 0x8a5c35);
+        beam(spot(from + ((lip - from) * i) / n + 0.04), spot(from + ((lip - from) * (i + 1)) / n - 0.04), 0.2, 0.46, jig(row, i) > 0.5 ? board : board2);
       }
     }
     // Round posts driven in beside them, with a cap of snow and two bolts each.
@@ -345,7 +381,7 @@ function ramp(t: Terrain, k: Kicker, snow: THREE.Material): THREE.Group {
       const x = t.centerX(z) + k.x + s * (k.halfWidth + 0.5);
       const y = t.baseHeight(x, z);
       const h = risen(Math.min(z, lip)) + 0.9;
-      parts.push(tube(0.17, 0.15, h + 0.5, 7, x, y - 0.5, z, TIMBER_DARK), paint(new THREE.SphereGeometry(0.24, 7, 4, 0, 6.3, 0, 1.6).translate(x, y + h - 0.02, z), WHITE));
+      parts.push(tube(0.17, 0.15, h + 0.5, 7, x, y - 0.5, z, post), paint(new THREE.SphereGeometry(0.24, 7, 4, 0, 6.3, 0, 1.6).translate(x, y + h - 0.02, z), WHITE));
       for (const b of [0.35, 0.7]) parts.push(paint(new THREE.CylinderGeometry(0.05, 0.05, 0.46, 6).rotateZ(Math.PI / 2).translate(x, y + h - b, z), STEEL));
     }
   }
@@ -357,13 +393,13 @@ function ramp(t: Terrain, k: Kicker, snow: THREE.Material): THREE.Group {
   for (let i = 0; i <= n; i++) {
     const x = edge(i);
     const y = t.baseHeight(x, lip) + k.height;
-    beam(new THREE.Vector3(x, low(x), z + 0.1), new THREE.Vector3(x, y - 0.12, z + 0.1), 0.26, 0.26, TIMBER_DARK);
+    beam(new THREE.Vector3(x, low(x), z + 0.1), new THREE.Vector3(x, y - 0.12, z + 0.1), 0.26, 0.26, post);
     if (i === n) continue;
     const x1 = edge(i + 1);
     const y1 = t.baseHeight(x1, lip) + k.height;
-    beam(new THREE.Vector3(x, y - 0.04, lip - 0.05), new THREE.Vector3(x1, y1 - 0.04, lip - 0.05), 0.16, 0.1, STEEL);
-    beam(new THREE.Vector3(x, y - k.height + 0.2, z + 0.25), new THREE.Vector3(x1, y1 - 0.5, z + 0.25), 0.12, 0.2, TIMBER);
-    for (let h = 0.25; h < k.height; h += 0.5) beam(new THREE.Vector3(x + 0.03, y - h, z), new THREE.Vector3(x1 - 0.03, y1 - h, z), 0.1, 0.44, jig(i, h) > 0.5 ? TIMBER : 0xa9784a);
+    beam(new THREE.Vector3(x, y - 0.04, lip - 0.05), new THREE.Vector3(x1, y1 - 0.04, lip - 0.05), 0.16, 0.1, seam);
+    beam(new THREE.Vector3(x, y - k.height + 0.2, z + 0.25), new THREE.Vector3(x1, y1 - 0.5, z + 0.25), 0.12, 0.2, board);
+    for (let h = 0.25; h < k.height; h += 0.5) beam(new THREE.Vector3(x + 0.03, y - h, z), new THREE.Vector3(x1 - 0.03, y1 - h, z), 0.1, 0.44, jig(i, h) > 0.5 ? board : board2);
   }
   g.add(drawn(merge(parts), 0.018));
 
@@ -394,7 +430,7 @@ function ramp(t: Terrain, k: Kicker, snow: THREE.Material): THREE.Group {
     const q = lip - 1;
     const x = t.centerX(q) + k.x + s * (k.halfWidth + 5 + w / 2);
     const y = t.baseHeight(x, q);
-    const sign = banner(s > 0 ? 'AIR MAIL' : 'KNUCKLE DRAGGER', w, h, s > 0 ? '#d8262f' : '#1d3f9e');
+    const sign = banner(s > 0 ? name : 'KNUCKLE DRAGGER', w, h, s > 0 ? '#d8262f' : '#1d3f9e');
     sign.rotation.y = Math.PI;
     sign.position.set(x, y + 1.6 + h / 2, q);
     g.add(sign);
@@ -563,6 +599,7 @@ export function buildGrinds(t: Terrain): THREE.Group {
   const g = new THREE.Group();
   t.rails.forEach((rail: Rail, i) => {
     const pts = rail.points.map((p) => new THREE.Vector3(p.x, p.y, p.z));
+    if (t.course.rails[i]?.cable !== undefined) return;
     if (rail.natural === 'tree') g.add(drawn(fallenTree(t, pts), 0.022));
     else if (rail.natural) g.add(drawn(crest(t, pts, rail.natural === 'rock'), 0.02));
     else g.add(steelRail(t, pts, i));
@@ -571,6 +608,26 @@ export function buildGrinds(t: Terrain): THREE.Group {
 }
 
 // ---------- crevasse dressing ----------
+
+/** Shapes in the same paint as the crevasse walls: cracked blue ice, deeper blue toward the foot. */
+export function iced(t: Terrain, list: THREE.BufferGeometry[], mat: THREE.Material, deep = 7): THREE.Group {
+  const geo = merge(list);
+  const p = geo.attributes.position;
+  const n = geo.attributes.normal;
+  const lane = new Float32Array(p.count * 2);
+  const ground = new Float32Array(p.count * 2);
+  for (let k = 0; k < p.count; k++) {
+    lane[k * 2] = 99;
+    lane[k * 2 + 1] = -10;
+    ground[k * 2] = 0.6 + deep * Math.max(0, 1 - (p.getY(k) - t.baseHeight(p.getX(k), p.getZ(k))) / 14);
+    if (n.getY(k) < 0.3) n.setY(k, 0.3);
+  }
+  geo.setAttribute('lane', new THREE.BufferAttribute(lane, 2));
+  geo.setAttribute('ground', new THREE.BufferAttribute(ground, 2));
+  const both = new THREE.Group();
+  both.add(new THREE.Mesh(geo, mat), new THREE.Mesh(hullOf(geo), ink(0.045)));
+  return both;
+}
 
 /** Broken towers of ice along the rims, and icicles under the snow bridges. */
 export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
@@ -587,26 +644,8 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
     b.deleteAttribute('uv');
     return b.translate(0, h / 2, 0).rotateZ((jig(seed, 5) - 0.5) * 0.3).rotateX((jig(seed, 6) - 0.5) * 0.3);
   };
-  // The towers wear the same paint as the crevasse walls: cracked blue ice with snow on top.
-  const tower = (list: THREE.BufferGeometry[]): void => {
-    const geo = merge(list);
-    const p = geo.attributes.position;
-    const n = geo.attributes.normal;
-    const lane = new Float32Array(p.count * 2);
-    const ground = new Float32Array(p.count * 2);
-    for (let k = 0; k < p.count; k++) {
-      lane[k * 2] = 99;
-      lane[k * 2 + 1] = -10;
-      ground[k * 2] = 0.6 + 7 * Math.max(0, 1 - (p.getY(k) - t.baseHeight(p.getX(k), p.getZ(k))) / 14);
-      if (n.getY(k) < 0.3) n.setY(k, 0.3);
-    }
-    geo.setAttribute('lane', new THREE.BufferAttribute(lane, 2));
-    geo.setAttribute('ground', new THREE.BufferAttribute(ground, 2));
-    const both = new THREE.Group();
-    both.add(new THREE.Mesh(geo, mat), new THREE.Mesh(hullOf(geo), ink(0.045)));
-    g.add(both);
-  };
-  const wide = (t.course.gaps ?? []).filter((q) => Math.abs(q.path[q.path.length - 1].x - q.path[0].x) > 60);
+  const tower = (list: THREE.BufferGeometry[]): void => void g.add(iced(t, list, mat));
+  const wide = (t.course.gaps ?? []).filter((q) => !q.rock && Math.abs(q.path[q.path.length - 1].x - q.path[0].x) > 60);
   for (const gap of wide) {
     const parts: THREE.BufferGeometry[] = [];
     const caps: THREE.BufferGeometry[] = [];
@@ -630,7 +669,7 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
   }
   for (const d of t.course.decks ?? []) {
     const parts: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (d.built ? 0 : 46); i++) {
       const s = i % 2 ? 1 : -1;
       const f = 0.12 + 0.76 * jig(i, 21);
       const z = d.z + d.length * f;
@@ -640,7 +679,7 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
       parts.push(paint(new THREE.ConeGeometry(0.1 + long * 0.05, long, 5).rotateX(Math.PI).translate(x, top - long / 2, z), shades[i % 3]));
     }
     // Poles and rope, wide apart up the slope and closing in, so the way over is found in time.
-    const from = d.rope ?? d.z - 10;
+    const from = d.z - (d.rope ?? 10);
     const to = d.z + d.length + 10;
     const posts = Math.round((to - from) / 9);
     for (const s of [-1, 1]) {
@@ -683,7 +722,7 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
 // ---------- flags, gates and markers ----------
 
 /** A steel lattice mast, standing at the origin. */
-function mast(h: number, w: number, color: number): THREE.BufferGeometry[] {
+export function mast(h: number, w: number, color: number): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = [];
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) parts.push(box(0.12, h, 0.12, (a * w) / 2, h / 2, (b * w) / 2, color));
   const step = w * 1.25;

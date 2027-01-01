@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import type { Terrain } from '../course/build';
+import type { Cave } from '../course/format';
 import { COLUMNS } from './snow';
 
 /** Low in the sky and off to one side, so cliffs throw shade right across the run. */
@@ -17,6 +18,12 @@ export interface Shade {
   texture: THREE.DataTexture;
   /** x0, z0, 1 / width, 1 / length: turns a spot on the course into a spot on the picture. */
   area: THREE.Vector4;
+}
+
+/** Where the roof of a cave has fallen in. */
+export function skylights(c: Cave): number[] {
+  const n = Math.max(1, Math.round((c.to - c.from) / 85));
+  return Array.from({ length: n }, (_, i) => c.from + ((c.to - c.from) * (i + 0.6)) / n);
 }
 
 /** Follow the sun from every square meter and see whether rock or trees stand in the way. */
@@ -82,6 +89,20 @@ export function bakeShade(t: Terrain): Shade {
         const r = wide * (1 - Math.max(0, h)) * (0.72 + 0.28 * Math.abs(((h * 6) % 1) * 2 - 1));
         const k = j * w + i;
         dark[k] = Math.max(dark[k], Math.min(r - d, 2));
+      }
+    }
+  }
+  // Under a roof it is dark, apart from a patch of day below each hole.
+  for (const c of t.course.caves ?? []) {
+    const holes = skylights(c);
+    for (let j = Math.floor(c.from - z0); j < c.to - z0; j++) {
+      const z = z0 + j;
+      const half = t.halfWidth(z) + 8;
+      const mid = t.centerX(z) - x0;
+      for (let i = Math.max(0, Math.floor(mid - half)); i < Math.min(w, mid + half); i++) {
+        let m = 2;
+        for (const q of holes) m = Math.min(m, (Math.hypot((z - q - 5) / 11, (i - mid - 5) / 8) - 1) * 7);
+        dark[j * w + i] = m;
       }
     }
   }
@@ -225,6 +246,7 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
   const end = t.course.length + t.course.runout + 380;
   const n = new THREE.Vector3();
   const nc = COLUMNS.length;
+  const gorges = (t.course.gaps ?? []).filter((g) => g.rock).map((g) => ({ from: Math.min(...g.path.map((p) => p.z)) - 60, to: Math.max(...g.path.map((p) => p.z)) + 60, floor: g.depth * 0.9 }));
   const corner = (sheet: Sheet, x: number, z: number, y = t.baseHeight(x, z)): number => {
     const e = 1;
     n.set(t.baseHeight(x - e, z) - t.baseHeight(x + e, z), 2 * e, t.baseHeight(x, z - e) - t.baseHeight(x, z + e));
@@ -232,7 +254,11 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
     if (n.y / n.length() < 0.55) n.set(0, 1, 0);
     n.normalize();
     const half = z < -14 || z > t.course.length + t.course.runout + 120 ? -10 : t.halfWidth(z);
-    return sheet.add([x, y, z], n, x - t.centerX(z), half, t.gapDepth(x, z), t.surfaceAt(x, z) === 'ice' ? 1 : 0);
+    const below = t.gapDepth(x, z);
+    const gorge = gorges.find((g) => z > g.from && z < g.to);
+    // A gorge is rock all the way down, with a frozen river along the bottom.
+    if (gorge) return sheet.add([x, y, z], n, x - t.centerX(z), half, 0, below > gorge.floor ? 1 : 0);
+    return sheet.add([x, y, z], n, x - t.centerX(z), half, below, t.surfaceAt(x, z) === 'ice' ? 1 : 0);
   };
   for (let from = -200; from < end; from += STRIP) {
     const sheet = new Sheet();
@@ -277,7 +303,7 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
 export function buildBridges(t: Terrain, mat: THREE.Material): THREE.Group {
   const group = new THREE.Group();
   const up = new THREE.Vector3(0, 1, 0);
-  for (const d of t.course.decks ?? []) {
+  for (const d of (t.course.decks ?? []).filter((q) => !q.built)) {
     const sheet = new Sheet();
     const nz = Math.ceil(d.length);
     const nx = Math.ceil(d.halfWidth * 2);

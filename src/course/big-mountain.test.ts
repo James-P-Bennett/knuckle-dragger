@@ -6,7 +6,7 @@ import { BIG_MOUNTAIN } from './big-mountain';
 import { FIRST_CHAIR } from './first-chair';
 import { pilot } from './pilot';
 
-vi.setConfig({ testTimeout: 30000 });
+vi.setConfig({ testTimeout: 60000 });
 // Set to true to print every jump.
 const REPORT = false;
 
@@ -18,15 +18,23 @@ interface Air {
   high: number;
 }
 
+/** z from the start of a section, and its name, for reading a report against the section files. */
+const where = (z: number): string => {
+  const s = BIG_MOUNTAIN.sections[TERRAIN.sectionAt(z)];
+  return `${s.name} ${(z - s.z).toFixed(0)}`;
+};
+
 /** Ride the whole course. With jump on, the rider crouches before each lip and lets go at it. */
-function ride(jump: boolean, offset = 0, tuck = true): { airs: Air[]; time: number; fell: number; top: number } {
+function ride(jump: boolean, lane: (z: number) => number = () => 0, tuck = true): { airs: Air[]; time: number; fell: number; crashes: number; top: number; finished: boolean } {
   const r = createRider();
   const airs: Air[] = [];
+  const notes: string[] = [];
   let open: Air | null = null;
   let fell = 0;
+  let crashes = 0;
   let top = 0;
-  while (!r.finished && r.time < 120) {
-    const input = pilot(r, offset, tuck);
+  while (!r.finished && r.time < 260) {
+    const input = pilot(r, lane(r.pos.z), tuck);
     const k = TERRAIN.kickers.find((q) => r.pos.z > q.z - 15 && r.pos.z < q.z + q.length && Math.abs(r.pos.x - TERRAIN.centerX(r.pos.z) - q.x) < q.halfWidth);
     if (jump && k && r.grounded) input.jump = r.pos.z + r.vel.z * 0.03 < k.z + k.length;
     const before = r.pos;
@@ -43,12 +51,24 @@ function ride(jump: boolean, offset = 0, tuck = true): { airs: Air[]; time: numb
       open = null;
     }
     if (r.events.includes('fell') || (r.grounded && surfaceAt(r.pos.x, r.pos.z, r.pos.y) === 'gap')) fell++;
+    for (const e of r.events) if (e === 'crash' || e === 'fell' || e === 'rail') notes.push(`  ${e} at ${where(r.pos.z)}, ${(r.pos.x - TERRAIN.centerX(r.pos.z)).toFixed(0)} m off the line`);
+    if (r.events.includes('crash')) crashes++;
   }
   if (REPORT) {
-    console.log(`jump ${jump} offset ${offset} tuck ${tuck}: ${r.time.toFixed(1)} s, top ${top.toFixed(0)} m/s, air ${airs.reduce((a, b) => a + b.time, 0).toFixed(1)} s, steps in a gap ${fell}`);
-    for (const a of airs) console.log(`  lip ${a.lip.toFixed(0)} at ${a.speed.toFixed(0)} m/s: ${a.time.toFixed(2)} s, ${a.far.toFixed(0)} m long, ${a.high.toFixed(0)} m above the snow`);
+    console.log(`jump ${jump} tuck ${tuck}: ${r.time.toFixed(1)} s, top ${top.toFixed(0)} m/s, air ${airs.reduce((a, b) => a + b.time, 0).toFixed(1)} s, crashes ${crashes}, falls ${fell}`);
+    for (const a of airs) console.log(`  lip ${where(a.lip)} at ${a.speed.toFixed(0)} m/s: ${a.time.toFixed(2)} s, ${a.far.toFixed(0)} m long, ${a.high.toFixed(0)} m above the snow`);
+    console.log(notes.join('\n'));
   }
-  return { airs, time: r.time, fell, top };
+  return { airs, time: r.time, fell, crashes, top, finished: r.finished };
+}
+
+/** Down the middle, but over to each bridge in time for it. */
+function safe(z: number): number {
+  for (const d of BIG_MOUNTAIN.decks!) {
+    const end = d.z + d.length;
+    if (z > d.z - 110 && z < end + 260) return d.x * Math.min(1, (end + 260 - z) / 250);
+  }
+  return 0;
 }
 
 describe('big mountain', () => {
@@ -61,18 +81,25 @@ describe('big mountain', () => {
     setRails(RAILS);
   });
 
-  it('gives bigger and bigger air, and seconds of it at the end', () => {
-    const { airs, fell } = ride(true);
-    expect(fell).toBe(0);
+  it('has half a minute of air for a rider who jumps, and no crash down the middle', () => {
+    const { airs, fell, crashes, finished } = ride(true);
+    expect(finished).toBe(true);
+    expect(fell + crashes).toBe(0);
     expect(Math.max(...airs.map((a) => a.time))).toBeGreaterThan(4);
+    expect(airs.reduce((a, b) => a + b.time, 0)).toBeGreaterThan(30);
   });
 
-  it('lets a rider who never jumps clear the crevasse, even without tucking', () => {
-    expect(ride(false).fell).toBe(0);
-    expect(ride(false, 0, false).fell).toBe(0);
+  it('lets a rider who never jumps clear every gap, even without tucking', () => {
+    for (const tuck of [true, false]) {
+      const r = ride(false, undefined, tuck);
+      expect(r.finished).toBe(true);
+      expect(r.fell + r.crashes).toBe(0);
+    }
   });
 
-  it('has a way across the crevasse on the bridge', () => {
-    expect(ride(false, 25).fell).toBe(0);
+  it('has a bridge over every gap', () => {
+    const r = ride(false, safe);
+    expect(r.finished).toBe(true);
+    expect(r.fell + r.crashes).toBe(0);
   });
 });

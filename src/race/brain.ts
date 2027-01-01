@@ -38,6 +38,15 @@ interface AirPlan {
   armed: boolean;
 }
 
+/** A rock spine with a way on either side, and where it stands across the run. */
+interface Fork {
+  from: number;
+  to: number;
+  x: number;
+  room: number;
+  side: -1 | 1; // the way this rider means to go
+}
+
 const THINK = 0.12; // seconds between looks at the course ahead
 const WALL = 4; // meters of groomed snow left free at the edge
 
@@ -91,6 +100,7 @@ export class Brain {
   private readonly random: () => number;
   private readonly lane: number; // where this rider likes to be when nothing else matters
   private readonly plan: Target[];
+  private readonly forks: Fork[];
   private next = 0;
   private aim = 0; // the offset being steered to
   private wait = 0;
@@ -108,7 +118,21 @@ export class Brain {
     this.random = rng(seed);
     this.lane = startOffset * 0.55;
     this.aim = startOffset;
+    this.forks = (TERRAIN.course.spines ?? []).map((s) => ({
+      from: s.path[0].z,
+      to: s.path[s.path.length - 1].z + (s.apart ?? 0),
+      x: s.path.reduce((a, p) => a + p.x, 0) / s.path.length,
+      room: s.halfWidth + 3,
+      side: this.random() < 0.5 ? -1 : 1,
+    }));
     this.plan = this.makePlan();
+  }
+
+  /** Keeps an offset on the rider's own side of a spine, from well before it until the ways meet again. */
+  private clearOf(x: number, z: number, near = 0): number {
+    const f = this.forks.find((q) => z > q.from - near && z < q.to);
+    if (!f) return x;
+    return f.side < 0 ? Math.min(x, f.x - f.room) : Math.max(x, f.x + f.room);
   }
 
   /** Walk down the course once and choose which ramps and rails to hit. */
@@ -133,6 +157,15 @@ export class Brain {
         xTo: b.x - TERRAIN.centerX(b.z),
         hop: a.y - height(a.x, a.z) > 0.45,
       });
+    }
+    for (let i = all.length - 1; i >= 0; i--) {
+      const t = all[i];
+      const mid = (t.from + t.to) / 2;
+      const x = (t.xFrom + t.xTo) / 2;
+      // Lips that are part of the split, and whatever lies on the other way down.
+      if (Math.abs(this.clearOf(x, mid) - x) > 0.5) all.splice(i, 1);
+      // Nobody hops onto something far over their head.
+      else if (t.kind === 'rail' && t.hop && this.highUp(t)) all.splice(i, 1);
     }
     all.sort((p, q) => p.from - q.from || this.random() - 0.5);
     const out: Target[] = [];
@@ -160,6 +193,12 @@ export class Brain {
     return out;
   }
 
+  private highUp(t: Target): boolean {
+    const x = TERRAIN.centerX(t.from) + t.xFrom;
+    const rail = RAILS.find((r) => r.points[0].z === t.from);
+    return !!rail && rail.points[0].y - TERRAIN.baseHeight(x, t.from) > 2;
+  }
+
   /** How far the rider has to be aimed off the center line at z to follow the plan. */
   private goalAt(z: number, speed: number): { x: number; pull: number } {
     const t = this.plan[this.next];
@@ -185,11 +224,16 @@ export class Brain {
     const leaping = t?.leap && speed >= LEAP_SPEED && z > t.from - far;
     const open: number[] = [];
     if (TERRAIN.course.gaps && !leaping) for (let d = 4; d < far; d += 5) open.push(d);
+    const ramp = t?.kind === 'ramp' && z > t.from - far ? t : null;
+    const solid: number[] = [];
+    if (TERRAIN.course.blocks?.length || this.forks.length) for (let d = 3; d < far; d += 4) if (!ramp || z + d < ramp.from) solid.push(d);
+    // Once the spine is beside the rider there is no changing sides.
+    for (const f of this.forks) if (z > f.from && z < f.to) f.side = off < f.x ? -1 : 1;
     let best = Infinity;
     let pick = this.aim;
     const closeTo = TERRAIN.halfWidth(z) + 4;
     for (let i = -19; i <= 19; i++) {
-      const x = clamp(goal.x + i * 2, -w, w);
+      const x = this.clearOf(clamp(goal.x + i * 2, -w, w), z + ahead, 130);
       let cost = Math.abs(x - goal.x) * goal.pull + Math.abs(x - this.aim) * 0.05;
       const at = (d: number): number => x + (off - x) * Math.exp(-d / (ahead * 0.75));
       for (const o of this.solids) {
@@ -201,6 +245,7 @@ export class Brain {
         if (gap < 2.6) cost += (2.6 - gap) * 30 * (1.3 - d / far);
       }
       for (const d of open) if (surfaceAt(TERRAIN.centerX(z + d) + at(d), z + d) === 'gap') cost += 25 * (1.3 - d / far);
+      for (const d of solid) if (TERRAIN.barrierAt(TERRAIN.centerX(z + d) + at(d), z + d)) cost += 25 * (1.3 - d / far);
       for (const o of s.others) {
         if (o === r) continue;
         const d = o.pos.z - z;

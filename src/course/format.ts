@@ -23,6 +23,7 @@ export interface Kicker {
   halfWidth: number;
   length: number;
   height: number;
+  made?: 'timber' | 'ice' | 'steel'; // what holds it up, timber if left out
 }
 
 /** A group of trees inside the course to steer around. */
@@ -52,6 +53,8 @@ export interface RailSpec {
   rideOn?: boolean; // starts low, so no jump is needed to get on
   span?: boolean; // hangs straight from end to end, over whatever is below
   natural?: Natural; // an ice ridge or a fallen tree, not something built
+  on?: 'block'; // lies on top of whatever is built there, a roof ridge for one
+  cable?: number; // a lift cable: straight from end to end, hanging this many meters low in the middle
 }
 
 /** A sheer drop. Everything past the edge is lower from there on. */
@@ -61,6 +64,7 @@ export interface Cliff {
   around: number; // meters of slope that make the same drop on either side of the cliff
   side?: number; // meters over which the drop turns into the slope beside it, 6 if left out
   ragged?: number; // meters the lip wanders
+  cornice?: boolean; // wind packed snow curls out over the lip
 }
 
 /** A crevasse: a path with a width at each point, so it can run any way and close at its ends. */
@@ -68,6 +72,7 @@ export interface Gap {
   path: { x: number; z: number; width: number }[];
   depth: number;
   ragged?: number;
+  rock?: boolean; // a gorge with rock walls and a frozen river, not a crack in the ice
 }
 
 /** A second surface above the snow: a snow bridge, the top of an arch, the roof of a tunnel. */
@@ -78,7 +83,8 @@ export interface Deck {
   length: number;
   rise: number; // above the snow as it would be without any crevasse
   sign?: string; // words over the way in
-  rope?: number; // where the ropes that lead to it start
+  rope?: number; // meters up the slope that the ropes leading to it start
+  built?: boolean; // a bridge of steel and planks, not of snow
 }
 
 /** A trough down the hill that winds with its path. A negative depth makes it a ridge. */
@@ -94,6 +100,50 @@ export interface Drift {
   height: number;
   run: number; // meters of rise before the crest
   fall: number; // meters in which it drops away again
+}
+
+/** A rock ridge standing in the run, with a way past on either side. */
+export interface Spine {
+  path: { x: number; z: number }[];
+  halfWidth: number;
+  height: number;
+  apart?: number; // meters past its end over which the two ways still cannot be crossed
+}
+
+/** Something built that can be landed on and ridden, with solid sides. */
+export interface Block {
+  kind: 'container' | 'shed' | 'logs';
+  x: number;
+  z: number;
+  halfWidth: number;
+  length: number;
+  height: number;
+  ridge?: number; // meters the roof rises to a ridge down its middle
+}
+
+/** A stretch with a roof of ice over it. The walls are ordinary walls. */
+export interface Cave {
+  from: number;
+  to: number;
+  rise: number; // from the snow to the roof, in the middle
+}
+
+/** People who came to watch, standing in a box lined up with the course. */
+export interface Crowd {
+  x: number;
+  z: number;
+  halfWidth: number;
+  length: number;
+  count: number;
+  tiers?: number; // rows of benches rising away from the run
+}
+
+/** Big scenery nobody rides on. */
+export interface Scenery {
+  kind: 'snowcat' | 'icefall' | 'station' | 'sawmill' | 'crane' | 'screen';
+  x: number;
+  z: number;
+  yaw?: number;
 }
 
 /** A great outcrop beside the run, made of scanned boulders. */
@@ -170,6 +220,12 @@ export interface Course {
   gullies?: Gully[];
   drifts?: Drift[];
   landmarks?: Landmark[];
+  bank?: Key[]; // how the edges lie: 1 they rise, which is normal, below 0 they fall away
+  spines?: Spine[];
+  blocks?: Block[];
+  caves?: Cave[];
+  crowds?: Crowd[];
+  scenery?: Scenery[];
   kickers: Kicker[];
   stands: Stand[];
   rocks: RockSpec[];
