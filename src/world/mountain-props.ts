@@ -178,7 +178,9 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
       const foot = t.baseHeight(at(-1.5), z);
       const high = t.baseHeight(at(6), z) - foot;
       const pick = jig(i, n + 1);
-      const kind = pick < 0.66 ? 0 : pick < 0.84 ? 1 : 2;
+      // The last pieces of a wall are seen from behind too.
+      const end = z < w.from + 30 || z > w.to - 40;
+      const kind = end || pick < 0.66 ? 0 : pick < 0.84 ? 1 : 2;
       const s = (kind === 0 ? 1.5 : kind === 1 ? 2.6 : 3.4) * (0.85 + 0.45 * jig(i, n + 5));
       if (high > 4) {
         const level = tall[kind] * s * 0.82;
@@ -189,7 +191,9 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
         for (let r = 0; r < rows; r++) {
           const y = rows === 1 ? Math.min(-1, high + 1 - whole) : -1 + ((high + 2 - whole) * r) / (rows - 1);
           const q = z + (jig(i, r + 20) - 0.5) * 7;
-          put(kind, at(1.2 + r * 0.6 + jig(i, r) * 1.2, q), foot + y, q, -w.side, turn, s, s * 1.12);
+          const x = at(1.2 + r * 0.6 + jig(i, r) * 1.2, q);
+          if (end) lone(x, foot + y, q, -w.side, turn, s * 1.06);
+          else put(kind, x, foot + y, q, -w.side, turn, s, s * 1.12);
         }
       }
       z += Math.max(5, width[kind] * s * 0.5);
@@ -215,7 +219,9 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
         const rows = Math.max(1, Math.ceil((span + 1.5) / (tall[0] * s * 0.7)) + 1);
         for (let r = 0; r < rows && span > -1.5; r++) {
           const y = rows === 1 ? span : -1.5 + ((span + 1.5) * r) / (rows - 1);
-          put(0, x - nx * (0.8 * s + 0.3 * r), low + y, z - nz * (0.8 * s + 0.3 * r), nx + (jig(i, r) - 0.5) * 0.3, nz, s);
+          // A lip that runs down the hill is ridden along, close enough to look behind the rock.
+          const set = Math.abs(nx) > Math.abs(nz) ? lone : (...v: [number, number, number, number, number, number]): void => put(0, ...v);
+          set(x - nx * (0.8 * s + 0.3 * r), low + y, z - nz * (0.8 * s + 0.3 * r), nx + (jig(i, r) - 0.5) * 0.3, nz, s);
         }
         d += width[0] * s * 0.5;
       }

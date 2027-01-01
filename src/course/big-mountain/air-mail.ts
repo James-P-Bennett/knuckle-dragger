@@ -140,8 +140,8 @@ export const AIR_MAIL: Piece = {
   cliffs: [
     // A shelf on the left that stays high while the run drops away beside it. Its lip runs down the hill.
     { edge: [{ x: -30, z: 590 }, { x: -9, z: 445 }], drop: 10, around: 110, ragged: 1.2 },
-    { edge: [{ x: -75, z: 696 }, { x: 7, z: 696 }], drop: 12, around: 110, side: 14, ragged: 0.5 },
-    { edge: [{ x: -80, z: 1278 }, { x: 8, z: 1278 }], drop: 20, around: 150, side: 18, ragged: 0.6 },
+    { edge: [{ x: -75, z: 696 }, { x: 7, z: 696 }], drop: 12, around: 110, side: 17, ragged: 0.5 },
+    { edge: [{ x: -80, z: 1278 }, { x: 8, z: 1278 }], drop: 20, around: 150, side: 28, ragged: 0.6 },
   ],
 
   gaps: [

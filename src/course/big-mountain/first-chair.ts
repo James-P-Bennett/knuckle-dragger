@@ -95,7 +95,7 @@ export const FIRST_CHAIR_TOP: Piece = {
     { x: 0, z: 410, halfWidth: 12, length: 18, height: 4 },
   ],
   // Two thirds of the run goes over the cornice. On the left the same drop is a smooth roll down.
-  cliffs: [{ edge: [{ x: -80, z: 690 }, { x: 10, z: 690 }], drop: 12, around: 90, side: 9, ragged: 0.8, cornice: true }],
+  cliffs: [{ edge: [{ x: -80, z: 690 }, { x: 10, z: 690 }], drop: 12, around: 90, side: 17, ragged: 0.8, cornice: true }],
   ice: [{ x: 14, z: 640, halfWidth: 7, length: 34 }],
 
   walls: [
