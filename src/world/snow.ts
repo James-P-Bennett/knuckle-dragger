@@ -15,7 +15,7 @@ const STRIP = 160; // meters of slope in one strip
 const ROW = 2;
 
 // Columns are close together on the groomed snow and spread out up the mountainside.
-const COLUMNS: number[] = (() => {
+export const COLUMNS: number[] = (() => {
   const half: number[] = [];
   let x = 0;
   while (x < 230) {

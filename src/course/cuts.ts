@@ -18,6 +18,8 @@ export interface Cuts {
   any: boolean;
   /** Meters the snow is cut down here. */
   depth(xr: number, z: number): number;
+  /** The same for crevasses alone. */
+  gapDepth(xr: number, z: number): number;
   /** Decks that cover this spot. */
   decks(xr: number, z: number): Deck[];
   surface(xr: number, z: number): Surface;
@@ -88,7 +90,7 @@ export function buildCuts(course: Course): Cuts {
       const a = c.edge[0];
       const b = c.edge[c.edge.length - 1];
       const out = Math.max(a.x - xr, xr - b.x);
-      const around = smooth(out / 6);
+      const around = smooth(out / (c.side ?? 6));
       const slope = smooth((z - Math.min(a.z, b.z)) / c.around);
       down += c.drop * (sheer * (1 - around) + slope * around);
       if (sheer > 0 && sheer < 1 && around < 0.5) face = true;
@@ -105,6 +107,7 @@ export function buildCuts(course: Course): Cuts {
   return {
     any: cliffs.length + gaps.length + decks.length > 0,
     depth: (xr, z) => cliffs01(xr, z).down + gapDepth(xr, z),
+    gapDepth,
     decks: (xr, z) => at(decksAt, z).filter((d) => z >= d.z && z <= d.z + d.length && Math.abs(xr - d.x) <= d.halfWidth),
     surface(xr, z) {
       if (gapDepth(xr, z) > WALL) return 'gap';

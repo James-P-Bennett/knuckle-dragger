@@ -9,11 +9,14 @@ import * as THREE from 'three';
 import type { Terrain } from '../course/build';
 import { comicStretch } from './comic';
 import { buildFences, buildForest, buildGates, buildLifts, buildRails, buildRocks, buildSigns } from './props';
+import { buildMountain } from './mountain';
 import { FOG_COLOR, SKY_COLOR, buildSky } from './sky';
 import { SUN, buildKickers, buildSnow } from './snow';
 
 export interface World {
   group: THREE.Group;
+  /** Done when models that load late are in place. The course can be ridden before that. */
+  ready: Promise<void>;
   /** How thick the fog is at the camera, 0 to 1. Useful for sound. */
   fog(): number;
   /** A switch for the comic book look on the course between two distances. Off until turned on. */
@@ -27,6 +30,7 @@ const LOD_DISTANCE = 260;
 const DETAIL_DISTANCE = 520;
 
 export function buildWorld(scene: THREE.Scene, terrain: Terrain): World {
+  if (terrain.course.look === 'mountain') return buildMountain(scene, terrain);
   const group = new THREE.Group();
   const sky = buildSky();
   const forest = buildForest(terrain);
@@ -75,6 +79,7 @@ export function buildWorld(scene: THREE.Scene, terrain: Terrain): World {
   let thick = 0;
   return {
     group,
+    ready: Promise.resolve(),
     fog: () => thick,
     comic: (from, to) => comicStretch(group, from, to),
     update(camera, dt) {

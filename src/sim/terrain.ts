@@ -4,6 +4,7 @@
 // The shape comes from course data in src/course. This file is the doorway the rest of the game
 // uses, and it always answers for the course that is loaded.
 
+import { BIG_MOUNTAIN } from '../course/big-mountain';
 import { FIRST_CHAIR } from '../course/first-chair';
 import { Checkpoint, Solid, StartSlot, Terrain, Tree, buildTerrain, rng } from '../course/build';
 import type { Surface } from '../course/cuts';
@@ -18,7 +19,7 @@ export type { Checkpoint, Kicker, Rail, Solid, StartSlot, Surface, Terrain, Tree
 export const HALF_WIDTH = 55;
 
 /** Every course in the game, by id. */
-export const COURSES: Record<string, Course> = { [FIRST_CHAIR.id]: FIRST_CHAIR };
+export const COURSES: Record<string, Course> = { [FIRST_CHAIR.id]: FIRST_CHAIR, [BIG_MOUNTAIN.id]: BIG_MOUNTAIN };
 
 export let TERRAIN: Terrain = buildTerrain(FIRST_CHAIR);
 export let COURSE_LENGTH = TERRAIN.course.length;

@@ -50,6 +50,7 @@ export interface RailSpec {
   endX?: number; // offset at the far end, same as x if left out
   endHeight?: number;
   rideOn?: boolean; // starts low, so no jump is needed to get on
+  span?: boolean; // hangs straight from end to end, over whatever is below
   natural?: Natural; // an ice ridge or a fallen tree, not something built
 }
 
@@ -58,6 +59,7 @@ export interface Cliff {
   edge: { x: number; z: number }[]; // the lip, from the lowest x to the highest, and it can slant
   drop: number;
   around: number; // meters of slope that make the same drop on either side of the cliff
+  side?: number; // meters over which the drop turns into the slope beside it, 6 if left out
   ragged?: number; // meters the lip wanders
 }
 
@@ -75,6 +77,15 @@ export interface Deck {
   halfWidth: number;
   length: number;
   rise: number; // above the snow as it would be without any crevasse
+}
+
+/** A rock wall standing along one side of the run. */
+export interface WallSpec {
+  from: number;
+  to: number;
+  side: -1 | 1;
+  out: number; // meters past the groomed snow
+  height: number;
 }
 
 /** A patch of ice, a box lined up with the course. */
@@ -139,6 +150,13 @@ export interface Course {
   gaps?: Gap[];
   decks?: Deck[];
   ice?: IcePatch[];
+  walls?: WallSpec[];
+  /** 'mountain' draws it with scanned rock, long shadows and tall trees. Left out, it is drawn the first way. */
+  look?: 'mountain';
+  /** Trees this many times taller than usual, and standing in groves instead of spread evenly. */
+  tallTrees?: number;
+  /** Where a line of pennants hangs across the run. */
+  pennants?: number[];
   edges?: EdgeSpec[];
   fog: FogZone[];
   sections: Section[];

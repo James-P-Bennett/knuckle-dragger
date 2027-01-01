@@ -5,9 +5,18 @@ import { CAST } from './art/cast';
 import { buildCharacter } from './art/character';
 import { RiderPoser } from './art/ride-pose';
 import { pilot } from './course/pilot';
+import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { Input, NO_INPUT, Rider, createRider, forward, stepRider } from './sim/rider';
-import { TERRAIN, height, normal } from './sim/terrain';
+import { COURSES, RAILS, TERRAIN, height, loadCourse, normal } from './sim/terrain';
+import { setRails } from './sim/rails';
 import { buildWorld } from './world/world';
+
+// course.html?course=big-mountain rides another course than the first.
+const wanted = COURSES[new URLSearchParams(location.search).get('course') ?? ''];
+if (wanted) {
+  loadCourse(wanted);
+  setRails(RAILS);
+}
 
 const STEP = 1 / 120;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -25,7 +34,7 @@ const buildMs = performance.now() - t0;
 // C goes around: old, old on the left and new on the right, then new.
 type LookMode = 'old' | 'new' | 'split';
 const TRIAL = TERRAIN.course.sections.findIndex((s) => s.name === 'Air Mail');
-const setComic = world.comic(TERRAIN.course.sections[TRIAL].z - 40, TERRAIN.course.sections[TRIAL + 1].z);
+const setComic = world.comic(TERRAIN.course.sections[TRIAL].z - 40, TERRAIN.course.sections[TRIAL + 1]?.z ?? TERRAIN.finishZ);
 let lookMode: LookMode = 'old';
 
 interface Racer {
@@ -104,7 +113,7 @@ function readInput(): Input {
     tuck: on('KeyW', 'ArrowUp'),
     brake: on('KeyS', 'ArrowDown'),
     jump: on('Space'),
-    trick: 0,
+    trick: (on('KeyJ') ? KEY_J : 0) | (on('KeyK') ? KEY_K : 0) | (on('KeyL') ? KEY_L : 0),
     super: false,
   };
 }
@@ -215,6 +224,7 @@ window.addEventListener('resize', () => {
 // For the automated checks.
 const kdCourse = {
   frames: () => frames,
+  ready: world.ready,
   rider: () => racers[0].sim,
   goTo,
   auto: (on: boolean) => void (auto = on),

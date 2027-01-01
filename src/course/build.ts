@@ -62,6 +62,8 @@ export interface Terrain {
   baseHeight(x: number, z: number): number;
   normal(x: number, z: number, fromY?: number): V3;
   surfaceAt(x: number, z: number, fromY?: number): Surface;
+  /** Meters below the rim inside a crevasse, 0 everywhere else. */
+  gapDepth(x: number, z: number): number;
   /** Where to put back a rider who fell in: the nearest clear snow beside or below, never uphill. */
   rescueAt(x: number, z: number): { x: number; z: number };
   solidsNear(z: number): Solid[];
@@ -241,6 +243,14 @@ export function buildTerrain(course: Course): Terrain {
         y += Math.min(1, out / 30) * 3 * Math.sin(x * 0.045 + 1.7) * Math.sin(z * 0.031);
       }
     }
+    for (const wall of course.walls ?? []) {
+      if (z < wall.from || z > wall.to || xr * wall.side < w - 10) continue;
+      const ends = smooth((z - wall.from) / 25) * smooth((wall.to - z) / 25);
+      // Snow drifted up against the foot of it, which can be ridden like a bank.
+      const foot = clamp((off - w - wall.out + 14) / 14, 0, 1);
+      y += 5 * ends * foot * foot;
+      y += wall.height * ends * (0.85 + 0.15 * Math.sin(z * 0.09) * Math.sin(z * 0.023)) * clamp((off - w - wall.out - 1.5 * Math.sin(z * 0.17)) / 1.5, 0, 1);
+    }
     // Rollers and a little variation across the slope.
     const r = roll.at(z);
     y += r * Math.sin(z * 0.052) * (0.75 + 0.25 * Math.sin(z * 0.011 + 1.3));
@@ -310,6 +320,11 @@ export function buildTerrain(course: Course): Terrain {
       if (s.rideOn) lift = 0.3 + (lift - 0.3) * smooth((s.length * t) / 8);
       points.push(v3(x, baseHeight(x, z) + lift, z));
     }
+    if (s.span) {
+      const a = points[0].y;
+      const b = points[n].y;
+      points.forEach((p, i) => (p.y = a + ((b - a) * i) / n));
+    }
     return { points, radius: RAIL_RADIUS[s.kind], kind: s.kind, ...(s.natural && { natural: s.natural }) };
   });
   // Natural edges follow the lip itself, a hand above it.
@@ -368,13 +383,14 @@ export function buildTerrain(course: Course): Terrain {
   for (let i = 0; i < rows; i++) {
     const z = -120 + i * 2.4 + r() * 2.4;
     for (const side of [-1, 1, -1, 1, -1, 1]) {
-      const thin = 0.55 + 0.45 * Math.sin(z * 0.013 + side * 1.9) * Math.sin(z * 0.0047 + side);
+      let thin = 0.55 + 0.45 * Math.sin(z * 0.013 + side * 1.9) * Math.sin(z * 0.0047 + side);
+      if (course.tallTrees) thin = clamp(Math.sin(z * 0.071 + side * 1.3) + 0.6 * Math.sin(z * 0.19 + side) - 0.35, 0, 1) * 0.8;
       if (r() > (thin * keyed(course.forest, z)) / 3) continue;
       const xr = side * (width.at(z) + 11 + Math.pow(r(), 1.5) * 80);
       const x = line.at(z) + xr;
       if (towers.some((t) => Math.abs(t.z - z) < 7 && Math.abs(t.x - x) < 7)) continue;
-      const size = 0.9 + r() * 1.1;
-      if (!nearCut(xr, z)) trees.push({ x, z, radius: 0.55, size });
+      const size = (0.9 + r() * 1.1) * (course.tallTrees ?? 1);
+      if (!nearCut(xr, z)) trees.push({ x, z, radius: course.tallTrees ? 0.8 : 0.55, size });
     }
   }
   for (const s of course.stands) {
@@ -383,7 +399,7 @@ export function buildTerrain(course: Course): Terrain {
       const d = Math.sqrt(r()) * s.spread;
       const z = s.z + Math.cos(a) * d * 1.6;
       const xr = s.x + Math.sin(a) * d;
-      const size = 0.8 + r() * 0.6;
+      const size = (0.8 + r() * 0.6) * (course.tallTrees ?? 1);
       if (blocked(xr, z)) continue;
       const x = line.at(z) + xr;
       if (trees.some((t) => Math.abs(t.z - z) < 2.2 && Math.abs(t.x - x) < 2.2)) continue;
@@ -480,6 +496,7 @@ export function buildTerrain(course: Course): Terrain {
     baseHeight,
     normal,
     surfaceAt,
+    gapDepth: (x, z) => cuts.gapDepth(x - line.at(z), z),
     rescueAt,
     solidsNear(z) {
       const k = Math.floor(z / BUCKET);

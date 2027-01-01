@@ -52,6 +52,7 @@ export async function playZip(files) {
     await page.goto(origin + FOLDER);
     await page.waitForFunction('window.kd && window.kd.frames() > 5', null, { timeout: 60000 });
     const z = () => page.evaluate('window.kd.rider().pos.z');
+    await page.keyboard.press('Enter'); // leave the gate
     const from = await z();
     await page.keyboard.down('KeyW');
     await page.waitForFunction((a) => window.kd.rider().pos.z > a + 30, from, { timeout: 60000 });
