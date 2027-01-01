@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { TrickHud } from './hud';
-import { getRails } from './sim/rails';
+import { getRails, setRails } from './sim/rails';
 import { crashScore } from './sim/combo';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { Input, NO_INPUT, Rider, TUNE, createRider, forward, stepRider } from './sim/rider';
@@ -16,7 +16,7 @@ import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { PlayerSound } from './game-audio';
-import { TERRAIN, height } from './sim/terrain';
+import { COURSES, RAILS, TERRAIN, height, loadCourse, rescueAt, surfaceAt } from './sim/terrain';
 import { buildWorld } from './world/world';
 
 const STEP = 1 / 120;
@@ -30,7 +30,13 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1600);
 
-const world = buildWorld(scene, TERRAIN);
+// ?course=big-mountain in the address starts on another course than the first.
+const wanted = COURSES[new URLSearchParams(location.search).get('course') ?? ''];
+if (wanted) {
+  loadCourse(wanted);
+  setRails(RAILS);
+}
+let world = buildWorld(scene, TERRAIN);
 const sound = new PlayerSound();
 sound.start();
 
@@ -193,6 +199,7 @@ function openGate(go = false): void {
   clearRide();
   stage = 'gate';
   raceHud.showGate(CAST[castIndex], level, mode);
+  courseName.textContent = TERRAIN.course.name;
   if (go) startRace();
 }
 
@@ -202,6 +209,15 @@ function startRace(): void {
   camReady = false;
   raceHud.start();
   sound.audio.event('uiStart');
+}
+
+/** The next course on the list, with its own scenery. */
+function nextCourse(): void {
+  const all = Object.values(COURSES);
+  loadCourse(all[(all.indexOf(TERRAIN.course) + 1) % all.length]);
+  setRails(RAILS);
+  world.dispose();
+  world = buildWorld(scene, TERRAIN);
 }
 
 /** Keys that mean something else while waiting in the gate. True when the key was used. */
@@ -216,6 +232,10 @@ function gateKey(code: string): boolean {
     openGate();
   } else if (code === 'KeyE') {
     mode = mode === 'race' ? 'tricks' : 'race';
+    sound.audio.event('uiMove');
+    openGate();
+  } else if (code === 'KeyQ') {
+    nextCourse();
     sound.audio.event('uiMove');
     openGate();
   } else return false;
@@ -270,8 +290,9 @@ const fightView = new FightView(sound.audio);
 function placeRival(): void {
   if (!rival) return;
   const sim = createRider();
-  const z = Math.max(6, rider.pos.z - 1);
-  const x = rider.pos.x + (rider.pos.x > TERRAIN.centerX(z) ? -5 : 5);
+  let z = Math.max(6, rider.pos.z - 1);
+  let x = rider.pos.x + (rider.pos.x > TERRAIN.centerX(z) ? -5 : 5);
+  if (surfaceAt(x, z) === 'gap') ({ x, z } = rescueAt(x, z));
   sim.pos = { x, y: height(x, z), z };
   sim.vel = { x: rider.vel.x, y: 0, z: rider.vel.z };
   sim.yaw = Math.atan2(rider.vel.x, rider.vel.z || 1);
@@ -343,6 +364,7 @@ function reset(): void {
   clearRide();
 }
 
+const courseName = document.querySelector('#course b')!;
 const hud = document.getElementById('hud')!;
 const msg = document.getElementById('msg')!;
 const trickHud = new TrickHud();
@@ -508,6 +530,14 @@ function draw(dt: number): void {
   else rimY = camPos.y;
   const floor = height(want.x, want.z) + cam.clear + (0.9 - cam.clear) * fight01;
   if (want.y < floor) want.y = floor;
+  // Just past a crevasse the camera hangs over the hole. Lift it until it sees the rider over the rim.
+  if (rider.grounded && surfaceAt(want.x, want.z) === 'gap') {
+    for (let k = 0.2; k < 1; k += 0.1) {
+      const x = look.x + (want.x - look.x) * k;
+      const z = look.z + (want.z - look.z) * k;
+      if (surfaceAt(x, z) !== 'gap') want.y = Math.max(want.y, look.y + (height(x, z) + 1 - look.y) / k);
+    }
+  }
   if (!camReady) {
     camPos.copy(want);
     camReady = true;
@@ -582,10 +612,10 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
-window.kd = { rider: () => rider, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
+window.kd = { rider: () => rider, camera: () => camera.position, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
   /** How much of the frame height a standing rider would fill right now. */
   frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage, auto: (on) => void (auto = on),
   /** A ride alone from the top, with no race. */
