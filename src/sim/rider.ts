@@ -27,7 +27,6 @@ export type RiderEvent =
   | 'perfect' // comes with land
   | 'sketchy' // comes with land
   | 'crash'
-  | 'tree' // comes with crash: hit something solid
   | 'grab' // a hand reached the board
   | 'super' // a super move started scoring
   | 'rail' // locked onto a rail
@@ -51,6 +50,7 @@ export interface Rider {
   lastSpin: number;
   charge: number; // 0..1 crouch charge
   crashed: number; // seconds left on the snow after a crash
+  struck: boolean; // the latest crash was into something solid
   ghost: number; // seconds after getting up in which trees are ignored, so one crash stays one crash
   lean: number; // -1..1, for the renderer
   finished: boolean;
@@ -116,6 +116,7 @@ export function createRider(): Rider {
     lastSpin: 0,
     charge: 0,
     crashed: 0,
+    struck: false,
     ghost: 0,
     lean: 0,
     finished: false,
@@ -138,6 +139,7 @@ export function forward(r: Rider): V3 {
 function crash(r: Rider, keep: number): void {
   r.vel = scale(r.vel, keep);
   r.crashed = TUNE.crashTime;
+  r.struck = false;
   r.charge = 0;
   r.late = 0;
   r.air = newAirTrick();
@@ -477,7 +479,7 @@ function collide(r: Rider): void {
         if (speed > 5) {
           r.vel = scale(v3(dx / d, 0, dz / d), speed * 0.25);
           crash(r, 1);
-          r.events.push('tree');
+          r.struck = true;
         }
         break;
       }

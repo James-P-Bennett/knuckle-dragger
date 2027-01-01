@@ -3,14 +3,12 @@
 
 import type * as THREE from 'three';
 import { GameAudio, type Ride, rideStateOf } from './audio';
-import { grindRail } from './sim/grind';
 import type { Input, Rider } from './sim/rider';
 import { HALF_WIDTH, TERRAIN, centerX, halfWidthAt, height } from './sim/terrain';
 import { clamp } from './sim/vec';
 
 export class PlayerSound {
   readonly audio = new GameAudio();
-  private turning = false;
   private muted = false;
 
   start(): void {
@@ -25,33 +23,13 @@ export class PlayerSound {
 
   /** After every simulation step. */
   step(r: Rider, ride: Ride): void {
-    const a = this.audio;
-    const s = r.score;
-    a.riderEvents(r, ride);
-    for (const e of r.events) {
-      if (e === 'tree') a.event('tree');
-      else if (e === 'grab') a.event('grab');
-      else if (e === 'super') a.event('super');
-      else if (e === 'trick') a.event('trick', { step: s.mult - 1 });
-      else if (e === 'banked') a.event('bank', { power: clamp(s.lastPaid / 12000, 0, 1) });
-      else if (e === 'lost') a.event('chainLost');
-      else if (e === 'lit') a.event('meterFull');
-      else if (e === 'finish') {
-        a.event('finish');
-        a.event('cheer', { power: 1 });
-      }
-    }
-    // One whoosh each time a spin or flip starts.
-    const turning = !r.grounded && !r.rail && (Math.abs(r.air.spinVel) > 3 || Math.abs(r.air.flipVel) > 3);
-    if (turning && !this.turning) a.event('spin', { power: r.air.boost > 1 ? 0.9 : 0.5 });
-    this.turning = turning;
+    this.audio.riderEvents(r, ride);
+    if (r.struck && r.events.includes('crash')) this.audio.event('tree');
   }
 
   /** Every frame, after the camera has moved. */
   frame(r: Rider, input: Input, ride: Ride, camera: THREE.Camera, fog: number, dt: number): void {
-    const state = rideStateOf(r, input, ride);
-    if (r.rail) state.rail = grindRail(r.rail).kind === 'log' ? 'wood' : 'metal';
-    this.audio.player.update(state, dt);
+    this.audio.player.update(rideStateOf(r, input, ride), dt);
 
     const { x, z } = r.pos;
     const edge = halfWidthAt(z);

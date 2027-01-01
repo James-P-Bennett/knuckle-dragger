@@ -320,7 +320,7 @@ describe('ride', () => {
     let crashes = 0;
     for (let i = 0; i < 120 * 5; i++) {
       stepRider(r, { ...NO_INPUT, tuck: true }, DT);
-      if (r.events.includes('tree')) crashes++;
+      if (r.events.includes('crash') && r.struck) crashes++;
     }
     expect(crashes).toBe(1);
     expect(r.pos.z).toBeGreaterThan(tree.z + 20);
