@@ -2,7 +2,7 @@
 import { LOOP_FADE, TAU, mul, room, wander } from '../dsp.mjs';
 import {
   ad, add, crowd, crunch, drive, env, filt, gain, grainSet, layer, line, metal, modes, note, osc, pink, puff,
-  scatter, sec, slap, sweep, swish, thump, tone, top, unit, white, wood,
+  scatter, sec, slap, sweep, swish, thump, tone, top, unit, whistle, white, wood,
 } from '../parts.mjs';
 
 const shot = (name, variants, level, make, text) => ({ name, variants, level, make, note: text });
@@ -101,13 +101,14 @@ const claps = (r, d, rate) => filt(scatter(sec(d), r, grainSet(r, 60, 900, 2600,
 const cheer = (r) => {
   const d = 3.1;
   const yell = crowd(r, d, 64, {
-    vowels: ['a', 'a', 'e', 'o'], spread: 0.4, breath: 0.4, lp: 4200,
+    vowels: ['a', 'u', 'e', 'o', 'i'], spread: 0.5, breath: 0.4, lp: 4200,
     pitch: (t, v) => 1.25 + 0.55 * Math.sin(Math.min(1, t / (0.5 + (v % 5) * 0.1)) * 1.9) - 0.13 * t,
     level: (t) => Math.min(1, t * 6) * Math.exp(-Math.max(0, t - 0.9) * 1.25),
   });
   const roar = env(filt(filt(pink(sec(d), r), 'bp', 1100, 0.5), 'lp', 4000), line([[0, 0], [0.5, 1], [1.4, 0.7], [d, 0]]));
   const hands = env(claps(r, d, 150), line([[0, 0], [0.7, 0.9], [1.9, 0.8], [d, 0]]));
-  return room(layer([yell, 1], [roar, 0.3], [hands, 0.35]), r, { time: 0.9, wet: 0.2, lp: 3000 });
+  const calls = [0, 1, 2].map(() => [whistle(r, r.range(0.35, 0.6)), r.range(0.07, 0.14), r.range(0.3, 1.7)]);
+  return room(layer([yell, 1], [roar, 0.3], [hands, 0.35], ...calls), r, { time: 0.9, wet: 0.2, lp: 3000 });
 };
 const ooh = (r) => {
   const d = 1.9;
