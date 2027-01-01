@@ -11,6 +11,9 @@ import { RAILS, centerX, height, loadCourse, surfaceAt } from '../src/sim/terrai
 
 vi.setConfig({ testTimeout: 60000 });
 const DT = 1 / 120;
+// Where Air Mail's crevasse, its 12 m cliff and its 20 m cliff are. Sections may move as the course grows.
+const PIT = BIG_MOUNTAIN.gaps!.find((g) => g.depth === 38)!.path[0].z;
+const [LOW, HIGH] = [12, 20].map((drop) => BIG_MOUNTAIN.cliffs!.filter((c) => c.drop === drop && c.edge[0].z < PIT + 400).at(-1)!.edge[0].z);
 
 /** Two riders already locked together, side by side, and let go down the hill from here. */
 function slidePair(lane: number, z: number, side: 1 | -1, seconds: number, speed = 17) {
@@ -36,7 +39,7 @@ function slidePair(lane: number, z: number, side: 1 | -1, seconds: number, speed
     fights.push(...f.events);
     pair.forEach((r, i) => {
       seen[i].push(...r.events);
-      if (before[i].pit && !r.pit) putDown.push(`${surfaceAt(r.pos.x, r.pos.z)} ${r.pos.z > 1055 ? 'past' : 'short'}`);
+      if (before[i].pit && !r.pit) putDown.push(`${surfaceAt(r.pos.x, r.pos.z)} ${r.pos.z > PIT + 15 ? 'past' : 'short'}`);
       low[i] = Math.min(low[i], r.pos.y);
       if (!before[i].pit) leap = Math.max(leap, Math.abs(r.pos.y - before[i].y) - Math.abs(before[i].vy) * DT);
     });
@@ -55,10 +58,10 @@ describe('Big Mountain', () => {
   });
 
   it('a locked pair that slides into the crevasse breaks apart, and both fall', () => {
-    for (const lane of [-26, 31]) {
+    for (const lane of [-26, 34]) {
       for (const side of [1, -1] as const) {
         const at = `lane ${lane} side ${side}`;
-        const { f, seen, fights, leap, putDown } = slidePair(lane, 1012, side, 6);
+        const { f, seen, fights, leap, putDown } = slidePair(lane, PIT - 28, side, 6);
         expect(fights.filter((e) => e === 'split').length, at).toBe(1);
         expect(locked(f), at).toBe(false);
         for (const s of seen) expect(s.filter((e) => e === 'fell').length, at).toBe(1);
@@ -69,7 +72,7 @@ describe('Big Mountain', () => {
   });
 
   it('a locked pair that slides off a cliff breaks apart, and both drop', () => {
-    for (const [lane, z] of [[-26, 780], [-27, 1362]]) {
+    for (const [lane, z] of [[-26, LOW - 16], [-27, HIGH - 16], [-30, HIGH - 16]]) {
       for (const side of [1, -1] as const) {
         const at = `z ${z} side ${side}`;
         const { f, seen, fights, leap, dropped } = slidePair(lane, z, side, 4);
@@ -86,10 +89,10 @@ describe('Big Mountain', () => {
     const race = new Race({ entrants: CAST, player: 0, mode: 'race', skill: 0.5, closeness: 0.6, seed: 5, countdown: 0 });
     const me = race.player!;
     let fell = 0;
-    for (let t = 0; t < 200 && race.phase !== 'done'; t += DT) {
+    for (let t = 0; t < 300 && race.phase !== 'done'; t += DT) {
       const s = me.sim;
       // Crawl up to the edge, so there is no way across.
-      const slow = s.pos.z > 930 && s.pos.z < 1060 && fell === 0;
+      const slow = s.pos.z > PIT - 110 && s.pos.z < PIT + 20 && fell === 0;
       race.step({ ...pilot(s, slow ? 11 : 0), tuck: !slow, brake: slow && Math.hypot(s.vel.x, s.vel.z) > 9 }, DT);
       if (s.events.includes('fell')) fell++;
     }

@@ -47,8 +47,13 @@ await page.waitForFunction("window.kd.race().phase === 'running'", null, { timeo
 const frames = await page.evaluate('window.kd.frames()');
 await page.waitForTimeout(3000);
 console.log('fps with the field close', ((await page.evaluate('window.kd.frames()')) - frames) / 3);
-for (const z of [330, 770, 800, 1020, 1350, 1400]) {
-  await page.evaluate((z) => { for (let i = 0; i < 6000 && window.kd.rider().pos.z < z; i++) window.kd.skip(1 / 120); }, z);
+// Air Mail's crevasse and 20 m cliff, wherever the section sits on the course.
+const { pit, cliff } = await page.evaluate(async () => {
+  const { course } = (await import('/src/sim/terrain.ts')).TERRAIN;
+  return { pit: course.gaps.find((g) => g.depth === 38).path[0].z, cliff: course.cliffs.find((c) => c.drop === 20).edge[0].z };
+});
+for (const z of [pit - 710, pit - 270, pit - 240, pit - 20, cliff - 28, cliff + 22]) {
+  await page.evaluate((z) => { for (let i = 0; i < 12000 && window.kd.rider().pos.z < z; i++) window.kd.skip(1 / 120); }, z);
   await page.waitForTimeout(350);
   await shot(`2-race-${String(z).padStart(4, '0')}`);
 }
@@ -63,26 +68,26 @@ must(await page.evaluate(() => window.kd.race().results().every((r) => r.time !=
 // In the next race the player rolls into the crevasse.
 await page.keyboard.press('Enter');
 await page.waitForFunction("window.kd.race().phase === 'running'", null, { timeout: 30000 });
-await page.evaluate(() => {
+await page.evaluate((z) => {
   window.kd.auto(false);
-  const at = window.kd.place(1024);
+  const at = window.kd.place(z);
   Object.assign(window.kd.rider(), { grounded: true, rail: null, crashed: 0 });
-  window.kd.rider().pos = { ...at, x: at.x + 32 };
+  window.kd.rider().pos = { ...at, x: at.x + 34 };
   window.kd.rider().vel = { x: 0, y: 0, z: 11 };
   window.kd.skip(0.05);
-});
+}, pit - 16);
 await page.waitForFunction('window.kd.rider().pit', null, { timeout: 15000 });
 await page.waitForTimeout(400);
 await shot('4-fall');
 await page.waitForFunction('!window.kd.rider().pit', null, { timeout: 15000 });
 await page.waitForTimeout(500);
 await shot('5-put-back');
-must(await page.evaluate("window.kd.race().phase === 'running' && window.kd.rider().pos.z > 1060"), 'a fall puts the player back past the crevasse, still racing');
+must(await page.evaluate((z) => window.kd.race().phase === 'running' && window.kd.rider().pos.z > z, pit + 20), 'a fall puts the player back past the crevasse, still racing');
 
 // A locked pair, over the crevasse and then off the big cliff.
 await page.keyboard.press('KeyF');
 await page.waitForTimeout(300);
-for (const [name, z, lane, wait] of [['6-pair-crevasse', 1012, 31, 1.45], ['7-pair-cliff', 1362, -27, 1.1]]) {
+for (const [name, z, lane, wait] of [['6-pair-crevasse', pit - 28, 34, 1.45], ['7-pair-cliff', cliff - 16, -27, 1.1]]) {
   await page.evaluate(({ z, lane }) => {
     const kd = window.kd;
     const pair = [kd.rider(), kd.rival()];

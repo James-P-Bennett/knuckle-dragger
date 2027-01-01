@@ -138,7 +138,8 @@ function slide(f: Fight, riders: [Rider, Rider], dt: number): boolean {
   b.yaw = a.yaw;
   b.lean = a.lean;
   const open = surfaceAt(toX, toZ, y) === 'gap' || surfaceAt(a.pos.x, a.pos.z, a.pos.y) === 'gap';
-  const toY = floor + Math.max(0, clear);
+  // In the air the second one rises and falls with the first, whatever the snow under either does.
+  const toY = a.grounded ? floor : Math.max(floor, y + a.vel.y * dt);
   if (open || clear > FIGHT.maxClear || y - toY > FIGHT.maxDrop || floor - y > TUNE.wall) return false;
   b.pos = v3(toX, toY, toZ);
   b.grounded = a.grounded;

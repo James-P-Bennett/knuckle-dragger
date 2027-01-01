@@ -9,6 +9,9 @@ import { RAILS, Solid, TERRAIN, centerX, height, loadCourse } from '../src/sim/t
 
 vi.setConfig({ testTimeout: 60000 });
 const DT = 1 / 120;
+// Air Mail's crevasse and 20 m cliff, wherever the section sits on the course.
+const PIT = BIG_MOUNTAIN.gaps!.find((g) => g.depth === 38)!.path[0].z;
+const CLIFF = BIG_MOUNTAIN.cliffs!.find((c) => c.drop === 20)!.edge[0].z;
 
 function fresh(): { race: Race; me: Racer } {
   const race = new Race({ entrants: CAST, player: 0, mode: 'race', skill: 0.5, closeness: 0, seed: 3, countdown: 0 });
@@ -65,17 +68,17 @@ describe('what the results say about each rider', () => {
   it('knows a wall, a crevasse and a bad landing', () => {
     const wall = fresh();
     // Back up the hill into the foot of the 20 m cliff.
-    put(wall.me.sim, centerX(1392) - 27, 1392, -25);
+    put(wall.me.sim, centerX(CLIFF + 14) - 27, CLIFF + 14, -25);
     untilCrash(wall.race, wall.me);
     expect(wall.me.injuries).toEqual(['wall']);
 
     const pit = fresh();
-    put(pit.me.sim, centerX(1024) + 31, 1024, 10);
+    put(pit.me.sim, centerX(PIT - 16) + 34, PIT - 16, 10);
     untilCrash(pit.race, pit.me);
     expect(pit.me.injuries).toEqual(['crevasse']);
 
     const flop = fresh();
-    put(flop.me.sim, centerX(480), 480, 20, 3);
+    put(flop.me.sim, centerX(PIT - 560), PIT - 560, 20, 3);
     flop.me.sim.air.flip = Math.PI;
     flop.me.sim.air.tiny = true;
     untilCrash(flop.race, flop.me);
@@ -96,7 +99,7 @@ describe('what the results say about each rider', () => {
   it('holds together over a whole trick event', () => {
     const race = new Race({ entrants: CAST, player: null, mode: 'tricks', skill: 0.5, closeness: 0, seed: 4 });
     const best = race.racers.map(() => 0);
-    for (let t = 0; t < 200 && race.phase !== 'done'; t += DT) {
+    for (let t = 0; t < 300 && race.phase !== 'done'; t += DT) {
       race.step(NO_INPUT, DT);
       for (const r of race.racers) if (r.sim.events.includes('trick')) best[r.index] = Math.max(best[r.index], r.sim.score.last!.points);
     }
