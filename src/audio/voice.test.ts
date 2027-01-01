@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Mixer, type Voice } from './mixer';
-import { Deck, RiderVoices, type VoiceManifest, type VoiceOutput } from './voice';
+import { CAST } from '../art/cast';
+import { Race } from '../race/race';
+import { newFight } from '../sim/fight';
+import { NO_INPUT, createRider } from '../sim/rider';
+import { Deck, RaceTalk, RiderVoices, VOICE_EVENTS, type VoiceEvent, type VoiceManifest, type VoiceOutput } from './voice';
 
 const lines = (n: number, p: string) => Array.from({ length: n }, (_, i) => ({ file: `${p}${i}`, text: p }));
 const manifest: VoiceManifest = { vadim: { gate: lines(3, 'g'), passing: lines(1, 'p'), crash: lines(2, 'c') } };
@@ -71,5 +75,91 @@ describe('rider voices', () => {
     expect(played.some((p) => p.file === 'g1')).toBe(false);
     expect(voices.say('nobody', 'gate')).toBeNull();
     expect(voices.say('vadim', 'win')).toBeNull();
+  });
+});
+
+describe('race talk', () => {
+  /** Every rider has one line per event, and every line is over before the next step. */
+  async function stage(ids: string[], roll = () => 0) {
+    const events = Object.keys(VOICE_EVENTS) as VoiceEvent[];
+    const all: VoiceManifest = Object.fromEntries(ids.map((id) => [id, Object.fromEntries(events.map((e) => [e, [{ file: `${id} ${e}`, text: '' }]]))]));
+    const said: { line: string; at: unknown }[] = [];
+    const moved: unknown[] = [];
+    const state = { now: 0 };
+    const out: VoiceOutput = {
+      ctx: {
+        get currentTime() { return (state.now += 100); },
+        decodeAudioData: async (b: ArrayBuffer) => ({ duration: 0, line: new TextDecoder().decode(b) }) as unknown as AudioBuffer,
+      },
+      playVoice(b, o) {
+        said.push({ line: (b as unknown as { line: string }).line, at: o?.at });
+        return { playing: true, move: (p: unknown) => moved.push(p) } as unknown as Voice;
+      },
+    };
+    vi.stubGlobal('fetch', async (u: string) => new Response(u));
+    const urls = Object.fromEntries(ids.flatMap((id) => events.map((e) => [`${id} ${e}`, `${id} ${e}`])));
+    const voices = new RiderVoices(out, all, urls);
+    await voices.load(ids);
+    return { talk: new RaceTalk(out, voices, roll), said, moved };
+  }
+  const near = (id: string, x = 0) => {
+    const sim = createRider();
+    sim.pos = { x, y: 0, z: 0 };
+    return { id, sim };
+  };
+
+  it('gives a knockout to the loser, not a crash', async () => {
+    const { talk, said } = await stage(['serenity', 'joe']);
+    const [me, them] = [near('serenity'), near('joe', 2)];
+    const f = { ...newFight(), loser: 1 as const, events: ['hit' as const, 'knockdown' as const] };
+    talk.ride(me, them, f);
+    expect(said[0].line).toBe('joe knockout');
+    expect(said.some((s) => s.line.endsWith(' hit'))).toBe(false);
+  });
+
+  it('places a rival in the world and follows them, and keeps the player close', async () => {
+    const { talk, said, moved } = await stage(['serenity', 'joe']);
+    const [me, them] = [near('serenity'), near('joe', 2)];
+    talk.fight({ ...newFight(), attacker: 1, events: ['grab'] }, [me, them], me);
+    expect(said[0]).toMatchObject({ line: 'joe fight', at: { x: 2 } });
+    them.sim.pos = { x: 9, y: 0, z: 0 };
+    talk.frame();
+    expect(moved).toEqual([{ x: 9, y: 0, z: 0 }]);
+    talk.fight({ ...newFight(), attacker: 0, events: ['grab'] }, [me, them], me);
+    expect(said[1]).toEqual({ line: 'serenity fight', at: undefined });
+  });
+
+  it('keeps riders out of earshot quiet', async () => {
+    const { talk, said } = await stage(['serenity', 'joe']);
+    const [me, them] = [near('serenity'), near('joe', 60)];
+    them.sim.events.push('crash');
+    talk.ride(me, them);
+    expect(said).toEqual([]);
+  });
+
+  it('covers a real race from the countdown to one result', async () => {
+    const { talk, said } = await stage(CAST.map((c) => c.id));
+    const me = CAST.findIndex((c) => c.id === 'vadim');
+    const race = new Race({ entrants: CAST, player: me, mode: 'race', skill: 0.5, closeness: 0.6, seed: 4 });
+    talk.gate(race);
+    await Promise.resolve();
+    for (let i = 0; i < 120 * 240 && race.phase !== 'done'; i++) {
+      race.step({ ...NO_INPUT, tuck: true }, 1 / 120);
+      talk.race(race);
+    }
+    talk.race(race);
+    const lines = said.map((s) => s.line);
+    expect(lines.filter((l) => l.endsWith(' gate'))).toHaveLength(1);
+    expect(lines.some((l) => l.endsWith(' passed') || l.endsWith(' passing'))).toBe(true);
+    if (race.player!.finishTime !== null) expect(lines.filter((l) => /^vadim (win|loss)$/.test(l))).toHaveLength(1);
+  });
+
+  it('ships a clip for every line in the manifest', async () => {
+    const files: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => { files.push(u); return new Response('x'); });
+    const out = { ctx: { currentTime: 0, decodeAudioData: async () => ({ duration: 1 }) as AudioBuffer }, playVoice: () => null } as VoiceOutput;
+    await new RaceTalk(out).voices.load(['vadim', 'serenity']);
+    expect(files).toHaveLength(46);
+    expect(files.every((f) => f && !f.includes('-b.ogg'))).toBe(true);
   });
 });

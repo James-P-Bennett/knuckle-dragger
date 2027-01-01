@@ -14,7 +14,7 @@ It makes several takes, writes down what each one says, throws out any with wron
 
 1. **Voice.** Each rider has one designed clip in `anchors/`. VoxCPM2 acts every line in that voice, so a rider sounds like the same person calm or screaming.
 2. **Chain** (`chain.py`). Pitch, low end, equalizer, hiss, two compressors, a little drive, scarf muffle, bleep, trim, level. Louder moods get less low end and more squeeze. The settings for each rider are in `riders.json`.
-3. **In the game** (`src/audio/voice.ts`). Picks a line for an event and never repeats the last one. The mixer adds distance, direction and the mountain echo live, so clips ship dry.
+3. **In the game** (`src/audio/voice.ts`). `RaceTalk` watches the race and the fights and decides who speaks. `RiderVoices` picks the line and never repeats the last one. How often riders talk is set in `TALK`. The mixer adds distance, direction and the mountain echo live, so clips ship dry.
 
 ## The other commands
 
