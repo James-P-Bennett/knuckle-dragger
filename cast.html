@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knuckle Dragger: The Cast</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd0ff; font-family: system-ui, sans-serif; color: #15151d; }
+      canvas { display: block; }
+      #title { position: fixed; left: 28px; top: 20px; font: 900 34px/1 system-ui, sans-serif; letter-spacing: 1px; }
+      #title small { display: block; font-size: 14px; font-weight: 700; margin-top: 8px; }
+      #card { position: fixed; left: 28px; bottom: 24px; width: 430px; background: #fff; border: 4px solid #15151d;
+              border-radius: 14px; box-shadow: 8px 8px 0 #15151d; padding: 16px 20px 18px; }
+      #card h1 { margin: 0; font-size: 30px; font-weight: 900; }
+      #card h2 { margin: 2px 0 8px; font-size: 15px; font-weight: 800; color: #d8232f; text-transform: uppercase; letter-spacing: 1px; }
+      #card p { margin: 6px 0; font-size: 15px; line-height: 1.4; }
+      #card .line { font-style: italic; font-weight: 700; }
+      .stat { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; margin-top: 5px; }
+      .stat span { width: 54px; }
+      .pip { width: 34px; height: 12px; border: 3px solid #15151d; border-radius: 4px; background: #fff; }
+      .pip.on { background: #ffd23f; }
+      #help { position: fixed; right: 28px; bottom: 24px; text-align: right; font-size: 14px; font-weight: 700; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <div id="title">THE CAST<small>Concept models. Nothing here is final.</small></div>
+    <div id="card"></div>
+    <div id="help">A D or arrows: pick a rider<br />F: fight damage &nbsp; Z: face close up</div>
+    <script type="module" src="/src/cast-view.ts"></script>
+  </body>
+</html>

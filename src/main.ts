@@ -1,6 +1,8 @@
-// Part 2 of the build plan: a gray box rider on a test slope, to prove the ride feel.
+// Part 2 of the build plan: a rider on a test slope, to prove the ride feel.
 
 import * as THREE from 'three';
+import { CAST } from './art/cast';
+import { buildCharacter } from './art/character';
 import { Input, Rider, TUNE, createRider, forward, stepRider } from './sim/rider';
 import { COURSE_LENGTH, HALF_WIDTH, KICKERS, RUNOUT, TREES, centerX, height, normal } from './sim/terrain';
 
@@ -123,21 +125,21 @@ function buildMarkers(): void {
 }
 buildMarkers();
 
-// ---------- the gray box rider ----------
+// ---------- the rider ----------
 const riderRoot = new THREE.Group();
 const lean = new THREE.Group();
 riderRoot.add(lean);
-const board = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 1.55), new THREE.MeshLambertMaterial({ color: 0x20242c }));
-board.position.y = 0.03;
-const body = new THREE.Group();
-const legs = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.75, 0.62), new THREE.MeshLambertMaterial({ color: 0x2b3a67 }));
-legs.position.y = 0.45;
-const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 0.5), new THREE.MeshLambertMaterial({ color: 0xe2232e }));
-torso.position.y = 1.15;
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), new THREE.MeshLambertMaterial({ color: 0xf1c9a5 }));
-head.position.y = 1.68;
-body.add(legs, torso, head);
-lean.add(board, body);
+let castIndex = 0;
+let body = new THREE.Group();
+function setCharacter(i: number): void {
+  castIndex = i;
+  const c = CAST[i];
+  const ch = buildCharacter(c.look, c.ride);
+  lean.clear();
+  lean.add(ch.root);
+  body = ch.body;
+}
+setCharacter(0);
 scene.add(riderRoot);
 
 // Snow spray.
@@ -186,6 +188,11 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (e.code === 'KeyR') reset();
+  const pick = /^Digit([1-6])$/.exec(e.code);
+  if (pick) {
+    setCharacter(Number(pick[1]) - 1);
+    say(CAST[castIndex].name);
+  }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
