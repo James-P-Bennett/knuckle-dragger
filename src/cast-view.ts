@@ -1,4 +1,4 @@
-// Concept viewer for the cast: the six riders in a lineup, with fight damage and a face close up.
+// Concept viewer for the cast: the riders in a lineup, with fight damage and a face close up.
 
 import * as THREE from 'three';
 import { CAST } from './art/cast';
@@ -22,7 +22,7 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 48), toon(0xf4f8ff));
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-const SPACING = 1.55;
+const SPACING = 1.38;
 const riders: Character[] = CAST.map((c, i) => {
   const ch = buildCharacter(c.look, c.ride);
   ch.root.position.x = (i - (CAST.length - 1) / 2) * SPACING;
@@ -81,7 +81,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-const camPos = new THREE.Vector3(0, 1.5, 11);
+const camPos = new THREE.Vector3(0, 1.5, 13.5);
 const camLook = new THREE.Vector3(0, 0.95, 0);
 const wantPos = new THREE.Vector3();
 const wantLook = new THREE.Vector3();
@@ -108,8 +108,8 @@ function frame(now: number): void {
     wantPos.set(sx, 1.62 * h, 4.3);
     wantLook.set(sx, 1.62 * h, 1.6);
   } else {
-    wantPos.set(sx * 0.25, 1.5, 11);
-    wantLook.set(sx * 0.25, 0.95, 0);
+    wantPos.set(sx * 0.2, 1.5, 13.5);
+    wantLook.set(sx * 0.2, 0.95, 0);
   }
   const k = 1 - Math.exp(-6 * dt);
   camPos.lerp(wantPos, k);
@@ -127,7 +127,7 @@ requestAnimationFrame(frame);
 
 declare global {
   interface Window {
-    kdCast: { select(i: number): void; damage(n: number): void; zoom(z: boolean): void; frames(): number };
+    kdCast: { select(i: number): void; damage(n: number): void; zoom(z: boolean): void; frames(): number; count: number };
   }
 }
-window.kdCast = { select, damage: setDamage, zoom: setZoom, frames: () => frames };
+window.kdCast = { select, damage: setDamage, zoom: setZoom, frames: () => frames, count: CAST.length };

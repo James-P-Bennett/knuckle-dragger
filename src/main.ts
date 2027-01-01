@@ -188,7 +188,7 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (e.code === 'KeyR') reset();
-  const pick = /^Digit([1-6])$/.exec(e.code);
+  const pick = /^Digit([1-8])$/.exec(e.code);
   if (pick) {
     setCharacter(Number(pick[1]) - 1);
     say(CAST[castIndex].name);

@@ -39,7 +39,7 @@ Gameplay
 Art
 
 * [0008: Outlined cartoon look, original cast, faces that show the fights](0008-art-direction.md)
-* [0015: Six riders](0015-the-cast.md)
+* [0015: Eight riders](0015-the-cast.md)
 * [0009: The trailer is the opening, and it runs in the game](0009-opening-sequence.md)
 
 Audio

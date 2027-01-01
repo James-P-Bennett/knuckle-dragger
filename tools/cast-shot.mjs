@@ -19,7 +19,8 @@ await page.goto(new URL('cast.html', base).href);
 await page.waitForFunction('window.kdCast && window.kdCast.frames() > 5', null, { timeout: 30000 });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${out}/lineup.png` });
-for (let i = 0; i < 6; i++) {
+const count = await page.evaluate(() => window.kdCast.count);
+for (let i = 0; i < count; i++) {
   await page.evaluate((n) => { window.kdCast.select(n); window.kdCast.zoom(true); window.kdCast.damage(0); }, i);
   await page.waitForTimeout(1300);
   await page.screenshot({ path: `${out}/face-${i}-clean.png` });

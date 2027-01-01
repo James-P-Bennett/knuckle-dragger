@@ -1,15 +1,15 @@
-# 0015: Six riders
+# 0015: Eight riders
 
 * **Date:** January 1, 2027
 * **Status:** proposed, waiting on Hazmad to approve each rider
 
 ## Context
 
-Decision 0008 calls for a small original cast with real personalities. Six is enough for a full start gate and small enough that each rider gets attention.
+Decision 0008 calls for a small original cast with real personalities. Eight fills a start gate and is still small enough that each rider gets attention. Hazmad asked for an even split of boards and skis and for more tough women.
 
 ## Decision
 
-Six riders, three on boards and three on skis. Names, looks and stats live in `src/art/cast.ts`.
+Eight riders, four on boards and four on skis. Five are women. Names, looks and stats live in `src/art/cast.ts`.
 
 | Rider | Known as | Rides | Personality |
 | --- | --- | --- | --- |
@@ -19,10 +19,12 @@ Six riders, three on boards and three on skis. Names, looks and stats live in `s
 | Pixie Okafor | The Spark | Skis | Park skier who films and narrates everything. |
 | Duke Castellano | The Champ | Skis | Undefeated, vain, gold jacket. The final rival. |
 | Mabel Pruitt | Gran | Board | Has been riding since it was banned. Keeps her teeth in a jar. |
+| Rox Delgado | The Bouncer | Board | Works the lodge bar door. Never raises her voice, never has to. |
+| Jo Kowalski | The Hammer | Skis | Hockey enforcer who skis in the off season to stay mean. |
 
-* All six are built by one model builder from simple rounded shapes, so they share proportions, one face system and the same fight damage marks: black eye, nosebleed, bandage and missing teeth.
+* All eight are built by one model builder from simple rounded shapes, so they share proportions, one face system and the same fight damage marks: black eye, nosebleed, bandage and missing teeth.
 * The look is flat color bands with inked outlines, per decision 0008.
-* The concept viewer is `cast.html`. In the game, keys 1 to 6 swap the rider.
+* The concept viewer is `cast.html`. In the game, keys 1 to 8 swap the rider.
 
 ## Rules check
 

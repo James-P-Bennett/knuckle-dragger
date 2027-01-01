@@ -1,4 +1,4 @@
-// The six riders. All original characters.
+// The eight riders: four on boards, four on skis. All original characters.
 
 export type Ride = 'board' | 'skis';
 export type Hat = 'none' | 'beanie' | 'helmet';
@@ -146,6 +146,42 @@ export const CAST: CastMember[] = [
       skin: 0xf0cdb4, jacket: 0xa98fe0, pants: 0x5a5470, accent: 0xfff1c9, boots: 0x4b3a4f, gear: 0xe85d9a,
       hat: 'none', hatColor: 0, hair: 'bun', hairColor: 0xd9dbe2,
       glasses: true, scarf: 0xe85d9a, brow: 0.0,
+    },
+  },
+  {
+    id: 'rox',
+    name: 'Rox Delgado',
+    nick: 'The Bouncer',
+    age: 29,
+    ride: 'board',
+    line: 'You are not on the list.',
+    bio: 'Works the door at the lodge bar and has thrown out everyone on this mountain at least once. Never raises her voice. Never has to.',
+    speed: 3,
+    tricks: 2,
+    fight: 5,
+    look: {
+      height: 1.07, bulk: 1.24, head: 1.12,
+      skin: 0xc98a5e, jacket: 0x23232d, pants: 0x3b3f4a, accent: 0xe2232e, boots: 0x15151d, gear: 0xe2232e,
+      hat: 'none', hatColor: 0, hair: 'bun', hairColor: 0x2a1a14,
+      goggles: 0xe2232e, brow: 0.42,
+    },
+  },
+  {
+    id: 'jo',
+    name: 'Jo Kowalski',
+    nick: 'The Hammer',
+    age: 33,
+    ride: 'skis',
+    line: 'Gloves are coming off. Figure of speech. It is cold.',
+    bio: 'Hockey enforcer who skis in the off season to stay mean. Treats every race like the third period. Shakes your hand after, hard.',
+    speed: 4,
+    tricks: 2,
+    fight: 4,
+    look: {
+      height: 1.1, bulk: 1.16, head: 1.1,
+      skin: 0xf4cfb6, jacket: 0x1c3f94, pants: 0x1a1d2b, accent: 0xf4f4f6, boots: 0xf28c1a, gear: 0x1c3f94,
+      hat: 'beanie', hatColor: 0x1a1d2b, hair: 'ponytail', hairColor: 0xb5402a,
+      brow: 0.3,
     },
   },
 ];
