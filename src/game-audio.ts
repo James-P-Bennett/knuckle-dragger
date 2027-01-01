@@ -10,6 +10,7 @@ import { clamp } from './sim/vec';
 export class PlayerSound {
   readonly audio = new GameAudio();
   private muted = false;
+  private hushed = false;
 
   start(): void {
     this.audio.start().catch((e) => console.warn('sound did not load', e));
@@ -17,8 +18,19 @@ export class PlayerSound {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
-    this.audio.mixer.setMasterVolume(this.muted ? 0 : 1);
+    this.volume();
     return this.muted;
+  }
+
+  /** Silence while the game is paused, whatever the sound key says. */
+  hush(on: boolean): void {
+    if (on === this.hushed) return;
+    this.hushed = on;
+    this.volume();
+  }
+
+  private volume(): void {
+    this.audio.mixer.setMasterVolume(this.muted || this.hushed ? 0 : 1);
   }
 
   /** After every simulation step. */
