@@ -236,7 +236,7 @@ Events: **gate** waiting at the start, **passing** going by someone, **passed** 
 * 0.6 competitive: Oh, you want to go to failure? Let's go to failure!
 * 0.5 loud: Enjoy it! That's your one rep max!
 ### trick
-* 0.8 shouting, pumped: Light weight! That was light weight!
+* 0.8 shouting, pumped: Easy! That was my warm up!
 * 0.6 thrilled: Did you see my form?
 * 0.5 proud: And that is all glutes, people!
 ### fight

@@ -28,6 +28,20 @@ Run each with the same wrapper `say` uses, so it stays on the right card and ins
 
 The model and its Python environment live outside the repo in `~/.local/share/kd-voice`. Set `KD_VOICE_HOME` to move them. The model is `openbmb/VoxCPM2`, 5 GB, in `models/VoxCPM2`. It needs about 10 GB of graphics memory. Checking the words uses faster-whisper with the `small.en` model. Pitch shifting uses the Rubber Band command line tool, and encoding uses FFmpeg.
 
+## Helper tools
+
+Licenses read from each project's own page or license file on January 1, 2027. None of these ship in the game.
+
+| Tool | License | Used for |
+| --- | --- | --- |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with [small.en](https://huggingface.co/Systran/faster-whisper-small.en) | MIT, both | Checking the words and timing the bleeps |
+| [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm) | MIT | Loudness |
+| [librosa](https://github.com/librosa/librosa) | ISC | Measuring pitch |
+| [Python SoXR](https://github.com/dofuuz/python-soxr) | LGPL 2.1 or later | Changing sample rates |
+| [Rubber Band](https://breakfastquay.com/rubberband/license.html) | GPL 2 or later | Vadim's pitch |
+| [FFmpeg](https://ffmpeg.org/legal.html) | LGPL 2.1 or later, GPL as built on this machine | Equalizer, compressors, encoding |
+| [python soundfile](https://github.com/bastibe/python-soundfile) | BSD 3 clause | Reading and writing audio files |
+
 ## Why this tool
 
 Licenses read from each model's own page on January 1, 2027.
