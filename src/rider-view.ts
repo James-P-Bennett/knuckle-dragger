@@ -13,11 +13,32 @@ import { MOVES, MoveId } from './sim/tricks';
 const PIVOT = 0.95;
 const FLAT = new THREE.Vector3(0, 0, 1);
 
+/** A name floating over a rider's head. */
+function nameTag(name: string): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  g.font = '900 38px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 10;
+  g.lineJoin = 'round';
+  g.strokeStyle = '#10131c';
+  g.strokeText(name, 128, 34);
+  g.fillStyle = '#fff';
+  g.fillText(name, 128, 34);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, fog: false }));
+}
+
 export class RiderView {
   readonly root = new THREE.Group();
   ch!: Character;
   /** Extra turn of the whole rider in radians, used to square up to someone in a fight. */
   turn = 0;
+  private tag: THREE.Sprite | null = null;
   private poser!: RiderPoser;
   private tumble = new THREE.Group();
   private lean = new THREE.Group();
@@ -52,6 +73,32 @@ export class RiderView {
     this.ch = buildCharacter(c.look, c.ride);
     this.poser = new RiderPoser(this.ch);
     this.lean.add(this.ch.root);
+  }
+
+  /** Forget the last ride: no old pose, move, black eye or half finished flip carries over. */
+  reset(): void {
+    this.turn = this.show = this.laid = 0;
+    this.up.set(0, 0, 0);
+    this.ch.aim(null);
+    this.ch.setDamage(0);
+    this.ch.stop();
+    this.ch.hold(null, true);
+    this.poser = new RiderPoser(this.ch);
+  }
+
+  /** Show the rider's name when they are not right next to the camera. */
+  label(name: string, camera: THREE.Camera, on: boolean): void {
+    if (!on) {
+      if (this.tag) this.tag.visible = false;
+      return;
+    }
+    if (!this.tag) this.scene.add((this.tag = nameTag(name)));
+    const d = camera.position.distanceTo(this.root.position);
+    const k = Math.max(1, d / 16);
+    this.tag.visible = d > 4 && d < 140;
+    this.tag.scale.set(2.4 * k, 0.6 * k, 1);
+    this.tag.position.copy(this.root.position);
+    this.tag.position.y += 2.3 + 0.3 * k;
   }
 
   show3d(on: boolean): void {
@@ -104,6 +151,11 @@ export class RiderView {
 
   dispose(): void {
     this.scene.remove(this.root, this.shadow);
+    if (this.tag) {
+      this.scene.remove(this.tag);
+      this.tag.material.map?.dispose();
+      this.tag.material.dispose();
+    }
     this.ch.dispose();
   }
 }
