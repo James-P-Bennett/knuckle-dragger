@@ -2,6 +2,9 @@
 
 import type { CastMember } from '../art/cast';
 
+// How heavy each rider is built. The look no longer carries it, so it lives here.
+const BUILD: Record<string, number> = { brayden: 0.86, serenity: 0.9, vadim: 1.42, bex: 0.86, duke: 1.08, mabel: 0.98, tori: 1.26, joe: 1.16 };
+
 export interface Personality {
   pace: number; // added to the effort the event asks for
   reaction: number; // seconds after the gate opens before they move
@@ -23,7 +26,7 @@ export function personalityOf(c: CastMember): Personality {
     flair: (c.tricks - 1) / 4,
     slips: 0.1 - c.tricks * 0.014,
     elbows: c.fight / 5,
-    weight: c.look.bulk * c.look.height,
+    weight: (BUILD[c.id] ?? 1) * c.look.height,
     leadPace: 0,
   };
   // The few things a cast card says about riding that the numbers do not.
