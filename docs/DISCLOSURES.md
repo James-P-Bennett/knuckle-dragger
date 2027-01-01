@@ -20,6 +20,16 @@ General tools, none made for this game.
 * **Blender** (GPL): cuts down and exports models. It does not ship with the game. Added January 1.
 * **ImageMagick**: converts textures. It does not ship with the game. Added January 1.
 
+Voice tools, used on my own PC to make and check the rider voices. None of their code ships with the game, only the finished clips. Added January 1.
+
+* **[faster-whisper](https://github.com/SYSTRAN/faster-whisper)** (MIT) with the **[Whisper small.en](https://huggingface.co/Systran/faster-whisper-small.en)** model (MIT): checks that each clip says the right words and times the bleeps
+* **[pyloudnorm](https://github.com/csteinmetz1/pyloudnorm)** (MIT): loudness
+* **[librosa](https://github.com/librosa/librosa)** (ISC): measures pitch
+* **[Python SoXR](https://github.com/dofuuz/python-soxr)** (LGPL 2.1 or later): sample rates
+* **[Rubber Band](https://breakfastquay.com/rubberband/license.html)** command line tool (GPL 2 or later): pitch
+* **[python soundfile](https://github.com/bastibe/python-soundfile)** (BSD 3 clause): reads and writes audio files
+* **[PyTorch](https://github.com/pytorch/pytorch)** and **[NumPy](https://github.com/numpy/numpy)** (BSD style): run the models
+
 ## Third party assets
 
 Scanned models from [Poly Haven](https://polyhaven.com), all under CC0 1.0 (public domain). Added January 1. Each was cut down in Blender and drawn under the game's own ink and color.

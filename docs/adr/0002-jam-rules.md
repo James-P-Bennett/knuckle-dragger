@@ -28,7 +28,7 @@ The rules below are hard limits on every decision. Each later record carries a r
 ### The game
 
 * New, begun during the jam. No continuing or reskinning older work.
-* At least 30 minutes of gameplay with a clear beginning and ending.
+* At least 15 minutes of gameplay with a clear beginning and ending. Repeated matches count. Our own target stays at 30 minutes or more.
 * Runs on Windows or in a browser, free to play for the whole event.
 * Safe to livestream under the streaming platforms' own rules. No sexual, hateful or exploitative content.
 * No malware, hidden downloads, hidden background processes or collection of personal information. Anything the game fetches from the network has to be disclosed.
@@ -44,7 +44,7 @@ The rules below are hard limits on every decision. Each later record carries a r
 * The game page must be new and public, dated January 1, 2027 or later, on Spawn or itch.io. Steam, Epic and GOG pages for the same game may be added privately.
 * **itch.io:** one free standalone ZIP as the only upload on the page, set as the main download and not as a demo. At most 512 MiB compressed, 2 GiB unpacked, 10,000 files and 512 MiB per file. Standard ZIP with stored or Deflate compression, at most 200 times expansion, no passwords, nested archives, disk images or file links. A browser game ZIP must include the playable export. The jam fingerprints the ZIP, so it stays unchanged after review, and the verification code from the entry form goes in the public page description.
 * **Spawn:** a free hosted game on a public Spawn page, verified by posting a code on that page. The jam rechecks the listing about hourly and any change puts the entry on hold until staff review it.
-* A trailer on YouTube or Vimeo, at least 60 seconds, with at least 30 seconds of unedited gameplay. The safe reading is one continuous take at normal speed with no cuts or effects. Logos and credits stay out of that take.
+* A trailer on YouTube or Vimeo, **no longer than 60 seconds**, with at least 30 seconds of unedited gameplay in total. Several unedited clips can count; the organizers' example is two 15 second clips in a 59 second trailer. Titles and credits count toward the 60 seconds, and a 63 second trailer is too long. Captions, credits and effects stay outside the unedited clips. A person plays the footage we count; scripted input needs a private ruling first. We aim for 59 seconds at most.
 * A cover image.
 * Title, description, genre, controls, setup steps, estimated playtime and credits.
 * No links, QR codes or download directions in the trailer, its description or the cover.
@@ -88,3 +88,14 @@ This record is the list itself. Writing it before the start is allowed because i
 * Anything with music or content we do not hold rights to must be off by default or left out.
 * Every asset and tool has to be logged when it is added, not at the end.
 * The trailer and the first minutes of play matter most, because votes come from trailers and judges weigh fun highest.
+
+## Revision, January 1, 2027
+
+The official rules changed after this record was first written. Read again on January 1 at https://joinaigamejam.com/#/rules:
+
+* The trailer limit was "at least 60 seconds". It is now "no longer than 60 seconds".
+* Game length was at least 30 minutes. It is now at least 15.
+* Unedited gameplay may now be several clips that add up to 30 seconds.
+* Voting counts upvotes, downvotes and how many people rated each trailer. The top 30 advance, and in the finals each voter picks up to three games.
+
+The text has moved once, so it is read again before the trailer is cut and again just before the entry is submitted.

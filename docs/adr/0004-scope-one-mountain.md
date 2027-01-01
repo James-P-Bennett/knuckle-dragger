@@ -5,7 +5,7 @@
 
 ## Context
 
-The first idea was several connected mountains with many events. That does not fit in 28 days at a quality that wins votes. The jam needs at least 30 minutes of play with a clear beginning and ending, and the judges weigh fun at 40 percent. Votes come from trailers, so a small game that looks and feels great beats a big one that feels rough.
+The first idea was several connected mountains with many events. That does not fit in 28 days at a quality that wins votes. The jam needs at least 15 minutes of play with a clear beginning and ending (it was 30 when this was written, and 30 stays our own target), and the judges weigh fun at 40 percent. Votes come from trailers, so a small game that looks and feels great beats a big one that feels rough.
 
 ## Decision
 
@@ -20,7 +20,7 @@ Cut on purpose: connected multiple mountains, free roam, multiplayer, a characte
 
 ## Rules check
 
-* Meets the 30 minute rule with a clear beginning and ending.
+* Meets the game length rule, with room to spare, with a clear beginning and ending.
 * New game, started today. Nothing is carried over from the December engine tests.
 
 ## Consequences
