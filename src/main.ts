@@ -118,6 +118,7 @@ window.addEventListener('keydown', (e) => {
     if (stage === 'free' || race?.phase === 'done') openGate(stage !== 'free');
     else if (race?.player?.finishTime != null) skipToResults();
   }
+  if (e.code === 'KeyC') flipCamera();
   if (e.code === 'KeyM') say(sound.toggleMute() ? 'Sound off' : 'Sound on');
   const pick = /^Digit([1-9])$/.exec(e.code);
   if (pick && Number(pick[1]) <= CAST.length) {
@@ -437,6 +438,17 @@ function tick(): void {
   }
 }
 
+// Two chase cameras to compare. C flips between them. Distances in meters, angles in degrees.
+const CAMERAS = {
+  wide: { dist: 7.5, perSpeed: 0.06, up: 2.6, clear: 1.2, fov: 62, open: 24, rate: 0.42, follow: 9 },
+  close: { dist: 5.2, perSpeed: 0, up: 1.7, clear: 0.9, fov: 55, open: 13, rate: 0.3, follow: 15 },
+};
+let chase: keyof typeof CAMERAS = 'wide';
+function flipCamera(): void {
+  chase = chase === 'wide' ? 'close' : 'wide';
+  say(chase === 'wide' ? 'Old camera' : 'New camera');
+}
+
 let shake = 0;
 let air01 = 0;
 let fight01 = 0;
@@ -481,7 +493,8 @@ function draw(dt: number): void {
   air01 += ((rider.airTime > 0.35 ? 1 : 0) - air01) * (1 - Math.exp(-3 * dt));
   // Move in and swing to the side for a fight, so both faces and every wind up can be seen.
   fight01 += ((locked(fight) ? 1 : 0) - fight01) * (1 - Math.exp(-(locked(fight) ? 5 : 1.6) * dt));
-  const dist = (7.5 + speed * 0.06 + air01 * 1.6) * (1 - 0.58 * fight01);
+  const cam = CAMERAS[chase];
+  const dist = (cam.dist + speed * cam.perSpeed + air01 * 1.6) * (1 - 0.58 * fight01);
   look.set(rider.pos.x, rider.pos.y + 1.2, rider.pos.z);
   if (rival && fight01 > 0.01) {
     mid.set(rival.sim.pos.x, rival.sim.pos.y + 1.2, rival.sim.pos.z);
@@ -489,17 +502,17 @@ function draw(dt: number): void {
   }
   back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
   want.copy(look).addScaledVector(back, -dist);
-  want.y += 2.6 - 1.9 * fight01;
+  want.y += cam.up + (0.7 - cam.up) * fight01;
   // Stay above the edge of a crevasse and watch the rider drop into it.
   if (rider.pit) want.copy(look).addScaledVector(camDir, -4).setY(rimY + 3);
   else rimY = camPos.y;
-  const floor = height(want.x, want.z) + 1.2 - 0.3 * fight01;
+  const floor = height(want.x, want.z) + cam.clear + (0.9 - cam.clear) * fight01;
   if (want.y < floor) want.y = floor;
   if (!camReady) {
     camPos.copy(want);
     camReady = true;
   } else {
-    camPos.lerp(want, 1 - Math.exp(-9 * dt));
+    camPos.lerp(want, 1 - Math.exp(-cam.follow * dt));
   }
   camera.position.copy(camPos);
   if (shake > 0) {
@@ -516,7 +529,7 @@ function draw(dt: number): void {
     camera.position.set(rider.pos.x + 1, height(rider.pos.x, z) + 3.6, z);
     camera.lookAt(rider.pos.x - 4.6, rider.pos.y + 1.2, rider.pos.z);
   }
-  const fov = stage === 'gate' ? 50 : 62 - 12 * fight01 + Math.min(24, speed * 0.42) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
+  const fov = stage === 'gate' ? 50 : cam.fov + (50 - cam.fov) * fight01 + Math.min(cam.open, speed * cam.rate) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
   if (Math.abs(camera.fov - fov) > 0.05) {
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
@@ -569,10 +582,12 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
-window.kd = { rider: () => rider, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null, race: () => race, stage: () => stage, auto: (on) => void (auto = on),
+window.kd = { rider: () => rider, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
+  /** How much of the frame height a standing rider would fill right now. */
+  frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage, auto: (on) => void (auto = on),
   /** A ride alone from the top, with no race. */
   free: () => { if (stage !== 'free') leaveRace(); reset(); },
   /** Run the game forward without drawing it. */
