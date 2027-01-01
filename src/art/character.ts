@@ -1,5 +1,5 @@
 // A finished rider: one skinned mesh with its ink outline, a skeleton, a painted face and an
-// animator. Call update every frame with what the rider is doing. See docs/RIDERS.md.
+// animator. Call update every frame with what the rider is doing. See src/art/README.md.
 
 import * as THREE from 'three';
 import { Animator, RideState } from './animator';
@@ -9,6 +9,7 @@ import { Model, ROUND_HEAD } from './model';
 import { OUTFITS, gear } from './outfits';
 import type { MoveName, PoseName } from './poses';
 import { AVERAGE, Rig, measure } from './rig';
+import { setDetail } from './sculpt';
 import { riderMaterials } from './toon';
 
 export { MAX_DAMAGE };
@@ -34,21 +35,30 @@ export interface Character {
   dispose(): void;
 }
 
+const RACE_TRIANGLES = 7400;
 const geometries = new Map<string, { geo: THREE.BufferGeometry; model: Model }>();
 
-export function buildCharacter(look: Look, ride: Ride, faceSize = 1024): Character {
+// Race quality is for the hill. Close quality is for menus, the podium and the cast page.
+export function buildCharacter(look: Look, ride: Ride, quality: 'race' | 'close' = 'race'): Character {
   const outfit = OUTFITS[look.outfit];
   const build = { ...AVERAGE, ...outfit.build };
   const rest = measure(build, ride);
 
   // The mesh only depends on who it is, so a second copy of a rider costs nothing.
-  const key = `${look.outfit}:${ride}`;
+  const key = `${look.outfit}:${ride}:${quality}`;
   let made = geometries.get(key);
   if (!made) {
-    const model = new Model(look, build, rest, ride);
-    model.headShape = { ...ROUND_HEAD, ...outfit.head };
-    outfit.dress(model);
-    gear(look.outfit, model);
+    // Race models get simpler until they fit the budget. The outline draws each one twice.
+    let model!: Model;
+    for (const detail of quality === 'race' ? [0.5, 0.42, 0.36, 0.3, 0.25, 0.2] : [1]) {
+      setDetail(detail);
+      model = new Model(look, build, rest, ride);
+      model.headShape = { ...ROUND_HEAD, ...outfit.head };
+      outfit.dress(model);
+      gear(look.outfit, model);
+      if (model.sc.triangleCount < RACE_TRIANGLES) break;
+    }
+    setDetail(1);
     const geo = model.sc.build();
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.6);
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(-2.4, -1, -2.4), new THREE.Vector3(2.4, 3, 2.4));
@@ -65,10 +75,11 @@ export function buildCharacter(look: Look, ride: Ride, faceSize = 1024): Charact
   body.add(figure);
 
   const rig = new Rig(rest, build, ride, outfit.stick ?? false);
+  rig.lieUp = Math.max(made.model.R * 0.95, build.chestDepth + 0.03) - 0.17;
   for (const t of made.model.tails) rig.addTail(t);
   figure.add(rig.top);
 
-  const face = new Face(outfit.face, faceSize);
+  const face = new Face(outfit.face, quality === 'race' ? 512 : 1024);
   const mats = riderMaterials(face.texture);
   mats.tint.set(outfit.tint ?? 0xd92a22);
   const skin = new THREE.SkinnedMesh(made.geo, mats.color);

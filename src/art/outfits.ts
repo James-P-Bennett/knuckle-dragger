@@ -4,7 +4,7 @@ import { B, Build } from './rig';
 import { ARM_DIR } from './rig';
 import type { Expression, FaceSpec } from './face';
 import { HeadShape, Model, SIDES, V, sgn, shade } from './model';
-import { Loft, mix, smooth, strand, table } from './sculpt';
+import { Loft, coarse, mix, smooth, strand, table } from './sculpt';
 import type { OutfitId } from './cast';
 
 export interface Outfit {
@@ -133,10 +133,10 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         m.trouser(s, [[-0.12, 0.086, 0.094], [0.3, 0.09, 0.096], [1, 0.062, 0.066, 0.004], [1.3, 0.064, 0.072, -0.008], [1.72, 0.088, 0.096], [1.95, 0.108, 0.116]], (t) => (t > 1.86 ? k.accent : k.pants), { stops: [1.86], cap1: 0.006 });
         m.boot(s, k.boots, { sole: WHITE, strap: k.accent, h: 0.05 });
       }
-      const rows = m.bodyRows(0.016, -0.1, 0.05);
+      const rows = m.bodyRows(0.018, -0.015, 0.04);
       rows[3][2] += 0.014;
       const body = m.torso(rows);
-      body.emit(m.sc, k.jacket, { rows: 24, cols: 24, cap0: 0.008 });
+      body.emit(m.sc, (t) => (t < 0.015 ? k.accent : k.jacket), { rows: 26, cols: 24, cap0: 0.008, stops: [0.015] });
       // A wrap front: one panel over the other.
       body.patch(m.sc, 0.5, 0.17, (u) => -0.5 + u * 0.3, (u) => -0.5 + u * 1.5 + 0.26, shade(k.jacket, 1.3), { rows: 10, cols: 4, lift: 0.01 });
       body.patch(m.sc, 0.5, 0.34, (u) => 0.5 - u * 0.5, (u) => 0.72 - u * 0.52, shade(k.jacket, 1.3), { rows: 6, cols: 2, lift: 0.008 });
@@ -271,7 +271,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       rows[3][2] += 0.02;
       const body = m.torso(rows);
       body.emit(m.sc, (t) => (t < 0.075 ? k.accent : k.jacket), { rows: 24, cols: 26, cap0: 0.01, stops: [0.075] });
-      body.patch(m.sc, 0.535, 0.375, (u) => -0.8 * Math.sqrt(Math.max(0, 1 - u * u)) - 0.04, (u) => 0.8 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.04, k.skin, { rows: 10, cols: 8, lift: 0.005, ink: 0.35, skin: true });
+      body.patch(m.sc, 0.545, 0.385, (u) => -1.5 * Math.pow(Math.max(0, 1 - u * u), 0.9) - 0.05, (u) => 1.5 * Math.pow(Math.max(0, 1 - u * u), 0.9) + 0.05, k.skin, { rows: 10, cols: 8, lift: 0.005, ink: 0.35, skin: true });
       // Lightning down the front of the top.
       body.patch(m.sc, 0.3, 0.2, (u) => 0.06 - u * 0.24, (u) => 0.3 - u * 0.2, k.accent, { rows: 4, cols: 2, lift: 0.01, ink: 0.5 });
       body.patch(m.sc, 0.225, 0.11, (u) => -0.06 - u * 0.04, (u) => 0.28 - u * 0.36, k.accent, { rows: 4, cols: 2, lift: 0.01, ink: 0.5 });
@@ -408,11 +408,12 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         m.boot(s, k.boots, { sole: cream, h: 0.1, fat: 1.08 });
         // Fluffy boot tops.
         const at = m.rest.at[`foot${s}`];
-        for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * Math.PI * 2;
-          m.ball(`shin${s}`, V(at.x + Math.sin(a) * 0.074, at.y + 0.1 + (i % 2) * 0.008, -0.02 + Math.cos(a) * 0.08), 0.036, cream, { seg: 9, ink: 0.8 });
+        const tufts = coarse(9, 5);
+        for (let i = 0; i < tufts; i++) {
+          const a = (i / tufts) * Math.PI * 2;
+          m.ball(`shin${s}`, V(at.x + Math.sin(a) * 0.074, at.y + 0.1 + (i % 2) * 0.008, -0.02 + Math.cos(a) * 0.08), 0.24 / tufts + 0.009, cream, { seg: 9, ink: 0.8 });
         }
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < (coarse(9, 0) === 9 ? 9 : 0); i++) {
           const a = (i / 9) * Math.PI * 2;
           m.ball(`shin${s}`, V(at.x + Math.sin(a) * 0.05, at.y + 0.1, -0.02 + Math.cos(a) * 0.055), 0.036, cream, { seg: 8, ink: 0 });
         }
@@ -436,7 +437,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         if (low >= 0 && low < 3) return (col + low * 2) % 4 < 2 ? cream : pink;
         return k.jacket;
       };
-      body.emit(m.sc, knit, { rows: 52, cols: 48, cap0: 0.012, stops: [-0.055] });
+      body.emit(m.sc, knit, { exact: true, rows: coarse(52, 22), cols: coarse(48, 24), cap0: 0.012, stops: [-0.055] });
       for (const s of SIDES) {
         const arm = (t: number, a: number) => {
           const r = Math.floor((t - 0.62) / 0.055);
@@ -452,7 +453,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       // Scarf: a fat loop and one long end that flies behind her.
       const loop = m.torsoY(0.545);
       m.ring('chest', V(0, loop + 0.02, 0.004), 0.108, 0.05, pink, { rot: [Math.PI / 2 - 0.12, 0, 0], scale: [1, 0.95, 1.05] });
-      m.ring('chest', V(0, loop + 0.052, 0.012), 0.096, 0.036, shade(pink, 1.25), { rot: [Math.PI / 2 - 0.2, 0.1, 0] });
+      if (coarse(9, 0) === 9) m.ring('chest', V(0, loop + 0.052, 0.012), 0.096, 0.036, shade(pink, 1.25), { rot: [Math.PI / 2 - 0.2, 0.1, 0] });
       const sc = V(0.11, loop + 0.01, -0.09);
       m.tail('B', 'chest', [sc, V(0.17, loop - 0.1, -0.2), V(0.19, loop - 0.27, -0.24), V(0.2, loop - 0.47, -0.24)], (u) => [0.05 + 0.012 * u, 0.018], (t) => (t > 0.92 || (Math.floor(t * 9) % 2 === 1 && t > 0.45) ? cream : pink), { rows: 26, stiff: 2.6, weight: 4, front: V(0.4, 0, 1) });
       // Her handbag goes where she goes.
@@ -481,8 +482,9 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         curl(n * 1.5, 0.3, 0.22, 0);
         curl(n * 1.68, -0.02, 0.19, 1);
         curl(n * 2.0, 0.16, 0.22, 2);
-        curl(n * 2.1, -0.25, 0.2, 0);
         curl(n * 2.5, 0.05, 0.22, 1);
+        if (coarse(9, 0) < 9) continue;
+        curl(n * 2.1, -0.25, 0.2, 0);
         curl(n * 2.6, -0.38, 0.19, 2);
       }
       curl(Math.PI, -0.1, 0.24, 0);
@@ -506,8 +508,9 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         m.box('head', tip, 0.2 * m.R, 0.1 * m.R, 0.06 * m.R, frame, { rot: [0, n * 0.5, n * 0.55], ink: 0.45, r: 0.02 * m.R });
         m.rod('head', m.headPoint(n * 0.72, 0.08, 0.13), m.headPoint(n * 1.5, 0.08, 0.1), 0.03 * m.R, frame, { ink: 0.45 });
         // Bead chain.
-        for (let i = 0; i < 7; i++) {
-          const u = i / 6;
+        const beads = coarse(7, 0) === 7 ? 7 : 0;
+        for (let i = 0; i < beads; i++) {
+          const u = i / (beads - 1);
           m.ball('head', m.headPoint(n * mix(1.45, 1.1, Math.sin(u * 3)), mix(0.02, -0.62, u), 0.16), 0.035 * m.R, 0xffd02e, { seg: 6, ink: 0.35 });
         }
       }

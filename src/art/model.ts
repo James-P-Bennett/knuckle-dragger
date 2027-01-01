@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { FACE_SPAN } from './face';
 import { ANKLE, ARM_DIR, B, BoneName, Build, Rest, TailSpec } from './rig';
-import { Color, Loft, PieceOptions, Sculpt, Weights, clamp, mix, smooth, strand, table } from './sculpt';
+import { Color, Loft, PieceOptions, Sculpt, Weights, clamp, coarse, mix, smooth, strand, table } from './sculpt';
 import type { Look, Ride } from './cast';
 
 export type Side = 'L' | 'R';
@@ -49,20 +49,20 @@ export class Model {
     return new THREE.Matrix4().compose(pos, q, V(...scale));
   }
   box(bone: BoneName, pos: THREE.Vector3, w: number, h: number, d: number, color: Color, o: PieceOptions & { r?: number; rot?: readonly [number, number, number] | THREE.Quaternion } = {}): void {
-    this.sc.solid(new RoundedBoxGeometry(w, h, d, 2, o.r ?? Math.min(w, h, d) * 0.3), this.place(pos, o.rot), B[bone], color, o);
+    this.sc.solid(new RoundedBoxGeometry(w, h, d, coarse(2, 1), o.r ?? Math.min(w, h, d) * 0.3), this.place(pos, o.rot), B[bone], color, o);
   }
   ball(bone: BoneName, pos: THREE.Vector3, r: number, color: Color, o: PieceOptions & { scale?: readonly [number, number, number]; rot?: readonly [number, number, number]; seg?: number } = {}): void {
-    const n = o.seg ?? 14;
+    const n = coarse(o.seg ?? 14, 6);
     this.sc.solid(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), this.place(pos, o.rot, o.scale), B[bone], color, o);
   }
   ring(bone: BoneName, pos: THREE.Vector3, r: number, tube: number, color: Color, o: PieceOptions & { rot?: readonly [number, number, number] | THREE.Quaternion; scale?: readonly [number, number, number]; arc?: number; seg?: number } = {}): void {
-    this.sc.solid(new THREE.TorusGeometry(r, tube, 8, o.seg ?? 22, o.arc ?? Math.PI * 2), this.place(pos, o.rot, o.scale), B[bone], color, o);
+    this.sc.solid(new THREE.TorusGeometry(r, tube, coarse(8, 5), coarse(o.seg ?? 22, 12), o.arc ?? Math.PI * 2), this.place(pos, o.rot, o.scale), B[bone], color, o);
   }
   rod(bone: BoneName, a: THREE.Vector3, b: THREE.Vector3, r: number, color: Color, o: PieceOptions & { r2?: number; seg?: number } = {}): void {
     const d = b.clone().sub(a);
     const len = d.length();
     const q = new THREE.Quaternion().setFromUnitVectors(UP, d.normalize());
-    this.sc.solid(new THREE.CylinderGeometry(o.r2 ?? r, r, len, o.seg ?? 8), this.place(a.clone().lerp(b, 0.5), q), B[bone], color, o);
+    this.sc.solid(new THREE.CylinderGeometry(o.r2 ?? r, r, len, coarse(o.seg ?? 8, 6)), this.place(a.clone().lerp(b, 0.5), q), B[bone], color, o);
   }
 
   // ---------- head ----------
@@ -90,8 +90,8 @@ export class Model {
   }
 
   skull(): void {
-    const rows = 26;
-    const cols = 36;
+    const rows = coarse(26, 14);
+    const cols = coarse(36, 20);
     const w: Weights = [[B.head, 1]];
     this.sc.grid(
       rows,
@@ -124,11 +124,13 @@ export class Model {
     o: PieceOptions & { rows?: number; cols?: number; bone?: BoneName; base?: number } = {},
   ): void {
     const closed = az1 - az0 > Math.PI * 2 - 1e-3;
-    const rows = (o.rows ?? 10) + 2;
-    const cols = (o.cols ?? 28) + (closed ? 0 : 2);
+    const rows = coarse(o.rows ?? 10, 4) + 2;
+    const cols = coarse(o.cols ?? 28, closed ? 12 : 2) + (closed ? 0 : 2);
     const ft = typeof top === 'number' ? () => top : top;
     const fb = typeof bottom === 'number' ? () => bottom : bottom;
-    const th = typeof thick === 'number' ? () => thick : thick;
+    const th0 = typeof thick === 'number' ? () => thick : thick;
+    const spare = coarse(100, 0) < 100 ? 0.03 : 0; // flatter facets need more clearance
+    const th = (a: number, u: number) => th0(a, u) + spare;
     const w: Weights = [[B[o.bone ?? 'head'], 1]];
     const coord = (r: number, c: number) => ({
       u: clamp((r - 1) / (rows - 2)),

@@ -72,6 +72,7 @@ export const EXPRESSIONS = {
   focus: mood({ browTilt: 0.6, browY: -0.25, lid: 0.28, lidTilt: 0.35, low: 0.16, smile: -0.05, smirk: 0.25, wide: 0.9 }),
   scream: mood({ browTilt: 1, browY: -0.4, lid: 0.08, lidTilt: 0.7, eye: 1.1, pupil: 0.55, open: 1.2, wide: 1.2, smile: -0.35, tongue: 1 }),
   dizzy: mood({ browY: 0.5, browTilt: -0.6, lid: 0.35, low: 0.1, eye: 1.05, pupil: 0.6, open: 0.35, wide: 0.9, smile: -0.35, tongue: 1, sweat: 1 }),
+  sleep: mood({ browY: 0.3, lid: 1, low: 0, open: 0.16, wide: 0.5, smile: 0.1 }),
   sweet: mood({ browY: 0.45, browTilt: -0.35, browArch: 0.8, lid: 0.15, low: 0.4, smile: 0.9, wide: 1, blush: 1 }),
 } satisfies Record<string, Mood>;
 export type Expression = keyof typeof EXPRESSIONS;

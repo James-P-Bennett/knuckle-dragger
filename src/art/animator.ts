@@ -16,6 +16,7 @@ export interface RideState {
   air?: boolean;
   spin?: number; // turning in the air: below zero is left, above zero is right
   flip?: number; // anything but zero tucks the rider into a ball
+  tip?: number; // losing balance on a rail: -1 falls left, 1 falls right
   pose?: PoseName | null; // hold this pose no matter what, for grabs, grinds and so on
 }
 
@@ -211,6 +212,16 @@ export class Animator {
     addTo(p, 'shrugR', breath * 1.6);
     addTo(p, 'yL', breath * 0.012);
     addTo(p, 'yR', breath * 0.012);
+    const tip = this.state.tip ?? 0;
+    if (tip) {
+      // Arms windmill harder the closer the rider is to falling off.
+      const wild = tip * tip;
+      const w = Math.sin(t * 17) * wild;
+      addTo(p, 'spineRoll', this.ride === 'board' ? 0 : tip * 26);
+      addTo(p, 'spinePitch', this.ride === 'board' ? tip * 24 : 0);
+      addTo(p, 'yL', w * 0.6 + tip * 0.3);
+      addTo(p, 'yR', -w * 0.6 - tip * 0.3);
+    }
     const k = this.state.air ? 0 : clamp(speed / 30);
     if (k > 0) {
       const a = Math.sin(t * 31) * 0.6 + Math.sin(t * 47.3) * 0.4;

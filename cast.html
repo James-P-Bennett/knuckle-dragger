@@ -20,13 +20,16 @@
       .stat span { width: 54px; }
       .pip { width: 34px; height: 12px; border: 3px solid #15151d; border-radius: 4px; background: #fff; }
       .pip.on { background: #ffd23f; }
+      #now { position: fixed; right: 28px; top: 20px; text-align: right; font-size: 15px; line-height: 1.5; }
+      #now b { display: block; }
       #help { position: fixed; right: 28px; bottom: 24px; text-align: right; font-size: 14px; font-weight: 700; line-height: 1.6; }
     </style>
   </head>
   <body>
-    <div id="title">THE CAST<small>Concept models. Nothing here is final.</small></div>
+    <div id="title">THE CAST<small>Every rider, pose, move and face.</small></div>
     <div id="card"></div>
-    <div id="help">A D or arrows: pick a rider<br />F: fight damage &nbsp; Z: face close up &nbsp; G: rage</div>
+    <div id="now"></div>
+    <div id="help">A D or arrows: pick a rider &nbsp; Z: lineup, full body, face<br />Q: next pose &nbsp; E: next move &nbsp; R: next face &nbsp; hold Shift to go back<br />F: fight damage &nbsp; G: rage &nbsp; T: one rider or everyone</div>
     <script type="module" src="/src/cast-view.ts"></script>
   </body>
 </html>

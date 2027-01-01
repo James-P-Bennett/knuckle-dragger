@@ -207,6 +207,9 @@ export class Rig {
   private tails: Tail[] = [];
   aim: number | null = null; // turn the upper body toward this heading, degrees from straight ahead
   aimWeight = 0;
+  lieUp = 0;
+  readonly gearTurn = new THREE.Quaternion(); // the board or skis as a pair, in figure space
+  readonly gearAt = new THREE.Vector3();
 
   constructor(readonly rest: Rest, readonly build: Build, readonly ride: Ride, readonly stick: boolean) {
     for (const n of BONES) {
@@ -272,26 +275,6 @@ export class Rig {
     const board = this.ride === 'board';
     const q = new THREE.Quaternion();
 
-    // Board or skis.
-    const gearQ = euler(new THREE.Quaternion(), g('gearPitch'), g('gearYaw'), g('gearRoll'));
-    const gearP = V(g('gearX'), g('gearY'), g('gearZ'));
-    const sole = {} as Record<'L' | 'R', THREE.Vector3>;
-    const footQ = {} as Record<'L' | 'R', THREE.Quaternion>;
-    for (const s of ['L', 'R'] as const) {
-      const k = s === 'L' ? 1 : -1;
-      if (board) {
-        this.set(`gear${s}`, gearQ, gearP);
-        footQ[s] = gearQ.clone().multiply(euler(q, 0, -90 + k * 12, 0));
-        sole[s] = V(0, 0, k * this.build.stance).applyQuaternion(gearQ).add(gearP);
-      } else {
-        const sq = gearQ.clone().multiply(euler(q, k * g('skiScissor'), -k * g('skiWedge') - k * g('skiCross'), 0));
-        const at = V(k * (0.12 + g('skiSpread')), 0, k * g('skiScissor') * -0.004).applyQuaternion(gearQ).add(gearP);
-        this.set(`gear${s}`, sq, at);
-        footQ[s] = sq;
-        sole[s] = at;
-      }
-    }
-
     // Spine.
     const stand = (ANKLE + 0.76 * this.build.legLen) + 0.03;
     const hipQ = euler(new THREE.Quaternion(), g('hipPitch'), g('hipYaw'), g('hipRoll'));
@@ -314,6 +297,37 @@ export class Rig {
     this.turnBy('chest', euler(q, g('chestPitch'), cy, g('chestRoll')));
     this.turnBy('neck', euler(q, g('headPitch') * 0.4, hy * 0.4, g('headRoll') * 0.4));
     this.turnBy('head', euler(q, g('headPitch') * 0.6, hy * 0.6, g('headRoll') * 0.6));
+
+    // Board or skis.
+    const gearQ = euler(new THREE.Quaternion(), g('gearPitch'), g('gearYaw'), g('gearRoll'));
+    const gearP = V(g('gearX'), g('gearY'), g('gearZ'));
+    // Short arms, big belly? Then the board comes up to meet the hand.
+    for (const s of ['L', 'R'] as const) {
+      const c = (n: ArmKey) => g(`${n}${s}` as Channel);
+      if (c('gear') < 0.01) continue;
+      const shoulder = this.now('chest', r.at[`arm${s}`]);
+      const gap = V(c('gx'), c('gy'), c('gz')).applyQuaternion(gearQ).add(gearP).sub(shoulder);
+      const far = gap.length() - (r.upper + r.fore) * 0.97 - r.handEnd[s].distanceTo(r.at[`hand${s}`]);
+      if (far > 0) gearP.addScaledVector(gap.normalize(), -far * c('gear'));
+    }
+    this.gearTurn.copy(gearQ);
+    this.gearAt.copy(gearP);
+    const sole = {} as Record<'L' | 'R', THREE.Vector3>;
+    const footQ = {} as Record<'L' | 'R', THREE.Quaternion>;
+    for (const s of ['L', 'R'] as const) {
+      const k = s === 'L' ? 1 : -1;
+      if (board) {
+        this.set(`gear${s}`, gearQ, gearP);
+        footQ[s] = gearQ.clone().multiply(euler(q, 0, -90 + k * 12, 0));
+        sole[s] = V(0, 0, k * this.build.stance).applyQuaternion(gearQ).add(gearP);
+      } else {
+        const sq = gearQ.clone().multiply(euler(q, k * g('skiScissor'), -k * g('skiWedge') - k * g('skiCross'), 0));
+        const at = V(k * (0.12 + g('skiSpread')), 0, k * g('skiScissor') * -0.004).applyQuaternion(gearQ).add(gearP);
+        this.set(`gear${s}`, sq, at);
+        footQ[s] = sq;
+        sole[s] = at;
+      }
+    }
 
     // Legs: from the hip joint down to the boot, which never leaves the gear.
     for (const s of ['L', 'R'] as const) {
@@ -357,10 +371,10 @@ export class Rig {
         on.addScaledVector(on.clone().sub(shoulder).normalize(), -palm);
         target.lerp(on, c('gear'));
       }
-      if (stickQ && (s === 'R' || g('twoHands') > 0.001)) {
+      if (stickQ && g('twoHands') > 0.001) {
         const on = V(0, s === 'R' ? 0.16 : 0.52, 0).applyQuaternion(stickQ).add(stickP);
         on.addScaledVector(on.clone().sub(shoulder).normalize(), -palm * 0.8);
-        target.lerp(on, s === 'R' ? 1 : g('twoHands'));
+        target.lerp(on, g('twoHands'));
       }
       const pole = V(k * c('px'), c('py'), c('pz')).applyQuaternion(chestQ);
       const b = bend(shoulder, target, r.upper, r.fore, pole);
@@ -379,14 +393,19 @@ export class Rig {
       this.turnBy(`thumb${s}`, tq);
 
       // Poles hang from the fist and trail behind.
-      if (this.stick) {
-        if (s === 'R') this.set('poleR', stickQ!, stickP);
-        else this.set('poleL', stickQ!, stickP);
-      } else {
+      if (!this.stick) {
         const flat = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (g('hipYaw') + sy * 0.5) * RAD);
         const pq = flat.multiply(euler(q, g('polePitch'), 0, k * g('poleOut')));
         this.set(`pole${s}`, pq, this.now(`hand${s}`, r.handEnd[s]));
       }
+    }
+    // With one hand free, the stick goes wherever the other hand takes it.
+    if (stickQ) {
+      const loose = this.now('handR', r.handEnd.R).lerp(this.now('handL', r.handEnd.L), g('gearR') * (1 - g('gearL')));
+      loose.sub(V(0, 0.16, 0).applyQuaternion(stickQ));
+      stickP.lerp(loose, 1 - g('twoHands'));
+      this.set('poleR', stickQ, stickP);
+      this.set('poleL', stickQ, stickP);
     }
     // A prop sits in the right hand.
     const show = g('prop') > 0.5;
@@ -397,7 +416,8 @@ export class Rig {
     const pivot = V(0, 0.75, 0);
     euler(this.top.quaternion, g('tumblePitch'), g('tumbleYaw'), g('tumbleRoll'));
     this.top.position.copy(pivot).sub(pivot.applyQuaternion(this.top.quaternion));
-    this.top.position.y += g('rise');
+    // A big head or a wide back needs more room to lie down.
+    this.top.position.y += g('rise') + Math.abs(Math.sin(g('tumblePitch') * RAD)) * this.lieUp;
   }
 
   // Hair, scarves and bags: run after the rider is in place in the world.

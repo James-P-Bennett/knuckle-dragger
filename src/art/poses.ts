@@ -23,6 +23,9 @@ const both = (a: ArmShape): PoseSpec => ({ ...arm('L', a), ...arm('R', a) });
 const grip = (n: number): ArmShape => ({ index: n, rest: n, thumb: n });
 const FIST = grip(1);
 const OPEN = grip(0.08);
+// On the back with the board turned across, soles facing the hill.
+const LYING: PoseSpec = { gearYaw: 74, hipYaw: -14, spineYaw: 4, chestYaw: 4, headYaw: 6, kneeOut: 0.3 };
+const GRABBING: ArmShape = { gear: 1, index: 0.8, rest: 0.8, thumb: 0.5 };
 
 const STANCE: PoseDef = {
   all: {
@@ -99,42 +102,100 @@ export const POSES = {
     all: { hipY: -0.22, gearY: 0.3, hipPitch: 46, spinePitch: 26, chestPitch: 16, headPitch: 6, ...both({ x: 0.2, y: -0.6, z: 0.5, ...FIST }), polePitch: 85 },
     face: 'scream',
   },
-  // Back hand to the toe side. On skis, right hand to the outside of the right ski.
-  grabIndy: {
-    all: { hipY: -0.13, gearY: 0.42, hipPitch: 44, spinePitch: 24, chestPitch: 10, headPitch: -36, twoHands: 0, ...arm('R', { gear: 1, index: 0.8, rest: 0.8, thumb: 0.5, pz: 0.1, px: 0.9, shrug: -12 }), ...arm('L', { x: 0.75, y: 0.62, z: -0.1, ...OPEN, shrug: 12 }) },
+  // ---- The grabs, by their trick names in src/sim/tricks.ts ----
+  // Snack Reach: back hand to the front edge between the feet. On skis, right hand to its own ski.
+  snack: {
+    all: { hipY: -0.13, gearY: 0.42, hipPitch: 44, spinePitch: 24, chestPitch: 10, headPitch: -36, twoHands: 0, ...arm('R', { ...GRABBING, pz: 0.1, px: 0.9, shrug: -12 }), ...arm('L', { x: 0.75, y: 0.62, z: -0.1, ...OPEN, shrug: 12 }) },
     board: { gxR: -0.15, gyR: 0, gzR: -0.06, gearRoll: 14, hipYaw: -84, spineYaw: 4, chestYaw: 6, spineRoll: 10, chestRoll: 8 },
     skis: { gxR: -0.2, gyR: 0, gzR: 0.1, spineRoll: 22, chestRoll: 14, hipRoll: 8, skiCross: 12, gearRoll: 10, headRoll: -12 },
     face: 'grin',
-    rate: 14,
+    rate: 16,
   },
-  // Front hand to the heel side. On skis, left hand crosses to the right ski.
-  grabMelon: {
-    all: { hipY: -0.16, gearY: 0.42, headPitch: -20, twoHands: 0, ...arm('L', { gear: 1, index: 0.8, rest: 0.8, thumb: 0.5, pz: -0.9, px: 0.6, shrug: -14 }), ...arm('R', { x: 0.8, y: 0.66, z: 0.1, ...OPEN, shrug: 12 }) },
+  // Wallet Check: front hand reaches behind to the heel edge, like patting a back pocket.
+  wallet: {
+    all: { hipY: -0.16, gearY: 0.42, headPitch: -20, twoHands: 0, ...arm('L', { ...GRABBING, pz: -0.9, px: 0.6, shrug: -14 }), ...arm('R', { x: 0.8, y: 0.66, z: 0.1, ...OPEN, shrug: 12 }) },
     board: { gxL: 0.15, gyL: 0, gzL: 0.08, gearRoll: -24, hipPitch: 16, spinePitch: 6, chestPitch: 0, hipYaw: -96, spineYaw: 4, chestYaw: 26, spineRoll: -18, chestRoll: -16, hipRoll: -10, hipZ: 0.04 },
-    skis: { gxL: -0.16, gyL: 0, gzL: 0.3, hipPitch: 46, spinePitch: 26, chestPitch: 14, chestYaw: -26, spineYaw: -16, skiCross: 16, gearPitch: -14, headYaw: 20 },
+    skis: { gxL: 0.19, gyL: 0, gzL: -0.14, hipPitch: 24, spinePitch: 8, spineRoll: -24, chestRoll: -18, hipRoll: -8, chestYaw: 20, skiScissor: 6, gearRoll: -10, gearPitch: 14, headYaw: 24 },
     face: 'smug',
-    rate: 14,
+    rate: 16,
   },
-  // Front hand stretches to the nose, back leg kicks straight.
-  grabNose: {
-    all: { hipY: -0.17, gearY: 0.36, twoHands: 0, ...arm('L', { gear: 1, index: 0.8, rest: 0.8, thumb: 0.5, pz: 0.1, px: 0.8, shrug: -8 }), ...arm('R', { x: 0.85, y: 0.5, z: -0.35, ...OPEN, shrug: 12 }) },
-    board: { gxL: -0.05, gyL: 0.02, gzL: 0.66, gearPitch: -34, gearZ: -0.06, hipX: 0.0, hipPitch: 34, spinePitch: 16, chestPitch: 12, hipYaw: -58, spineYaw: 20, chestYaw: 20, spineRoll: -22, chestRoll: -14, headYaw: 10, headPitch: -10 },
-    skis: { gxL: 0.12, gyL: 0.02, gzL: 0.6, gearPitch: -40, gearZ: -0.02, hipPitch: 52, spinePitch: 26, chestPitch: 20, headPitch: -36, skiScissor: -4 },
-    face: 'scream',
-    rate: 14,
+  // Itch Scratcher: back hand all the way to the tail, chin up.
+  itch: {
+    all: { hipY: -0.16, gearY: 0.38, twoHands: 0, ...arm('R', { ...GRABBING, pz: -0.4, px: 0.9, shrug: -10 }), ...arm('L', { x: 0.85, y: 0.55, z: 0.3, ...OPEN, shrug: 12 }) },
+    board: { gxR: 0.02, gyR: 0.02, gzR: -0.66, gearPitch: 32, gearZ: 0.05, hipPitch: 30, spinePitch: 14, chestPitch: 8, hipYaw: -104, spineYaw: -6, chestYaw: -6, spineRoll: 24, chestRoll: 16, headYaw: 60, headPitch: -16 },
+    skis: { gxR: -0.14, gyR: 0.02, gzR: -0.5, gearPitch: 42, gearZ: 0.1, hipPitch: 20, spinePitch: 4, spineRoll: 20, chestRoll: 16, chestYaw: -30, spineYaw: -24, headYaw: 30, headPitch: -12 },
+    face: 'smug',
+    rate: 16,
   },
-  // Flat and spread out, for the big spinning super move.
+  // Untied Shoe: folded flat, both hands down at the front boot.
+  shoe: {
+    all: { hipY: -0.13, gearY: 0.4, hipPitch: 62, spinePitch: 32, chestPitch: 20, headPitch: -30, twoHands: 0, ...both({ ...GRABBING, px: 0.9, py: 0, pz: 0.1, shrug: -10 }) },
+    board: { gxL: -0.06, gyL: 0.08, gzL: 0.36, gxR: -0.1, gyR: 0.08, gzR: 0.18, hipYaw: -74, spineYaw: 8, chestYaw: 8, spineRoll: -12, gearPitch: -14 },
+    skis: { gxL: 0.18, gyL: 0.08, gzL: 0.16, gxR: 0.06, gyR: 0.1, gzR: 0.16, skiScissor: -12, spineRoll: -8, skiSpread: 0.02 },
+    face: 'focus',
+    rate: 15,
+  },
+  // Thrown Out Back: arched hard backward, gear kicked up behind, one hand on the heel edge.
+  back: {
+    all: { twoHands: 0, headPitch: -34, ...arm('R', { x: 0.7, y: 0.75, z: -0.15, ...OPEN, shrug: 14 }), ...arm('L', { ...GRABBING, px: 0.7, py: 0.4, pz: -0.4, shrug: -14 }) },
+    board: { hipY: -0.05, hipZ: 0.12, gearX: 0.3, gearY: 0.46, gearRoll: -66, gxL: 0.14, gyL: 0, gzL: 0.1, hipPitch: -16, spinePitch: -20, chestPitch: -18, hipYaw: -90, spineYaw: 0, chestYaw: 16, spineRoll: -8, headYaw: 20 },
+    skis: { hipY: -0.05, hipZ: 0.1, gearZ: -0.36, gearY: 0.42, gearPitch: 62, gxL: 0.17, gyL: 0.02, gzL: -0.1, hipPitch: -14, spinePitch: -20, chestPitch: -18, chestRoll: -12 },
+    face: 'hurt',
+    rate: 15,
+  },
+  // Human Pretzel: arms crossed to the wrong sides and the whole body wrung like a towel.
+  pretzel: {
+    all: { hipY: -0.13, gearY: 0.42, hipPitch: 50, spinePitch: 28, chestPitch: 14, headPitch: -40, twoHands: 0, ...both({ ...GRABBING, px: 0.3, py: 0, pz: 0.9, shrug: -8 }) },
+    board: { gxL: -0.14, gyL: 0.0, gzL: -0.16, gxR: -0.14, gyR: 0.0, gzR: 0.14, gearYaw: 26, hipYaw: -70, spineYaw: -14, chestYaw: -18, headYaw: 60, headRoll: 20 },
+    skis: { gxL: -0.17, gyL: 0, gzL: 0.16, gxR: 0.17, gyR: 0, gzR: 0.2, skiCross: 24, gearYaw: 14, spineYaw: -12, chestYaw: -14, headRoll: 22, headYaw: 20 },
+    face: 'dizzy',
+    rate: 15,
+  },
+  // ---- Super moves. The game turns the whole body, the pose only sets its shape. ----
   helicopter: {
     all: { hipY: -0.02, gearY: 0.1, hipPitch: 6, spinePitch: -14, chestPitch: -14, headPitch: -10, ...both({ x: 1, y: 0.1, z: 0, ...OPEN, shrug: 4 }), polePitch: 0, poleOut: 86, twoHands: 0, stickX: -0.25, stickRoll: 86, stickY: 0.18, stickZ: 0.05 },
     face: 'scream',
     rate: 14,
   },
+  // Insurance Claim: a ball of regret.
+  cannonball: {
+    all: { hipY: -0.3, gearY: 0.34, hipPitch: 50, spinePitch: 34, chestPitch: 22, headPitch: 20, twoHands: 0, ...both({ x: -0.1, y: -0.55, z: 0.62, px: 1, py: 0, pz: 0, ...FIST, shrug: -6 }), polePitch: 95, poleOut: 8 },
+    face: 'shocked',
+    rate: 16,
+  },
+  // Power Nap: flat out, hands behind the head, ankles up.
+  nap: {
+    all: { hipY: -0.03, gearY: 0.08, hipPitch: -6, spinePitch: -4, chestPitch: -4, headPitch: 14, twoHands: 0, ...both({ x: 0.12, y: 0.42, z: -0.2, px: 1, py: 0.2, pz: -0.1, ...OPEN, shrug: 10 }), polePitch: -10, poleOut: 70 },
+    face: 'sleep',
+    rate: 14,
+  },
   // Balanced low over a rail.
   grind: {
-    all: { hipY: -0.26, hipPitch: 26, hipZ: -0.08, headPitch: -28, ...both({ x: 0.95, y: 0.12, z: 0.12, ...OPEN, shrug: 5 }), poleOut: 40, polePitch: 20 },
-    board: { gearYaw: -84, hipYaw: -140, spineYaw: 44, chestYaw: 40, headYaw: 48 },
-    skis: { gearYaw: -70, hipYaw: -50, spineYaw: 26, chestYaw: 22, ...both({ ...FIST }) },
+    all: { hipY: -0.22, hipPitch: 24, hipZ: -0.07, headPitch: -28, ...both({ x: 0.95, y: 0.14, z: 0.12, ...OPEN, shrug: 5 }), poleOut: 40, polePitch: 20 },
+    skis: { ...both({ ...FIST }) },
     face: 'focus',
+    rate: 16,
+  },
+  // Across the rail. The sim has already turned the board, travel is to the rider's right.
+  slide: {
+    all: { hipY: -0.28, hipPitch: 28, hipZ: -0.1, headPitch: -28, ...both({ x: 0.95, y: 0.12, z: 0.2, ...OPEN, shrug: 5 }), poleOut: 40, polePitch: 20 },
+    board: { hipYaw: -90, spineYaw: 0, chestYaw: 0, headYaw: 0 },
+    skis: { hipYaw: -24, spineYaw: -22, chestYaw: -20, headYaw: -26, hipPitch: 18, kneeOut: -0.1, ...both({ ...FIST }) },
+    face: 'shocked',
+    rate: 16,
+  },
+  nosePress: {
+    all: { hipY: -0.24, headPitch: -26, gearPitch: 13, gearY: 0.15, ...both({ x: 0.9, y: 0.3, z: 0.05, ...OPEN, shrug: 8 }), poleOut: 40, polePitch: 20 },
+    board: { hipX: 0.2, spineRoll: -6, hipPitch: 20, hipRoll: -8 },
+    skis: { hipZ: 0.16, hipPitch: 34, ...both({ ...FIST }) },
+    face: 'grin',
+    rate: 16,
+  },
+  tailPress: {
+    all: { hipY: -0.24, headPitch: -20, gearPitch: -13, gearY: 0.15, ...both({ x: 0.9, y: 0.3, z: 0.05, ...OPEN, shrug: 8 }), poleOut: 40, polePitch: 20 },
+    board: { hipX: -0.2, spineRoll: 8, hipPitch: 20, hipRoll: 8 },
+    skis: { hipZ: -0.26, hipPitch: 34, ...both({ x: 0.5, y: 0.1, z: 0.7, ...FIST }) },
+    face: 'grin',
     rate: 16,
   },
   block: {
@@ -151,7 +212,7 @@ export const POSES = {
   // Flat on the back after a crash or a knockout.
   down: {
     all: { hipY: -0.06, hipPitch: -4, hipZ: 0, spinePitch: -4, chestPitch: -8, headPitch: -10, tumblePitch: -84, rise: -0.53, ...both({ x: 0.9, y: 0.25, z: -0.16, px: 0.2, py: -1, pz: -0.2, ...OPEN, index: 0.25, rest: 0.3 }), polePitch: 10, poleOut: 80, twoHands: 0 },
-    board: { gearRoll: 10, hipYaw: -40, chestYaw: 20, spineYaw: 16, headYaw: 20 },
+    board: { ...LYING },
     skis: { skiWedge: -16, skiScissor: 8, skiSpread: 0.05 },
     face: 'dizzy',
     rate: 12,
@@ -215,6 +276,7 @@ const SHARED = {
   },
   // Head over heels, arms and legs everywhere, ending flat on the back.
   crash: {
+    board: [null, null, null, null, null, null, LYING, LYING, LYING],
     keys: [
       [0, {}],
       [0.16, { tumblePitch: 80, rise: 0.25, hipPitch: 50, hipY: -0.05, headPitch: -40, ...both({ x: 0.55, y: 0.75, z: 0.4, ...OPEN }), twoHands: 0, poleOut: 60 }, 'line'],
@@ -231,6 +293,7 @@ const SHARED = {
   },
   // Plays from flat on the back to standing.
   getUp: {
+    board: [LYING, LYING, null, null, null, null],
     keys: [
       [0, { tumblePitch: -84, rise: -0.53, hipPitch: -4, spinePitch: -4, chestPitch: -8, headPitch: -10, ...both({ x: 0.92, y: 0.25, z: -0.16, px: 0.2, py: -1, ...OPEN }), twoHands: 0, poleOut: 80 }],
       [0.22, { tumblePitch: -66, rise: -0.5, hipPitch: 50, spinePitch: 34, chestPitch: 20, headPitch: 0, hipY: -0.2, ...both({ x: 0.45, y: -0.6, z: -0.5, ...OPEN }), twoHands: 0, poleOut: 50 }],
@@ -301,6 +364,7 @@ const SHARED = {
   },
   // Spun off the feet by a knockout blow.
   knockdown: {
+    board: [null, null, LYING, LYING, LYING, LYING],
     keys: [
       [0, {}],
       [0.07, { headPitch: -50, headYaw: 30, spinePitch: -30, chestPitch: -16, hipPitch: -16, twoHands: 0, ...both({ x: 0.6, y: 0.5, z: 0.6, ...OPEN }) }, 'snap'],

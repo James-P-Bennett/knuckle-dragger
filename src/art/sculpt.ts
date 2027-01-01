@@ -23,6 +23,13 @@ const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
 const linear = new THREE.Color();
 
+// Racing riders use a lighter copy of the same model. 1 is full detail.
+let detail = 1;
+export function setDetail(k: number): void {
+  detail = k;
+}
+export const coarse = (n: number, least: number) => (detail === 1 ? n : Math.max(Math.min(n, least), Math.round(n * detail)));
+
 export class Sculpt {
   private pos: number[] = [];
   private nrm: number[] = [];
@@ -133,6 +140,10 @@ export class Sculpt {
     return this.pos.length / 3;
   }
 
+  get triangleCount(): number {
+    return this.index.length / 3;
+  }
+
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -227,10 +238,10 @@ export class Loft {
     return c.addScaledVector(this.side, x * (rx + push)).addScaledVector(this.fwd, z * (rz + push) + shift);
   }
 
-  emit(sc: Sculpt, color: Color | ((t: number, ang: number) => Color), o: PieceOptions & { rows?: number; cols?: number; cap0?: number; cap1?: number; stops?: number[] } = {}): void {
+  emit(sc: Sculpt, color: Color | ((t: number, ang: number) => Color), o: PieceOptions & { rows?: number; cols?: number; cap0?: number; cap1?: number; stops?: number[]; exact?: boolean } = {}): void {
     const s = this.s;
-    const cols = o.cols ?? 18;
-    const n = o.rows ?? 14;
+    const cols = o.exact ? o.cols! : coarse(o.cols ?? 18, (o.cols ?? 18) >= 20 ? 12 : 6);
+    const n = o.exact ? o.rows! : coarse(o.rows ?? 14, 3);
     const ts: number[] = [];
     for (let i = 0; i <= n; i++) ts.push(mix(s.t0, s.t1, i / n));
     for (const x of o.stops ?? []) ts.push(x - 1e-5, x + 1e-5);
@@ -238,7 +249,7 @@ export class Loft {
     // Each row is a position along the tube, a shrink factor and a push along it for round ends.
     const rows: { t: number; k: number; slide: number }[] = [];
     const cap = (t: number, len: number, dir: number): { t: number; k: number; slide: number }[] =>
-      [90, 70, 50, 30, 12].map((d) => {
+      (detail < 1 ? [90, 40] : [90, 70, 50, 30, 12]).map((d) => {
         const a = (d * Math.PI) / 180;
         return { t, k: Math.cos(a), slide: dir * Math.sin(a) * len };
       });
@@ -274,8 +285,8 @@ export class Loft {
     color: Color | ((u: number, v: number) => Color),
     o: PieceOptions & { lift?: number; rows?: number; cols?: number } = {},
   ): void {
-    const rows = (o.rows ?? 6) + 2;
-    const cols = (o.cols ?? 6) + 2;
+    const rows = coarse(o.rows ?? 6, 3) + 2;
+    const cols = coarse(o.cols ?? 6, (o.cols ?? 6) >= 6 ? 4 : 1) + 2;
     const lift = o.lift ?? 0.008;
     const fa = typeof a0 === 'number' ? () => a0 : a0;
     const fb = typeof a1 === 'number' ? () => a1 : a1;
