@@ -16,7 +16,13 @@ It makes several takes, writes down what each one says, throws out any with wron
 2. **Chain** (`chain.py`). Pitch, low end, equalizer, hiss, two compressors, a little drive, scarf muffle, bleep, trim, level. Louder moods get less low end and more squeeze. The settings for each rider are in `riders.json`.
 3. **In the game** (`src/audio/voice.ts`). Picks a line for an event and never repeats the last one. The mixer adds distance, direction and the mountain echo live, so clips ship dry.
 
-`audition.py` builds the clips for the listening page, `voice.html`, from the lines in `audition.json`.
+## The other commands
+
+* `design.py bex_a` makes a new voice from its description in `riders.json` and keeps the best attempt in `anchors/`.
+* `audition.py` builds the samples on the listening page, `voice.html`, from `audition.json`.
+* `record.py vadim serenity` records the script in `lines.md` and writes the game's clips and `manifest.json` in `assets/voice/lines`. It keeps two takes of each line, and the game uses the first. `--redo vadim-crash-1` records that line again.
+
+Run each with the same wrapper `say` uses, so it stays on the right card and inside the memory limit.
 
 ## Setup
 

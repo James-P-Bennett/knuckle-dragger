@@ -1,4 +1,4 @@
-"""Make the listening page's clips, raw and finished. Lines come from audition.json.
+"""Make the listening page's clips. Lines come from audition.json.
 
 Good raw takes are kept in the takes folder, so changing the chain does not mean acting again.
 Delete a take there, or give a rider and mood on the command line, to record that line again.
@@ -38,9 +38,7 @@ for r in json.loads((HERE / "audition.json").read_text()):
         note.write_text(json.dumps(dict(cover=best.cover, take=best.number)))
     x, _ = sf.read(wav, dtype="float32")
     done = chain.finish(x, chain.RATE, r["rider"], r["effort"], json.loads(note.read_text())["cover"], AIR)
-    # Same loudness for both, so louder does not just sound better.
-    chain.save(chain.level(chain.trim(x), -20 + 5 * r["effort"]), OUT / f"{name}-raw.ogg", 96)
     chain.save(done, OUT / f"{name}.ogg", 96)
-    rows.append({k: r[k] for k in ("rider", "mood", "label")} | {"heading": r["heading"], "text": r.get("show", r["text"])})
+    rows.append({k: r[k] for k in ("rider", "mood", "label")} | {"heading": r["heading"], "text": r.get("show", r["text"]), "voice": chain.RIDERS[r["rider"]].get("label", "")})
     print(f"{name:18}{len(done) / chain.RATE:5.1f}s peak {20 * np.log10(np.abs(done).max()):.1f} dB")
 (OUT / "list.json").write_text(json.dumps(rows, indent=1) + "\n")

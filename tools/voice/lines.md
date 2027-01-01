@@ -1,6 +1,6 @@
 # The script
 
-Draft for Hazmad to review. Nothing here is recorded until he approves it.
+Approved by Hazmad on January 1 to record and then cut by ear.
 
 Each line reads: how hard the voice pushes from 0 to 1, how it is acted, then the words. Words in curly brackets get the long bleep. A harmless word is recorded under it, so no real swearing exists anywhere.
 

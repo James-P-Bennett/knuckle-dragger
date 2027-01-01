@@ -1,128 +1,466 @@
 [
  {
-  "rider": "vadim",
+  "rider": "bex_a",
   "mood": "gate",
-  "label": "Quiet threat",
-  "heading": "Vadim Sokolov, The Boss",
-  "text": "We race. After... we discuss what you owe me."
+  "label": "hyped, talking to her camera",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "Chat, should we ruin this guy? Chat says yes.",
+  "voice": "bright and fast"
+ },
+ {
+  "rider": "bex_a",
+  "mood": "crash",
+  "label": "screaming",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "Don't clip that! Don't clip that!",
+  "voice": "bright and fast"
+ },
+ {
+  "rider": "bex_a",
+  "mood": "loss",
+  "label": "flat, sulking",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "We're going to edit this one.",
+  "voice": "bright and fast"
+ },
+ {
+  "rider": "bex_b",
+  "mood": "gate",
+  "label": "hyped, talking to her camera",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "Chat, should we ruin this guy? Chat says yes.",
+  "voice": "raspy and sarcastic"
+ },
+ {
+  "rider": "bex_b",
+  "mood": "crash",
+  "label": "screaming",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "Don't clip that! Don't clip that!",
+  "voice": "raspy and sarcastic"
+ },
+ {
+  "rider": "bex_b",
+  "mood": "loss",
+  "label": "flat, sulking",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "We're going to edit this one.",
+  "voice": "raspy and sarcastic"
+ },
+ {
+  "rider": "bex_c",
+  "mood": "gate",
+  "label": "hyped, talking to her camera",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "Chat, should we ruin this guy? Chat says yes.",
+  "voice": "laid back California"
+ },
+ {
+  "rider": "bex_c",
+  "mood": "crash",
+  "label": "screaming",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "Don't clip that! Don't clip that!",
+  "voice": "laid back California"
+ },
+ {
+  "rider": "bex_c",
+  "mood": "loss",
+  "label": "flat, sulking",
+  "heading": "Bex Quinn, The Streamer",
+  "text": "We're going to edit this one.",
+  "voice": "laid back California"
+ },
+ {
+  "rider": "duke_a",
+  "mood": "gate",
+  "label": "smug",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Duke does not lose. Duke has equipment problems.",
+  "voice": "deep and polished"
+ },
+ {
+  "rider": "duke_a",
+  "mood": "hit",
+  "label": "panicking",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Not the face! Not the face!",
+  "voice": "deep and polished"
+ },
+ {
+  "rider": "duke_a",
+  "mood": "loss",
+  "label": "sulking, outraged",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Duke demands a new mountain.",
+  "voice": "deep and polished"
+ },
+ {
+  "rider": "duke_b",
+  "mood": "gate",
+  "label": "smug",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Duke does not lose. Duke has equipment problems.",
+  "voice": "snobby private school"
+ },
+ {
+  "rider": "duke_b",
+  "mood": "hit",
+  "label": "panicking",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Not the face! Not the face!",
+  "voice": "snobby private school"
+ },
+ {
+  "rider": "duke_b",
+  "mood": "loss",
+  "label": "sulking, outraged",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Duke demands a new mountain.",
+  "voice": "snobby private school"
+ },
+ {
+  "rider": "duke_c",
+  "mood": "gate",
+  "label": "smug",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Duke does not lose. Duke has equipment problems.",
+  "voice": "loud showman"
+ },
+ {
+  "rider": "duke_c",
+  "mood": "hit",
+  "label": "panicking",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Not the face! Not the face!",
+  "voice": "loud showman"
+ },
+ {
+  "rider": "duke_c",
+  "mood": "loss",
+  "label": "sulking, outraged",
+  "heading": "Duke Castellano, The Champ",
+  "text": "Duke demands a new mountain.",
+  "voice": "loud showman"
+ },
+ {
+  "rider": "tori_a",
+  "mood": "gate",
+  "label": "sweet, patronizing",
+  "heading": "Tori Maddox, Protein",
+  "text": "Don't worry, sweetie. I'll spot you.",
+  "voice": "low and powerful"
+ },
+ {
+  "rider": "tori_a",
+  "mood": "hit",
+  "label": "angry, shouting",
+  "heading": "Tori Maddox, Protein",
+  "text": "That is going on your bill!",
+  "voice": "low and powerful"
+ },
+ {
+  "rider": "tori_a",
+  "mood": "loss",
+  "label": "defensive",
+  "heading": "Tori Maddox, Protein",
+  "text": "I'm bulking. This is a bulk.",
+  "voice": "low and powerful"
+ },
+ {
+  "rider": "tori_b",
+  "mood": "gate",
+  "label": "sweet, patronizing",
+  "heading": "Tori Maddox, Protein",
+  "text": "Don't worry, sweetie. I'll spot you.",
+  "voice": "Australian coach"
+ },
+ {
+  "rider": "tori_b",
+  "mood": "hit",
+  "label": "angry, shouting",
+  "heading": "Tori Maddox, Protein",
+  "text": "That is going on your bill!",
+  "voice": "Australian coach"
+ },
+ {
+  "rider": "tori_b",
+  "mood": "loss",
+  "label": "defensive",
+  "heading": "Tori Maddox, Protein",
+  "text": "I'm bulking. This is a bulk.",
+  "voice": "Australian coach"
+ },
+ {
+  "rider": "tori_c",
+  "mood": "gate",
+  "label": "sweet, patronizing",
+  "heading": "Tori Maddox, Protein",
+  "text": "Don't worry, sweetie. I'll spot you.",
+  "voice": "Southern, sweet then mean"
+ },
+ {
+  "rider": "tori_c",
+  "mood": "hit",
+  "label": "angry, shouting",
+  "heading": "Tori Maddox, Protein",
+  "text": "That is going on your bill!",
+  "voice": "Southern, sweet then mean"
+ },
+ {
+  "rider": "tori_c",
+  "mood": "loss",
+  "label": "defensive",
+  "heading": "Tori Maddox, Protein",
+  "text": "I'm bulking. This is a bulk.",
+  "voice": "Southern, sweet then mean"
+ },
+ {
+  "rider": "joe_a",
+  "mood": "gate",
+  "label": "serious, pumped up",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Big game tonight, boys. Leave it all on the ice.",
+  "voice": "friendly Minnesota"
+ },
+ {
+  "rider": "joe_a",
+  "mood": "passed",
+  "label": "outraged, yelling",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Ref! Are you blind?",
+  "voice": "friendly Minnesota"
+ },
+ {
+  "rider": "joe_a",
+  "mood": "knockout",
+  "label": "dazed",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Put me back in, coach.",
+  "voice": "friendly Minnesota"
+ },
+ {
+  "rider": "joe_b",
+  "mood": "gate",
+  "label": "serious, pumped up",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Big game tonight, boys. Leave it all on the ice.",
+  "voice": "rough Boston"
+ },
+ {
+  "rider": "joe_b",
+  "mood": "passed",
+  "label": "outraged, yelling",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Ref! Are you blind?",
+  "voice": "rough Boston"
+ },
+ {
+  "rider": "joe_b",
+  "mood": "knockout",
+  "label": "dazed",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Put me back in, coach.",
+  "voice": "rough Boston"
+ },
+ {
+  "rider": "joe_c",
+  "mood": "gate",
+  "label": "serious, pumped up",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Big game tonight, boys. Leave it all on the ice.",
+  "voice": "deep Canadian"
+ },
+ {
+  "rider": "joe_c",
+  "mood": "passed",
+  "label": "outraged, yelling",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Ref! Are you blind?",
+  "voice": "deep Canadian"
+ },
+ {
+  "rider": "joe_c",
+  "mood": "knockout",
+  "label": "dazed",
+  "heading": "Joe Kowalski, The Enforcer",
+  "text": "Put me back in, coach.",
+  "voice": "deep Canadian"
+ },
+ {
+  "rider": "brayden_a",
+  "mood": "gate",
+  "label": "cocky, bratty",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "Take a good look at my face. After this you only get the back.",
+  "voice": "nasal and whiny"
+ },
+ {
+  "rider": "brayden_a",
+  "mood": "hit",
+  "label": "howling, offended",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "Ow! No fair! I hit first!",
+  "voice": "nasal and whiny"
+ },
+ {
+  "rider": "brayden_a",
+  "mood": "loss",
+  "label": "sulking",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "I didn't want your dumb trophy anyway.",
+  "voice": "nasal and whiny"
+ },
+ {
+  "rider": "brayden_b",
+  "mood": "gate",
+  "label": "cocky, bratty",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "Take a good look at my face. After this you only get the back.",
+  "voice": "spoiled and sneering"
+ },
+ {
+  "rider": "brayden_b",
+  "mood": "hit",
+  "label": "howling, offended",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "Ow! No fair! I hit first!",
+  "voice": "spoiled and sneering"
+ },
+ {
+  "rider": "brayden_b",
+  "mood": "loss",
+  "label": "sulking",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "I didn't want your dumb trophy anyway.",
+  "voice": "spoiled and sneering"
+ },
+ {
+  "rider": "brayden_c",
+  "mood": "gate",
+  "label": "cocky, bratty",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "Take a good look at my face. After this you only get the back.",
+  "voice": "loud and hyper"
+ },
+ {
+  "rider": "brayden_c",
+  "mood": "hit",
+  "label": "howling, offended",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "Ow! No fair! I hit first!",
+  "voice": "loud and hyper"
+ },
+ {
+  "rider": "brayden_c",
+  "mood": "loss",
+  "label": "sulking",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "text": "I didn't want your dumb trophy anyway.",
+  "voice": "loud and hyper"
  },
  {
   "rider": "vadim",
   "mood": "mutter",
   "label": "Muttering, redone without the sigh",
   "heading": "Vadim Sokolov, The Boss",
-  "text": "Snow in my shoes. Italian shoes."
- },
- {
-  "rider": "vadim",
-  "mood": "rage",
-  "label": "Rage",
-  "heading": "Vadim Sokolov, The Boss",
-  "text": "You hit me? YOU HIT ME?! I will bury you in this mountain!"
- },
- {
-  "rider": "serenity",
-  "mood": "calm",
-  "label": "Smug calm",
-  "heading": "Serenity Vale, Namaste",
-  "text": "I forgive you... for what I am about to do."
- },
- {
-  "rider": "serenity",
-  "mood": "snap",
-  "label": "Snaps",
-  "heading": "Serenity Vale, Namaste",
-  "text": "Get OUT of my way, you stupid [BLEEP] WALNUT! I am AT PEACE!"
- },
- {
-  "rider": "serenity",
-  "mood": "panic",
-  "label": "Panic",
-  "heading": "Serenity Vale, Namaste",
-  "text": "No no no no no! Breathe! Breathe! AAAAH!"
+  "text": "Snow in my shoes. Italian shoes.",
+  "voice": ""
  },
  {
   "rider": "mabel_a",
   "mood": "phone",
   "label": "Lying to her family",
-  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
-  "text": "Yes dear, I am at bingo. Have to go!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "voice": "low, husky and tough"
  },
  {
   "rider": "mabel_a",
   "mood": "whoop",
   "label": "In the air",
-  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
-  "text": "Woo hoo! Top THAT, sonny!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "voice": "low, husky and tough"
  },
  {
   "rider": "mabel_a",
   "mood": "scold",
   "label": "Shouting while passing",
-  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
-  "text": "In my day we did this on a barn door! Move it!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "In my day we did this on a barn door! Move it!",
+  "voice": "low, husky and tough"
  },
  {
   "rider": "mabel_b",
   "mood": "phone",
   "label": "Lying to her family",
-  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
-  "text": "Yes dear, I am at bingo. Have to go!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "voice": "sharp Brooklyn"
  },
  {
   "rider": "mabel_b",
   "mood": "whoop",
   "label": "In the air",
-  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
-  "text": "Woo hoo! Top THAT, sonny!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "voice": "sharp Brooklyn"
  },
  {
   "rider": "mabel_b",
   "mood": "scold",
   "label": "Shouting while passing",
-  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
-  "text": "In my day we did this on a barn door! Move it!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "In my day we did this on a barn door! Move it!",
+  "voice": "sharp Brooklyn"
  },
  {
   "rider": "mabel_c",
   "mood": "phone",
   "label": "Lying to her family",
-  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
-  "text": "Yes dear, I am at bingo. Have to go!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "voice": "light Texas drawl"
  },
  {
   "rider": "mabel_c",
   "mood": "whoop",
   "label": "In the air",
-  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
-  "text": "Woo hoo! Top THAT, sonny!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "voice": "light Texas drawl"
  },
  {
   "rider": "mabel_c",
   "mood": "scold",
   "label": "Shouting while passing",
-  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
-  "text": "In my day we did this on a barn door! Move it!"
+  "heading": "Mabel Pruitt, Gran",
+  "text": "In my day we did this on a barn door! Move it!",
+  "voice": "light Texas drawl"
  },
  {
   "rider": "moss",
   "mood": "gate",
   "label": "Start gate",
   "heading": "Moss Delaney, The Lookout",
-  "text": "Dude. Do not look now, but that tree has been following us."
+  "text": "Dude. Do not look now, but that tree has been following us.",
+  "voice": ""
  },
  {
   "rider": "moss",
   "mood": "panic",
   "label": "Hushed panic",
   "heading": "Moss Delaney, The Lookout",
-  "text": "Helicopter. Helicopter! Nobody wave at it!"
+  "text": "Helicopter. Helicopter! Nobody wave at it!",
+  "voice": ""
  },
  {
   "rider": "moss",
   "mood": "fight",
   "label": "Backing out of a fight",
   "heading": "Moss Delaney, The Lookout",
-  "text": "Whoa, whoa, okay. No fight, man. You win. Take the whole hill."
+  "text": "Whoa, whoa, okay. No fight, man. You win. Take the whole hill.",
+  "voice": ""
  }
 ]
