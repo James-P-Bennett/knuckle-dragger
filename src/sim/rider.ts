@@ -1,7 +1,7 @@
 // The rider: how a board (or skis) moves on snow and through the air.
 // One fixed step at a time, no renderer, no randomness, so it can be tested and replayed.
 
-import { COURSE_LENGTH, HALF_WIDTH, RUNOUT, centerX, height, normal, treesNear } from './terrain';
+import { COURSE_LENGTH, HALF_WIDTH, RUNOUT, Solid, centerX, height, normal, treesNear } from './terrain';
 import { Score, addTrick, bank, crashScore, newScore, stepScore } from './combo';
 import { GRIND, Grind, grindRail, scoreGrind, startGrind, stepGrind } from './grind';
 import { getRails, nearestRail, railAt } from './rails';
@@ -134,6 +134,27 @@ export function createRider(): Rider {
 
 export function forward(r: Rider): V3 {
   return v3(Math.sin(r.yaw), 0, Math.cos(r.yaw));
+}
+
+/** Put a rider on the snow. They keep this share of their speed. */
+export function wipeOut(r: Rider, keep: number): void {
+  crash(r, keep);
+}
+
+/** A rider carried into the air by something else starts a fresh, empty air. */
+export function letGo(r: Rider): void {
+  takeOff(r, false, 0);
+}
+
+/** The solid thing this rider is touching, if any. */
+export function hitSolid(r: Rider): Solid | null {
+  for (const t of treesNear(r.pos.z)) {
+    const reach = t.radius + TUNE.bodyRadius;
+    const dx = r.pos.x - t.x;
+    const dz = r.pos.z - t.z;
+    if (dx * dx + dz * dz < reach * reach && r.pos.y < height(t.x, t.z) + 3.5 * t.size) return t;
+  }
+  return null;
 }
 
 function crash(r: Rider, keep: number): void {
@@ -466,22 +487,19 @@ function stepRail(r: Rider, inp: Input, dt: number): void {
 function collide(r: Rider): void {
   // Trees.
   if (r.crashed <= 0 && r.ghost <= 0) {
-    for (const t of treesNear(r.pos.z)) {
+    const t = hitSolid(r);
+    if (t) {
       const dx = r.pos.x - t.x;
       const dz = r.pos.z - t.z;
       const reach = t.radius + TUNE.bodyRadius;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < reach * reach && r.pos.y < height(t.x, t.z) + 3.5 * t.size) {
-        const d = Math.sqrt(d2) || 0.001;
-        r.pos.x = t.x + (dx / d) * reach;
-        r.pos.z = t.z + (dz / d) * reach;
-        const speed = len(r.vel);
-        if (speed > 5) {
-          r.vel = scale(v3(dx / d, 0, dz / d), speed * 0.25);
-          crash(r, 1);
-          r.struck = true;
-        }
-        break;
+      const d = Math.hypot(dx, dz) || 0.001;
+      r.pos.x = t.x + (dx / d) * reach;
+      r.pos.z = t.z + (dz / d) * reach;
+      const speed = len(r.vel);
+      if (speed > 5) {
+        r.vel = scale(v3(dx / d, 0, dz / d), speed * 0.25);
+        crash(r, 1);
+        r.struck = true;
       }
     }
   }
