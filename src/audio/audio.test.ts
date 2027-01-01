@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { BANK } from './bank.gen';
+import { SOUND_NAMES, URLS, filesOf, pickTake } from './bank';
+import { duckTarget, place } from './mixer';
+import { LayerName, RideState, STILL, knockRate, rideMix } from './ride-mix';
+
+const at = (s: Partial<RideState>) => rideMix({ ...STILL, ...s });
+const g = (s: Partial<RideState>, n: LayerName) => at(s)[n].gain;
+
+describe('riding sound', () => {
+  it('is silent standing still', () => {
+    for (const l of Object.values(at({}))) expect(l.gain).toBe(0);
+  });
+  it('gets louder and brighter with speed', () => {
+    let gain = 0;
+    let cutoff = 0;
+    for (const speed of [3, 8, 15, 25, 40]) {
+      const l = at({ speed })['packed-glide'];
+      expect(l.gain).toBeGreaterThan(gain);
+      expect(l.cutoff).toBeGreaterThan(cutoff);
+      ({ gain, cutoff } = l);
+    }
+  });
+  it('swaps glide for carve on edge and leans to that side', () => {
+    expect(g({ speed: 20, edge: 0.9 }, 'packed-carve')).toBeGreaterThan(g({ speed: 20, edge: 0.9 }, 'packed-glide'));
+    expect(g({ speed: 20 }, 'packed-carve')).toBe(0);
+    expect(at({ speed: 20, edge: -0.9 })['packed-carve'].pan).toBeLessThan(0);
+  });
+  it('lets braking win over carving', () => {
+    const s = { speed: 20, edge: 0.9, brake: 1 };
+    expect(g(s, 'packed-skid')).toBeGreaterThan(g(s, 'packed-carve'));
+  });
+  it('plays only the snow being ridden and blends without a dip', () => {
+    expect(g({ speed: 20, surface: { packed: 0, powder: 1, ice: 0 } }, 'packed-glide')).toBe(0);
+    const half = { speed: 20, surface: { packed: 1, powder: 1, ice: 0 } };
+    const full = g({ speed: 20 }, 'packed-glide');
+    expect(g(half, 'packed-glide') ** 2).toBeCloseTo(full ** 2 / 2, 5);
+  });
+  it('tells boards and skis apart', () => {
+    expect(g({ speed: 20, ride: 'ski' }, 'body-board')).toBe(0);
+    expect(g({ speed: 20, ride: 'ski' }, 'body-ski')).toBeGreaterThan(0);
+  });
+  it('goes quiet on takeoff, then the air rushes back', () => {
+    const lip = { speed: 30, grounded: false, airTime: 0.05 };
+    const late = { ...lip, airTime: 2.5 };
+    expect(g(lip, 'packed-glide')).toBe(0);
+    expect(g(lip, 'wind-low')).toBeLessThan(g({ speed: 30 }, 'wind-low') * 0.4);
+    expect(g(late, 'wind-high')).toBeGreaterThan(g({ speed: 30 }, 'wind-high'));
+    expect(g(late, 'air-rush')).toBeGreaterThan(0.3);
+  });
+  it('has no snow sound or bumps on a rail', () => {
+    expect(g({ speed: 20, onRail: true }, 'packed-glide')).toBe(0);
+    expect(knockRate({ ...STILL, speed: 20, onRail: true })).toBe(0);
+  });
+});
+
+describe('mixer math', () => {
+  const ears = { pos: { x: 0, y: 0, z: 0 }, right: { x: -1, y: 0, z: 0 } };
+  it('places sounds by the screen, not the world', () => {
+    expect(place(ears, { x: -20, y: 0, z: 0 }).pan).toBeGreaterThan(0.5);
+    expect(place(ears, { x: 20, y: 0, z: 0 }).pan).toBeLessThan(-0.5);
+  });
+  it('fades and dulls with distance', () => {
+    const near = place(ears, { x: 0, y: 0, z: 10 });
+    const far = place(ears, { x: 0, y: 0, z: 90 });
+    expect(far.gain).toBeLessThan(near.gain);
+    expect(far.cutoff).toBeLessThan(near.cutoff);
+    expect(place(ears, { x: 0, y: 0, z: 500 }).gain).toBe(0);
+  });
+  it('takes the deepest duck and lets go after', () => {
+    const d = (music: number, until: number) => ({ levels: { music }, until, attack: 0, release: 0 });
+    expect(duckTarget('music', [d(0.5, 2), d(0.3, 1)], 0)).toBe(0.3);
+    expect(duckTarget('music', [d(0.5, 2), d(0.3, 1)], 1.5)).toBe(0.5);
+    expect(duckTarget('effects', [d(0.5, 2)], 0)).toBe(1);
+    expect(duckTarget('music', [d(0.5, 2)], 3)).toBe(1);
+  });
+});
+
+describe('sound files', () => {
+  it('has a file for every take', () => {
+    for (const n of SOUND_NAMES) for (const f of filesOf(n)) expect(URLS[f], f).toBeTruthy();
+    expect(SOUND_NAMES.length).toBe(Object.keys(BANK).length);
+  });
+  it('never repeats the last take', () => {
+    for (let last = 0; last < 4; last++) for (let r = 0; r < 1; r += 0.01) expect(pickTake(4, last, r)).not.toBe(last);
+  });
+});

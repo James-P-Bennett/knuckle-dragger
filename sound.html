@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knuckle Dragger: Sound</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 20px 28px 40px; background: #9fd0ff; font: 700 14px/1.4 system-ui, sans-serif; color: #15151d; }
+      h1 { font-size: 34px; font-weight: 900; line-height: 1; margin: 0 0 6px; letter-spacing: 1px; }
+      h2 { font-size: 18px; font-weight: 900; margin: 0 0 10px; }
+      p { margin: 0 0 16px; }
+      main { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; align-items: start; }
+      section { background: #fff; border: 4px solid #15151d; border-radius: 14px; box-shadow: 6px 6px 0 #15151d; padding: 16px 18px; }
+      label { display: grid; grid-template-columns: 76px 1fr 74px; gap: 10px; align-items: center; margin: 7px 0; }
+      input[type=range] { width: 100%; accent-color: #d8232f; }
+      output { text-align: right; }
+      button { font: 800 14px system-ui, sans-serif; color: #15151d; background: #fff; border: 3px solid #15151d; border-radius: 9px; padding: 8px 12px; margin: 0 6px 8px 0; cursor: pointer; }
+      button:hover { background: #fff3c2; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #d8232f; outline-offset: 2px; }
+      button.on { background: #ffd23f; }
+      canvas { display: block; width: 100%; border: 3px solid #15151d; border-radius: 9px; background: #f4f8ff; }
+      .group { margin: 8px 0 4px; color: #d8232f; }
+      .wide { grid-column: 1 / -1; }
+      #meter { height: 90px; margin-top: 10px; }
+      #state { min-height: 20px; margin: 8px 0 10px; }
+    </style>
+  </head>
+  <body>
+    <h1>SOUND</h1>
+    <p id="status">Loading sounds.</p>
+    <main>
+      <section>
+        <h2>Ride</h2>
+        <div id="mode"></div>
+        <div id="state"></div>
+        <canvas id="map" width="660" height="300"></canvas>
+        <canvas id="meter" width="660" height="180"></canvas>
+      </section>
+      <section>
+        <h2>What you ride and where</h2>
+        <div id="gear"></div>
+        <div id="snow"></div>
+        <h2>By hand</h2>
+        <div id="sliders"></div>
+        <div id="air"></div>
+      </section>
+      <section>
+        <h2>Volume</h2>
+        <div id="volume"></div>
+      </section>
+      <section class="wide" id="events" hidden>
+        <h2>Events</h2>
+      </section>
+    </main>
+    <script type="module" src="/src/sound-view.ts"></script>
+  </body>
+</html>
