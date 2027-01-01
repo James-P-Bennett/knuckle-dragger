@@ -695,12 +695,13 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
       const z0 = gap.path[s > 0 ? gap.path.length - 1 : 0].z;
       const z = z0 + (jig(i, 1) - 0.5) * 60;
       const near = jig(i, 2);
-      const x = t.centerX(z) + s * (t.halfWidth(z) + 4 + near * 26);
-      if (t.gapDepth(x, z) > 0) continue;
       // The tallest stand closest to the run.
       const h = 5 + (1 - near) ** 2 * 24 * (0.6 + 0.4 * jig(i, 3));
-      const y = Math.min(t.baseHeight(x, z - 2), t.baseHeight(x, z + 2)) - 1.6;
       const w = 1.3 + h * 0.15;
+      // They are not solid, so even the small ones at their feet stay off the groomed snow.
+      const x = t.centerX(z) + s * (t.halfWidth(z) + 2 + w * 2.3 + near * 24);
+      if (t.gapDepth(x, z) > 0) continue;
+      const y = Math.min(t.baseHeight(x, z - 2), t.baseHeight(x, z + 2)) - 1.6;
       parts.push(block(w, h, i).translate(x, y, z));
       caps.push(paint(new THREE.DodecahedronGeometry(w * 0.55, 0).scale(1, 0.3, 1).translate(x, y + h - 0.1, z), WHITE));
       for (let k = 0; k < 2; k++) parts.push(block(w * 0.6, h * (0.3 + 0.3 * jig(i, k + 7)), i + 40 + k).translate(x + (jig(i, k + 11) - 0.5) * w * 2.6, y, z + (jig(i, k + 13) - 0.5) * w * 2.6));
