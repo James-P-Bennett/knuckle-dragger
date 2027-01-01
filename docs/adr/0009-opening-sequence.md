@@ -12,11 +12,11 @@ Both public votes use trailers, and finalists are shown live by a streamer. The 
 * The game opens with a short sequence rendered live by the game, not a video file.
 * It flows into the main menu with no cut, and the first event is one key press away.
 * Holding Space skips it. A tap does not, so nobody skips it by accident.
-* The jam trailer is recorded from this sequence, followed by one continuous take of real play at normal speed, at least 30 seconds long.
+* The jam trailer is recorded from this sequence, together with unedited clips of real play at normal speed that add up to at least 30 seconds.
 
 ## Rules check
 
-* The trailer will be at least 60 seconds with at least 30 seconds of unedited play in a single take.
+* The trailer will be 59 seconds at most, titles and credits included, with at least 30 seconds of unedited play in total, played by a person. The rule changed on January 1; see record 0002.
 * No links, codes or download directions in the trailer, its description or the cover.
 
 ## Consequences

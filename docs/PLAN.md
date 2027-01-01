@@ -76,7 +76,7 @@ The jam deadline is January 28 at 11:59 PM. The game is complete two weeks befor
 
 ### Part 10: Polish and entry (January 15 to 24)
 
-* Must have: performance on an ordinary PC, testing in Chrome, Edge and Firefox on Windows, a full play through of at least 30 minutes, the trailer with one continuous 30 second take, the cover, the itch.io page, the ZIP checked against every limit, the entry form with all disclosures.
+* Must have: performance on an ordinary PC, testing in Chrome, Edge and Firefox on Windows, a full play through of at least 30 minutes (the rule asks for 15), a trailer of 59 seconds at most with at least 30 seconds of unedited play by a person, the cover, the itch.io page, the ZIP checked against every limit, the entry form with all disclosures.
 
 ## Sessions
 
