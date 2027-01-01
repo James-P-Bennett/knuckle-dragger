@@ -80,7 +80,7 @@ export function buildCharacter(look: Look, ride: Ride, quality: 'race' | 'close'
   figure.add(rig.top);
 
   const face = new Face(outfit.face, quality === 'race' ? 512 : 1024);
-  const mats = riderMaterials(face.texture);
+  const mats = riderMaterials(face.texture, outfit.face.comic !== undefined);
   mats.tint.set(outfit.tint ?? 0xd92a22);
   const skin = new THREE.SkinnedMesh(made.geo, mats.color);
   const ink = new THREE.SkinnedMesh(made.geo, mats.ink);
