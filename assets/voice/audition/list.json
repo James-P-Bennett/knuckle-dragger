@@ -1,0 +1,65 @@
+[
+ {
+  "rider": "vadim",
+  "mood": "gate",
+  "label": "Quiet threat",
+  "text": "We race. After... we discuss what you owe me.",
+  "rawHasWord": false
+ },
+ {
+  "rider": "vadim",
+  "mood": "mutter",
+  "label": "Muttering",
+  "text": "Ugh. Snow in my shoes. Italian shoes.",
+  "rawHasWord": false
+ },
+ {
+  "rider": "vadim",
+  "mood": "rage",
+  "label": "Rage",
+  "text": "You hit me? YOU HIT ME?! I will bury you in this mountain!",
+  "rawHasWord": false
+ },
+ {
+  "rider": "serenity",
+  "mood": "calm",
+  "label": "Smug calm",
+  "text": "I forgive you... for what I am about to do.",
+  "rawHasWord": false
+ },
+ {
+  "rider": "serenity",
+  "mood": "snap",
+  "label": "Snaps",
+  "text": "Get OUT of my way, you stupid [BLEEP] WALNUT! I am AT PEACE!",
+  "rawHasWord": true
+ },
+ {
+  "rider": "serenity",
+  "mood": "panic",
+  "label": "Panic",
+  "text": "No no no no no! Breathe! Breathe! AAAAH!",
+  "rawHasWord": false
+ },
+ {
+  "rider": "mabel",
+  "mood": "phone",
+  "label": "Sweet lie",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "rawHasWord": false
+ },
+ {
+  "rider": "mabel",
+  "mood": "whoop",
+  "label": "Whooping",
+  "text": "Woo hoo! Ha ha ha! Top THAT, sonny!",
+  "rawHasWord": false
+ },
+ {
+  "rider": "mabel",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "text": "In my day we did this on a barn door! Ha! Move it!",
+  "rawHasWord": false
+ }
+]

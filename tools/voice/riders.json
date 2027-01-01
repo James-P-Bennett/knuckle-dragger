@@ -1,0 +1,17 @@
+{
+  "vadim": {
+    "voice": "A huge Russian man in his mid forties, very deep gravelly bass voice, thick heavy Russian accent, speaking normally, slow and firm",
+    "style": "deep gravelly Russian man, thick Russian accent",
+    "chain": { "semitones": -2, "formants": true, "highpass": 55, "mud": 260, "presence": 2800, "drive": 0.7 }
+  },
+  "serenity": {
+    "voice": "An American woman in her early thirties, yoga teacher, clear bright voice, speaking normally, warm and smug",
+    "style": "woman",
+    "chain": { "highpass": 110, "mud": 380, "presence": 4200, "drive": 0.4 }
+  },
+  "mabel": {
+    "voice": "A spirited 71 year old American grandmother, aged raspy voice with a crackle, speaking normally, playful",
+    "style": "raspy old grandmother",
+    "chain": { "highpass": 120, "mud": 420, "presence": 3600, "drive": 0.4, "scarf": 0.12 }
+  }
+}
