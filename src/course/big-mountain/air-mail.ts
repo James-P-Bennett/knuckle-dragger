@@ -152,7 +152,7 @@ export const AIR_MAIL: Piece = {
       ragged: 1,
     },
     // A crack that runs on down the hill, with a rim to grind.
-    { path: [{ x: -27, z: 1012, width: 0 }, { x: -26, z: 1032, width: 6 }, { x: -24, z: 1105, width: 7 }, { x: -23, z: 1130, width: 0 }], depth: 26, ragged: 0.5 },
+    { path: [{ x: -29, z: 1020, width: 0 }, { x: -28.5, z: 1038, width: 6 }, { x: -26, z: 1108, width: 7 }, { x: -25, z: 1132, width: 0 }], depth: 26, ragged: 0.5 },
   ],
 
   // The safe way over.
@@ -178,7 +178,7 @@ export const AIR_MAIL: Piece = {
   ],
 
   stands: [
-    { x: 20, z: 150, count: 5, spread: 5 },
+    { x: 31, z: 150, count: 5, spread: 3 },
     { x: 25, z: 520, count: 6, spread: 5 },
     { x: 24, z: 1170, count: 4, spread: 4 },
   ],

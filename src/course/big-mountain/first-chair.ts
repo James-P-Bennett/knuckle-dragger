@@ -106,7 +106,7 @@ export const FIRST_CHAIR_TOP: Piece = {
   ],
   stands: [
     { x: 22, z: 330, count: 5, spread: 5 },
-    { x: -24, z: 580, count: 6, spread: 5 },
+    { x: -33, z: 600, count: 5, spread: 3 },
   ],
   rocks: [
     { x: 21, z: 520, radius: 2.4 },

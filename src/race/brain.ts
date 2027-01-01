@@ -68,6 +68,30 @@ function bestSpeed(z: number): number {
   return Math.sqrt(Math.max(pull, 1) / (TUNE.airDrag * TUNE.tuckDrag));
 }
 
+const MARK = 5; // meters between the speeds below
+let marks: number[] = [];
+let marksFor: unknown = null;
+
+/**
+ * The speed a rider who tucks all the way down has at z. After a steep drop that is far more than
+ * the snow there would give, and a rider who sat up to it would lose everything the drop gave.
+ */
+function carried(z: number): number {
+  if (marksFor !== TERRAIN) {
+    marksFor = TERRAIN;
+    marks = [];
+    let v = 3;
+    for (let q = 0; q < TERRAIN.finishZ + 50; q += MARK) {
+      const drop = (TERRAIN.baseHeight(TERRAIN.centerX(q), q) - TERRAIN.baseHeight(TERRAIN.centerX(q + MARK), q + MARK)) / MARK;
+      const long = Math.hypot(1, drop);
+      const push = (TUNE.gravity * drop) / long - TUNE.friction - TUNE.airDrag * TUNE.tuckDrag * v * v;
+      v = Math.sqrt(Math.max(9, v * v + 2 * push * MARK * long));
+      marks.push(v);
+    }
+  }
+  return marks[Math.max(0, Math.min(marks.length - 1, Math.round(z / MARK)))];
+}
+
 /** Slower than this, a rider takes the bridge and not the jump. */
 const LEAP_SPEED = 21;
 
@@ -122,7 +146,7 @@ export class Brain {
       from: s.path[0].z,
       to: s.path[s.path.length - 1].z + (s.apart ?? 0),
       x: s.path.reduce((a, p) => a + p.x, 0) / s.path.length,
-      room: s.halfWidth + 3,
+      room: s.halfWidth + 4.5,
       side: this.random() < 0.5 ? -1 : 1,
     }));
     this.plan = this.makePlan();
@@ -146,6 +170,8 @@ export class Brain {
       all.push({ kind: 'ramp', from: k.z, to: lip, clear: lip + 25, xFrom: x, xTo: x, hop: false, leap: leapAfter(x, lip) });
     }
     for (const rail of RAILS) {
+      // A rock lip has a drop on one side, and a rider who slips off it ends up stuck against the face.
+      if (rail.natural === 'rock') continue;
       const a = rail.points[0];
       const b = rail.points[rail.points.length - 1];
       all.push({
@@ -164,8 +190,8 @@ export class Brain {
       const x = (t.xFrom + t.xTo) / 2;
       // Lips that are part of the split, and whatever lies on the other way down.
       if (Math.abs(this.clearOf(x, mid) - x) > 0.5) all.splice(i, 1);
-      // Nobody hops onto something far over their head.
-      else if (t.kind === 'rail' && t.hop && this.highUp(t)) all.splice(i, 1);
+      // Nobody aims for something far over their head. Those are reached by way of a ramp.
+      else if (t.kind === 'rail' && this.highUp(t)) all.splice(i, 1);
     }
     all.sort((p, q) => p.from - q.from || this.random() - 0.5);
     const out: Target[] = [];
@@ -299,8 +325,10 @@ export class Brain {
       this.moodZ = z + 250 + this.random() * 200;
       this.mood = (this.random() - 0.5) * 0.04;
     }
-    const effort = s.effort + this.who.pace + this.mood + (s.leading ? this.who.leadPace : 0);
-    const pace = effort >= 1 ? Infinity : bestSpeed(z) * effort;
+    // On the big mountain speed lost in a drop is missed for the rest of it, so sitting up costs twice.
+    const asked = TERRAIN.course.look ? 1 - (1 - s.effort) * 0.65 : s.effort;
+    const effort = asked + this.who.pace + this.mood + (s.leading ? this.who.leadPace : 0);
+    const pace = effort >= 1 ? Infinity : Math.max(bestSpeed(z), carried(z)) * effort;
     const full = Math.hypot(speed, r.vel.y);
     const travel = Math.atan2(r.vel.x, r.vel.z);
     const astray = speed > 6 ? Math.abs(offBy(want - travel, Math.PI * 2)) : 0;

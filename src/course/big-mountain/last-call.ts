@@ -11,9 +11,9 @@ export const LAST_CALL: Piece = {
 
   line: [
     { z: 0, x: 0 },
-    { z: 120, x: 10 },
-    { z: 230, x: -8 },
-    { z: 340, x: 6 },
+    { z: 120, x: 8 },
+    { z: 230, x: 0 },
+    { z: 340, x: 5 },
     { z: 470, x: 10 },
     { z: 900, x: 10 },
     { z: 1000, x: 10 },
@@ -37,7 +37,7 @@ export const LAST_CALL: Piece = {
     { z: 30, v: 0 },
     { z: 70, v: 0.13 },
     { z: 115, v: 0 },
-    { z: 180, v: -0.14 },
+    { z: 180, v: -0.08 },
     { z: 220, v: 0 },
     { z: 310, v: 0.15 },
     { z: 400, v: 0 },
@@ -80,7 +80,6 @@ export const LAST_CALL: Piece = {
     { from: 600, to: 800, side: -1, out: 9, height: 40 },
     { from: 610, to: 790, side: 1, out: 9, height: 30 },
   ],
-  stands: [{ x: -24, z: 340, count: 5, spread: 4 }],
   rocks: [{ x: 23, z: 190, radius: 2.6 }],
   rails: [
     { kind: 'log', x: 14, z: 150, length: 46, height: 0.9, endX: 10, rideOn: true, natural: 'ice' },

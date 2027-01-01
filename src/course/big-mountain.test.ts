@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setRails } from '../sim/rails';
-import { createRider, stepRider } from '../sim/rider';
+import { createRider, setDown, stepRider } from '../sim/rider';
 import { RAILS, TERRAIN, loadCourse, surfaceAt } from '../sim/terrain';
 import { BIG_MOUNTAIN } from './big-mountain';
 import { FIRST_CHAIR } from './first-chair';
@@ -94,6 +94,23 @@ describe('big mountain', () => {
       const r = ride(false, undefined, tuck);
       expect(r.finished).toBe(true);
       expect(r.fell + r.crashes).toBe(0);
+    }
+  });
+
+  it('carries a rider along the containers and the roofs of the scrap yard', () => {
+    const yard = BIG_MOUNTAIN.sections.find((s) => s.name === 'Scrap Yard')!.z;
+    for (const [from, to] of [[20, 177], [225, 370]]) {
+      const ramp = TERRAIN.kickers.find((k) => k.z > yard + from && k.x > 10)!;
+      const r = createRider();
+      const x = TERRAIN.centerX(yard + from) + ramp.x;
+      setDown(r, x, yard + from, 28);
+      let low = Infinity;
+      while (r.pos.z < yard + to && r.time < 20) {
+        stepRider(r, pilot(r, ramp.x, false), 1 / 120);
+        expect(r.events).not.toContain('crash');
+        if (r.pos.z > ramp.z + ramp.length) low = Math.min(low, r.pos.y - TERRAIN.baseHeight(r.pos.x, r.pos.z));
+      }
+      expect(low).toBeGreaterThan(1.2);
     }
   });
 

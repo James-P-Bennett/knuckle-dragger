@@ -77,12 +77,10 @@ export const TALL_TIMBER: Piece = {
   stands: [
     { x: 16, z: 40, count: 6, spread: 4 },
     { x: -17, z: 70, count: 5, spread: 4 },
-    { x: 18, z: 130, count: 4, spread: 4 },
     { x: -17, z: 180, count: 5, spread: 4 },
     { x: -27, z: 300, count: 5, spread: 4 },
     { x: -27, z: 410, count: 5, spread: 4 },
-    { x: 34, z: 360, count: 4, spread: 3 },
-    { x: 34, z: 470, count: 4, spread: 3 },
+    { x: 37, z: 490, count: 4, spread: 3 },
     { x: 17, z: 720, count: 6, spread: 4 },
     { x: -20, z: 745, count: 4, spread: 4 },
     { x: 16, z: 800, count: 6, spread: 4 },
@@ -91,7 +89,7 @@ export const TALL_TIMBER: Piece = {
   rocks: [{ x: -20, z: 560, radius: 2.4 }],
   rails: [
     // Two trunks on the shelf, and one in the creek.
-    { kind: 'log', x: 25, z: 290, length: 46, height: 1, endX: 23, rideOn: true, natural: 'tree' },
+    { kind: 'log', x: 25, z: 290, length: 46, height: 1, endX: 28, rideOn: true, natural: 'tree' },
     { kind: 'log', x: 25, z: 400, length: 52, height: 1.2, endX: 27, rideOn: true, natural: 'tree' },
     { kind: 'log', x: -4, z: 480, length: 44, height: 1, endX: -9, rideOn: true, natural: 'tree' },
   ],
