@@ -13,5 +13,5 @@ export function pilot(r: Rider, offset = 0, tuck = true): Input {
   // Lean against the side slope, or a bank slowly pulls the rider down.
   const n = normal(r.pos.x, r.pos.z);
   const err = wantYaw - r.yaw - n.x * 0.12;
-  return { steer: r.grounded ? clamp(-err * 3, -1, 1) : 0, tuck, brake: false, jump: false, trick: 0, super: false };
+  return { steer: r.grounded ? clamp(-err * 3, -1, 1) : 0, tuck: tuck && r.grounded, brake: false, jump: false, trick: 0, super: false };
 }

@@ -5,17 +5,18 @@
 //   audio.frame(dt, listener);          // every frame
 //   audio.player.update(state, dt);     // every frame, state from rideStateOf()
 //   audio.world.update(place, dt);      // every frame: trees, fog, crowd, lift
-//   audio.riderEvents(rider, 'board');  // every simulation step: jumps, landings, crashes
+//   audio.riderEvents(rider, 'board');  // every simulation step: everything in RiderEvent
 //   audio.event('punch', { at });       // anything else that happens. The list is in events.ts
-//   audio.mixer.playVoice(clip, { at }) // a rider talking
+//   audio.mixer.playVoice(clip, { at, priority }) // a rider talking, null if someone more urgent is
 
 import { Bank } from './bank';
 import { EventName, EventOptions, EventSounds } from './events';
-import { landPower } from './from-rider';
+import { railOf } from './from-rider';
+import { soundsFor } from './rider-sounds';
 import { Listener, Mixer, Point, Voice } from './mixer';
 import { MusicPlayer } from './music';
 import { RideSound } from './ride';
-import type { Ride, Surface } from './ride-mix';
+import type { Rail, Ride, Surface } from './ride-mix';
 import { WorldSound, WorldState } from './world';
 import type { Rider } from '../sim/rider';
 
@@ -85,15 +86,22 @@ export class GameAudio {
     return this.events.bleep(seconds, o);
   }
 
-  /** Turn the simulation's own events into sound. Call after every step. Give `at` for a rival. */
-  riderEvents(r: Rider, ride: Ride, at?: Point, surface: Surface = 'packed'): void {
-    const o = { ride, at, surface };
-    for (const e of r.events) {
-      if (e === 'jump') this.event('jump', { ...o, power: 0.7 });
-      else if (e === 'land') this.event('land', { ...o, power: landPower(r.lastAir) });
-      else if (e === 'crash') this.event('crash', { ...o, power: Math.min(1, 0.3 + Math.hypot(r.vel.x, r.vel.z) / 20) });
+  /**
+   * Turn the simulation's own events into sound. Call after every step. Give `at` for a rival:
+   * then only what a bystander could hear is played, never the score sounds.
+   * `podium` picks the finish flourish once races have places.
+   */
+  riderEvents(r: Rider, ride: Ride, at?: Point, surface: Surface = 'packed', podium = true): void {
+    if (r.events.length === 0) return;
+    if (r.rail) this.rails.set(r, railOf(r) ?? 'metal');
+    const rail = this.rails.get(r) ?? 'metal';
+    for (const c of soundsFor(r, podium)) {
+      if (at && c.scoring) continue;
+      this.event(c.name, { ride, at, surface, rail, power: c.power, step: c.step });
     }
   }
+  /** The last rail each rider touched, since leaving it clears it from the rider. */
+  private rails = new WeakMap<Rider, Rail>();
 
   readonly world = {
     update: (s: WorldState, dt: number): void => {

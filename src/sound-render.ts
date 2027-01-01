@@ -51,11 +51,11 @@ const say = (n: EventName, power = 0.6, x?: number) => (a: GameAudio): void => a
 const raceCues = cues([
   [0.5, say('count')], [1.5, say('count')], [2.5, say('count')], [3.5, say('go')], [3.6, say('cheer', 0.8)],
   [11, say('passby', 1, -4)], [11.6, say('passby', 1, 4)], [12.4, say('passby', 0.7, -5)], [13, say('checkpoint')],
-  [16, say('jump', 0.7)], [16.3, say('spin')], [16.7, say('grab')], [17.6, say('land', 0.45)], [17.7, say('trick')],
-  [20, say('jump', 0.4)], [22.6, say('land', 0.1)], [22.8, (a) => a.event('trick', { step: 2 })], [23.5, say('bank')],
+  [16, say('jump', 0.7)], [16.7, say('grab')], [17.6, say('land', 0.45)], [17.7, say('trick')],
+  [20, say('jump', 0.4)], [20.4, say('rail')], [21.5, say('swap')], [22.5, say('railEnd')], [22.6, say('land', 0.1)], [22.8, (a) => a.event('trick', { step: 2 })], [23.5, say('bank')],
   [25, say('grabRider')], [25.5, say('windup')], [25.8, say('block')], [26.3, say('windup')], [26.6, say('punch', 0.8)], [27.3, say('knockout')], [27.5, say('ooh', 0.8)],
   [30, say('itemBox')], [31.5, say('rocketWax')], [34, say('snowball')], [34.5, say('snowballHit', 0.6, 9)],
-  [44, say('meterFull')], [46, say('jump', 1)], [46.3, say('super')], [49, say('land', 1)], [49.2, say('cheer', 1)],
+  [44, say('meterFull')], [46, say('jump', 1)], [46.3, say('super')], [49, say('land', 1)], [49, say('perfect')], [49.2, say('cheer', 1)],
   [52, say('crash', 0.8)], [52.2, say('gasp')], [57, say('finish')], [57.2, say('cheer', 1)],
 ]);
 SCRIPTS.race = {
@@ -71,7 +71,7 @@ SCRIPTS.race = {
     const fog = Math.max(0, Math.min(1, t < 40 ? (t - 36) / 2 : (44 - t) / 2));
     const rail = t >= 20.4 && t < 22.5 ? 'metal' : null;
     a.player.update({
-      ...STILL, speed, rail, airTime, grounded: airTime === 0, down: t > 52 && t < 54,
+      ...STILL, speed, rail, airTime, grounded: airTime === 0, turned: airTime * 6, chopper: t > 46.6 && t < 48.4, down: t > 52 && t < 54,
       edge: airTime || rail ? 0 : Math.sin(go * 1.3) * 0.9, tuck: t > 31.5 && t < 35,
       surface: t > 36 && t < 44 ? only('powder') : only('packed'),
     }, dt);
@@ -97,7 +97,7 @@ SCRIPTS.pack = (() => {
   } satisfies Script;
 })();
 
-const bank = new Bank();
+const bank = new Bank(true);
 export async function renderRide(name: string): Promise<Float32Array[]> {
   const script = SCRIPTS[name];
   await bank.load();

@@ -49,6 +49,7 @@ export interface RailSpec {
   height: number;
   endX?: number; // offset at the far end, same as x if left out
   endHeight?: number;
+  rideOn?: boolean; // starts low, so no jump is needed to get on
 }
 
 export interface FogZone {

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BANK } from './bank.gen';
-import { SOUND_NAMES, URLS, filesOf, pickTake } from './bank';
-import { duckTarget, place } from './mixer';
+import { SOUND_NAMES, isApproved, URLS, filesOf, pickTake } from './bank';
+import { duckTarget, place, voiceWins } from './mixer';
+import { RIDER_EVENTS, soundsFor } from './rider-sounds';
+import { startGrind } from '../sim/grind';
+import { setRails } from '../sim/rails';
+import { NO_INPUT, createRider, type Rider, type RiderEvent } from '../sim/rider';
 import { chainRate } from './events';
-import { landPower } from './from-rider';
+import { landPower, rideStateOf } from './from-rider';
 import { moodTarget, moveToward, nextBar } from './music';
 import { QUIET_WORLD, fogTone, worldMix } from './world';
 import { LayerName, RideState, STILL, knockRate, rideMix } from './ride-mix';
@@ -83,6 +87,10 @@ describe('mixer math', () => {
 });
 
 describe('sound files', () => {
+  it('lets only the approved sounds into the game', () => {
+    expect(SOUND_NAMES.filter(isApproved).sort()).toEqual(
+      ['bleep', 'spin', 'super', 'ui-back', 'ui-move', 'ui-no', 'ui-pick', 'ui-start', 'ui-tab', 'unlock']);
+  });
   it('has a file for every take', () => {
     for (const n of SOUND_NAMES) for (const f of filesOf(n)) expect(URLS[f], f).toBeTruthy();
     expect(SOUND_NAMES.length).toBe(Object.keys(BANK).length);
@@ -121,5 +129,35 @@ describe('events, world and music rules', () => {
     expect(target).toBe(1);
     expect(moveToward(0, target, 1)).toBeLessThan(0.2);
     expect(moveToward(1, 0, 1)).toBeLessThan(1);
+  });
+});
+
+describe('simulation events', () => {
+  const rider = (...events: RiderEvent[]): Rider => ({ ...createRider(), events });
+  it('gives every event a sound, except leaving the snow', () => {
+    for (const e of RIDER_EVENTS) expect(soundsFor(rider(e)).length, e).toBe(e === 'air' ? 0 : 1);
+  });
+  it('raises the tick with the multiplier', () => {
+    const r = rider('trick');
+    const steps = [1, 2, 5].map((mult) => soundsFor({ ...r, score: { ...r.score, mult } })[0].step);
+    expect(steps).toEqual([0, 1, 4]);
+  });
+  it('does not land on snow when catching a rail', () => {
+    expect(soundsFor(rider('land', 'rail')).map((s) => s.name)).toEqual(['rail']);
+  });
+  it('keeps the meter quiet in a crash', () => {
+    expect(soundsFor(rider('crash', 'lost', 'unlit')).map((s) => s.name)).toEqual(['crash', 'chainLost']);
+  });
+  it('hears a grind, not the wind of a jump, on a real rail', () => {
+    setRails([{ kind: 'log', radius: 0.3, points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 50 }] }]);
+    const r = { ...createRider(), grounded: false, airTime: 2, vel: { x: 0, y: 0, z: 20 } };
+    r.rail = startGrind(0, 5, 1, 20, { x: 0, y: 0, z: 0 }, 0, false, 0);
+    const s = rideStateOf(r, NO_INPUT, 'board');
+    expect(s).toMatchObject({ rail: 'wood', grounded: true, airTime: 0 });
+    expect(rideMix(s)['grind-wood'].gain).toBeGreaterThan(0.3);
+    expect(rideMix(s)['air-rush'].gain).toBe(0);
+  });
+  it('lets only a more urgent line cut in', () => {
+    expect([voiceWins(0, undefined), voiceWins(2, 1), voiceWins(1, 1), voiceWins(0, 1)]).toEqual([true, true, false, false]);
   });
 });

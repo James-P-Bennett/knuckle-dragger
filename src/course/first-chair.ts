@@ -75,8 +75,8 @@ export const FIRST_CHAIR: Course = {
     { z: 4180, v: 0.28 },
     { z: 4330, v: 0.42 },
     { z: 4560, v: 0.36 },
-    { z: 4650, v: 0.46 },
-    { z: 4800, v: 0.3 },
+    { z: 4700, v: 0.5 },
+    { z: 4830, v: 0.28 },
     { z: 4900, v: 0.22 },
   ],
 
@@ -143,7 +143,7 @@ export const FIRST_CHAIR: Course = {
     // Scrap Yard: a hip into the last set of rails.
     { x: -20, z: 3905, halfWidth: 5, length: 14, height: 2.4 },
     // Last Call.
-    { x: 0, z: 4586, halfWidth: 21, length: 30, height: 7.2 },
+    { x: 0, z: 4582, halfWidth: 21, length: 34, height: 10 },
   ],
 
   stands: [
@@ -170,7 +170,7 @@ export const FIRST_CHAIR: Course = {
     { x: 27, z: 320, radius: 2.2 },
     { x: -27, z: 590, radius: 2.4 },
     { x: 17, z: 1160, radius: 1.8 },
-    { x: -17, z: 1385, radius: 2 },
+    { x: 19, z: 1440, radius: 2 },
     { x: 20, z: 2960, radius: 2.2 },
     { x: -20, z: 3170, radius: 2.4 },
     { x: 16, z: 3330, radius: 2 },
@@ -179,20 +179,20 @@ export const FIRST_CHAIR: Course = {
 
   rails: [
     // One to meet early, on the calm snow after the jump line.
-    { kind: 'log', x: 12, z: 2690, length: 28, height: 0.7 },
+    { kind: 'log', x: 12, z: 2690, length: 28, height: 0.7, rideOn: true },
     // First set: three easy lanes.
-    { kind: 'box', x: 0, z: 3590, length: 26, height: 0.6 },
-    { kind: 'rail', x: -14, z: 3596, length: 34, height: 0.8 },
-    { kind: 'log', x: 14, z: 3596, length: 32, height: 0.8 },
+    { kind: 'box', x: 0, z: 3590, length: 26, height: 0.6, rideOn: true },
+    { kind: 'rail', x: -14, z: 3596, length: 34, height: 0.8, rideOn: true },
+    { kind: 'log', x: 14, z: 3596, length: 32, height: 0.8, rideOn: true },
     // Second set: longer, and the side lanes lead back to the middle.
     { kind: 'rail', x: 18, z: 3690, length: 64, height: 0.9, endX: 9 },
     { kind: 'rail', x: -18, z: 3690, length: 64, height: 0.9, endX: -9 },
     // Third set: one rail into the next.
-    { kind: 'box', x: 7, z: 3800, length: 24, height: 0.7 },
+    { kind: 'box', x: 7, z: 3800, length: 24, height: 0.7, rideOn: true },
     { kind: 'rail', x: 7, z: 3836, length: 46, height: 1 },
     { kind: 'log', x: -9, z: 3806, length: 44, height: 0.8 },
     // The long one.
-    { kind: 'rail', x: 16, z: 3920, length: 150, height: 1, endX: 4, endHeight: 1.3 },
+    { kind: 'rail', x: 16, z: 3920, length: 150, height: 1, endX: 4, endHeight: 1.3, rideOn: true },
     { kind: 'box', x: -8, z: 3985, length: 30, height: 0.7 },
     { kind: 'rail', x: -14, z: 4040, length: 56, height: 0.9, endX: -8 },
   ],

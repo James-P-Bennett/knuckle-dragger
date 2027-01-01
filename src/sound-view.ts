@@ -2,13 +2,15 @@
 // every event on a button, and the four volumes.
 
 import { BUSES, EVENTS, EVENT_NAMES, GameAudio, QUIET_WORLD, RideState, STILL, rideStateOf, type Point, type Ride, type Surface } from './audio';
+import { Bank } from './audio/bank';
 import { testTrack } from './sound-placeholder';
 import { Input, NO_INPUT, Rider, createRider, stepRider } from './sim/rider';
+import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { HALF_WIDTH, KICKERS, TREES, centerX } from './sim/terrain';
 import { SCRIPTS, renderRide } from './sound-render';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
-const audio = new GameAudio();
+const audio = new GameAudio(undefined, new Bank(true)); // the demo keeps the rejected sounds, to compare against
 const ready = audio.start();
 
 type Mode = 'auto' | 'keys' | 'hand' | 'off';
@@ -20,7 +22,7 @@ const hand = { speed: 20, edge: 0, brake: 0 };
 let handAir = -1; // seconds in the air by hand, below zero on the ground
 
 const keys = new Set<string>();
-const PLAY_KEYS = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+const PLAY_KEYS = ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyK', 'KeyL', 'KeyI'];
 window.addEventListener('keydown', (e) => {
   if (!PLAY_KEYS.includes(e.code) || e.target instanceof HTMLInputElement) return;
   e.preventDefault();
@@ -29,6 +31,8 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
+
+const trickKeys = (): number => (keys.has('KeyJ') ? KEY_J : 0) | (keys.has('KeyK') ? KEY_K : 0) | (keys.has('KeyL') ? KEY_L : 0);
 
 // ---------- controls ----------
 function buttons<T extends string>(box: HTMLElement, items: readonly (readonly [T, string])[], now: () => T, pick: (v: T) => void): () => void {
@@ -119,7 +123,7 @@ for (const group of new Set(EVENT_NAMES.map((n) => EVENTS[n].group))) {
       if (n === 'trick') step++;
       else if (n === 'bank' || n === 'chainLost') step = 0;
       const at = group === 'Crowd' || group === 'Menus' ? undefined : SPOTS[spot];
-      audio.event(n, { power, ride, at, step: step - 1, surface: snow === 'mixed' ? 'packed' : snow });
+      audio.event(n, { power, ride, at, step: Math.max(0, step - 1), surface: snow === 'mixed' ? 'packed' : snow });
     };
     box.append(b);
   }
@@ -145,7 +149,7 @@ function pilot(r: Rider): Input {
     tuck: beat < 5,
     brake: beat > 10.6 && beat < 11.5,
     jump: beat > 7 && beat < 7.6,
-    trick: 0,
+    trick: !r.grounded && !r.rail && r.airTime > 0.25 && r.airTime < 0.7 ? KEY_K : 0,
     super: false,
   };
 }
@@ -153,7 +157,8 @@ const held = (...k: string[]): boolean => k.some((c) => keys.has(c));
 function keyInput(): Input {
   return {
     steer: (held('KeyD', 'ArrowRight') ? 1 : 0) - (held('KeyA', 'ArrowLeft') ? 1 : 0),
-    tuck: held('KeyW', 'ArrowUp'), brake: held('KeyS', 'ArrowDown'), jump: held('Space'), trick: 0, super: false,
+    tuck: held('KeyW', 'ArrowUp'), brake: held('KeyS', 'ArrowDown'), jump: held('Space'),
+    trick: trickKeys(), super: held('KeyI'),
   };
 }
 function surfaceAt(z: number): Record<Surface, number> {
@@ -169,7 +174,7 @@ let acc = 0;
 let current: RideState = STILL;
 function advance(dt: number): void {
   if (mountainOn) audio.world.update(mountain, dt);
-  if (musicOn) audio.music.update({ speed: Math.min(1, current.speed / 36), combo: Math.min(1, step / 8), air: current.airTime, fog: mountain.fog }, dt);
+  if (musicOn) audio.music.update({ speed: Math.min(1, current.speed / 36), combo: Math.min(1, Math.max(step, rider.score.mult) / 8), air: current.airTime, fog: mountain.fog }, dt);
   if (mode === 'off') { current = STILL; return; }
   if (mode === 'hand') {
     if (handAir >= 0) handAir += dt;
@@ -242,7 +247,7 @@ function frame(now: number): void {
   drawMap();
   drawMeter();
   const air = current.grounded ? 'on the snow' : `in the air ${current.airTime.toFixed(1)} s`;
-  $('state').textContent = mode === 'off' ? 'Pick a way to ride. Keys: A D steer, W tuck, S brake, Space jump.'
+  $('state').textContent = mode === 'off' ? 'Pick a way to ride. Keys: A D steer, W tuck, S brake, Space jump, J K L grabs, I super move.'
     : `${Math.round(current.speed * 3.6)} km/h, ${air}, ${audio.mixer.count} sounds playing`;
   frames++;
   requestAnimationFrame(frame);

@@ -13,7 +13,7 @@ Eight riders, four on boards and four on skis. Four are women. Names, looks and 
 
 | Rider | Known as | Rides | Personality |
 | --- | --- | --- | --- |
-| Brayden Pike | The Ankle Biter | Board | Tiny, bratty 18 year old with a huge ego. Quick, cheap shots, easy to throw. |
+| Moss Delaney | The Lookout | Board | Slow talking, loose riding and paranoid. Foil under the beanie. Backs down from fights. |
 | Serenity Vale | Namaste | Skis | Preaches inner peace until she snaps, turns red and gets bleeped. |
 | Vadim Sokolov | The Boss | Board | Quiet giant in a suit and fur hat. Slow to anger, terrifying when he gets there. |
 | Bex Quinn | The Streamer | Skis | Cameras on her head and poles. Talks to a chat nobody has seen. |
@@ -27,7 +27,7 @@ Eight riders, four on boards and four on skis. Four are women. Names, looks and 
 * All swearing in the game is covered by long bleeps, like a reality show.
 * Everyone in the cast is an adult.
 * All eight are built by one model builder from simple rounded shapes, so they share proportions, one face system and the same fight damage marks: black eye, nosebleed, bandage and missing teeth.
-* The look is flat color bands with inked outlines, per decision 0008.
+* The look is the comic book style of decision 0008.
 * The concept viewer is `cast.html`. In the game, keys 1 to 8 swap the rider.
 
 ## Rules check
@@ -39,3 +39,7 @@ Eight riders, four on boards and four on skis. Four are women. Names, looks and 
 
 * Riders do not have animation yet. They hold one riding pose.
 * Each rider draws as many separate shapes. These get merged before racing against a full field.
+
+## Revision, January 1
+
+The first rider was a bratty 18 year old called Brayden Pike. Hazmad judged the model and the idea and replaced him with Moss Delaney, age 26. The other seven are unchanged. In code his id is still `brayden` for now.

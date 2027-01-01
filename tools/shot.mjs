@@ -65,7 +65,7 @@ const launch = (lit) =>
 const result = () => page.evaluate(() => ({ last: window.kd.rider().score.last, pot: window.kd.rider().score.pot, mult: window.kd.rider().score.mult, air: window.kd.rider().lastAir, spin: window.kd.rider().lastSpin, crashed: window.kd.rider().crashed > 0 }));
 await page.keyboard.up('KeyW');
 async function trick(name, keys, lit = false) {
-  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyT');
   await page.waitForTimeout(1200);
   await launch(lit);
   await page.waitForTimeout(80);
@@ -87,7 +87,7 @@ await trick('cannonball', ['KeyW', 'KeyI'], true);
 await trick('nap', ['KeyS', 'KeyI'], true);
 
 // Drop onto the first rail.
-await page.keyboard.press('KeyR');
+await page.keyboard.press('KeyT');
 await page.evaluate(() => {
   const r = window.kd.rider();
   const [a, b] = window.kd.rails()[0].points;
@@ -103,6 +103,32 @@ await page.keyboard.press('KeyK', { delay: 60 });
 await page.waitForTimeout(250);
 console.log('on rail', await page.evaluate(() => window.kd.rider().rail?.stance ?? null));
 await page.screenshot({ path: `${out}/rail.png` });
+const sound = () =>
+  page.evaluate(() => {
+    const a = window.kd.sound.audio;
+    const bins = new Uint8Array(a.mixer.meter.frequencyBinCount);
+    a.mixer.meter.getByteFrequencyData(bins);
+    return { state: a.ctx.state, playing: a.mixer.count, loudest: Math.max(...bins), failed: a.bank.failed };
+  });
+console.log('sound on the rail', JSON.stringify(await sound()));
+const goTo = (z) =>
+  page.evaluate((z) => {
+    const r = window.kd.rider();
+    Object.assign(r, { grounded: false, rail: null, crashed: 0 });
+    const p = window.kd.place(z);
+    r.pos = { ...p, y: p.y + 0.2 };
+    r.vel = { x: 0, y: 0, z: 22 };
+    r.yaw = 0;
+  }, z);
+for (const z of [900, 1800, 3000, 3560, 4540]) {
+  await goTo(z);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${out}/course-${z}.png` });
+}
+console.log('sound on the snow', JSON.stringify(await sound()), JSON.stringify(await page.evaluate('window.kd.info()')));
+await page.keyboard.press('KeyR');
+await page.waitForTimeout(300);
+console.log('back at checkpoint, z', await page.evaluate('Math.round(window.kd.rider().pos.z)'));
 const f0 = await page.evaluate('window.kd.frames()');
 await page.waitForTimeout(2000);
 const f1 = await page.evaluate('window.kd.frames()');
