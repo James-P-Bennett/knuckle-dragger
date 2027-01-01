@@ -1,15 +1,22 @@
-// The ride: one rider on the mountain with the full trick set, the camera and the main loop.
+// The game page: eight riders in the gate, a race down the mountain and the results, plus a free
+// ride with one sparring rival. The camera, the input and the main loop live here.
 
 import * as THREE from 'three';
 import { CAST } from './art/cast';
-import { buildCharacter } from './art/character';
 import { TrickHud } from './hud';
 import { getRails } from './sim/rails';
 import { crashScore } from './sim/combo';
-import { KEY_J, KEY_K, KEY_L, MOVES, MoveId } from './sim/tricks';
+import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { Input, NO_INPUT, Rider, TUNE, createRider, forward, stepRider } from './sim/rider';
+import { FightView } from './fight-view';
+import { RiderView } from './rider-view';
+import { Dir, Fight, FightInput, locked, newFight, stepPair } from './sim/fight';
+import { Sparring } from './sim/sparring';
+import { pilot } from './course/pilot';
+import { type Mode, Race } from './race/race';
+import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { PlayerSound } from './game-audio';
-import { TERRAIN, height, normal } from './sim/terrain';
+import { TERRAIN, height } from './sim/terrain';
 import { buildWorld } from './world/world';
 
 const STEP = 1 / 120;
@@ -28,36 +35,10 @@ const sound = new PlayerSound();
 sound.start();
 
 // ---------- the rider ----------
-const riderRoot = new THREE.Group();
-// Flips and super moves turn the rider around the middle of the body, not the feet.
-const PIVOT = 0.95;
-const tumble = new THREE.Group();
-tumble.position.y = PIVOT;
-riderRoot.add(tumble);
-const lean = new THREE.Group();
-lean.position.y = -PIVOT;
-tumble.add(lean);
+// One view for each cast member, built once. The player drives whichever one is picked.
+const field = CAST.map((c) => new RiderView(scene, c));
 let castIndex = 0;
-let body = new THREE.Group();
-function setCharacter(i: number): void {
-  castIndex = i;
-  const c = CAST[i];
-  const ch = buildCharacter(c.look, c.ride);
-  lean.clear();
-  lean.add(ch.root);
-  body = ch.body;
-}
-setCharacter(0);
-scene.add(riderRoot);
-
-// A soft shadow straight below the rider, so height over the snow is easy to read.
-const shadow = new THREE.Mesh(
-  new THREE.CircleGeometry(0.85, 24),
-  new THREE.MeshBasicMaterial({ color: 0x1c2f5c, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-);
-const shadowUp = new THREE.Vector3();
-const FLAT = new THREE.Vector3(0, 0, 1);
-scene.add(shadow);
+let view = field[castIndex];
 
 // Snow spray.
 const SPRAY = 240;
@@ -123,13 +104,26 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (!e.repeat) tapped.add(e.code);
   if (e.repeat) return;
+  if (stage === 'gate' && gateKey(e.code)) return;
+  if (e.code === 'KeyF') {
+    if (stage !== 'free') leaveRace();
+    toggleRival();
+  }
   if (e.code === 'KeyR') restart();
-  if (e.code === 'KeyT') reset();
+  if (e.code === 'KeyT') {
+    if (stage === 'free') reset();
+    else openGate();
+  }
+  if (e.code === 'Enter') {
+    if (stage === 'free' || race?.phase === 'done') openGate(stage !== 'free');
+    else if (race?.player?.finishTime != null) skipToResults();
+  }
+  if (e.code === 'KeyC') flipCamera();
   if (e.code === 'KeyM') say(sound.toggleMute() ? 'Sound off' : 'Sound on');
-  const pick = /^Digit([1-8])$/.exec(e.code);
-  if (pick) {
-    setCharacter(Number(pick[1]) - 1);
-    say(CAST[castIndex].name);
+  const pick = /^Digit([1-9])$/.exec(e.code);
+  if (pick && Number(pick[1]) <= CAST.length) {
+    if (stage === 'race') say('Press T to change rider at the gate');
+    else pickRider(Number(pick[1]) - 1);
   }
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -151,8 +145,163 @@ function readInput(): Input {
   };
 }
 
+/** A direction pressed on this very step. Holding a key does nothing in a fight. */
+function freshDir(): Dir | null {
+  if (tapped.has('KeyW') || tapped.has('ArrowUp')) return 'up';
+  if (tapped.has('KeyS') || tapped.has('ArrowDown')) return 'down';
+  if (tapped.has('KeyA') || tapped.has('ArrowLeft')) return 'left';
+  if (tapped.has('KeyD') || tapped.has('ArrowRight')) return 'right';
+  return null;
+}
+
 // ---------- game state ----------
+// At the gate the riders wait for Enter. A race runs from the countdown to the results. Free is a
+// ride with no race, alone or with the sparring rival.
+let stage: 'gate' | 'race' | 'free' = 'gate';
+let race: Race | null = null;
+let level = 1;
+let mode: Mode = 'race';
+let safeScore = 0; // points at the last checkpoint
+let seed = Math.floor(Math.random() * 100000);
+let auto = false; // the player rides itself, for the automated check
 let rider = createRider();
+
+function clearRide(): void {
+  checkpoint = -1;
+  safeScore = 0;
+  bestAir = 0;
+  topSpeed = 0;
+  shake = air01 = fight01 = 0;
+  camReady = false;
+  trickHud.reset();
+  say('');
+}
+
+/** A fresh field in the gate. With go set the countdown starts right away. */
+function openGate(go = false): void {
+  if (rival) removeRival();
+  race = new Race({ entrants: CAST, player: castIndex, mode, skill: LEVELS[level].skill, closeness: 0.6, seed });
+  rider = race.player!.sim;
+  view = field[castIndex];
+  const today = race;
+  field.forEach((v, i) => {
+    v.reset();
+    v.show3d(today.racerFor(i) !== null);
+    v.label('', camera, false);
+    v.ch.hold('gate', true);
+  });
+  clearRide();
+  stage = 'gate';
+  raceHud.showGate(CAST[castIndex], level, mode);
+  if (go) startRace();
+}
+
+function startRace(): void {
+  stage = 'race';
+  seed++; // the next one is a new race
+  camReady = false;
+  raceHud.start();
+  sound.audio.event('uiStart');
+}
+
+/** Keys that mean something else while waiting in the gate. True when the key was used. */
+function gateKey(code: string): boolean {
+  const by = code === 'KeyD' || code === 'ArrowRight' ? 1 : code === 'KeyA' || code === 'ArrowLeft' ? -1 : 0;
+  const harder = code === 'KeyW' || code === 'ArrowUp' ? 1 : code === 'KeyS' || code === 'ArrowDown' ? -1 : 0;
+  if (code === 'Enter') startRace();
+  else if (by) pickRider((castIndex + by + CAST.length) % CAST.length);
+  else if (harder) {
+    level = Math.max(0, Math.min(LEVELS.length - 1, level + harder));
+    sound.audio.event('uiMove');
+    openGate();
+  } else if (code === 'KeyE') {
+    mode = mode === 'race' ? 'tricks' : 'race';
+    sound.audio.event('uiMove');
+    openGate();
+  } else return false;
+  return true;
+}
+
+function pickRider(i: number): void {
+  if (stage === 'gate') {
+    castIndex = i;
+    sound.audio.event('uiMove');
+    return openGate();
+  }
+  view.reset();
+  view.show3d(false);
+  castIndex = i;
+  view = field[i];
+  view.reset();
+  view.show3d(true);
+  say(CAST[i].name);
+}
+
+/** Drop out of the race and keep riding from here, with nobody else on the hill. */
+function leaveRace(): void {
+  stage = 'free';
+  race = null;
+  raceHud.hide();
+  field.forEach((v, i) => {
+    v.label('', camera, false);
+    v.show3d(i === castIndex);
+  });
+  view.ch.hold(null);
+  camReady = false;
+  if (rider.finished) reset();
+}
+
+/** Let the clock run out on the riders still on the hill. */
+function skipToResults(): void {
+  if (!race) return;
+  race.settle();
+  say('');
+  raceHud.showResults(race);
+}
+
+// One opponent to try the fight against. F brings them in and sends them away.
+interface Rival { sim: Rider; view: RiderView; brain: Sparring; input: Input; ride: 'board' | 'skis' }
+let rival: Rival | null = null;
+let fight = newFight();
+let downed = false;
+const fightView = new FightView(sound.audio);
+
+/** Put the rival next to the player, moving the same way. */
+function placeRival(): void {
+  if (!rival) return;
+  const sim = createRider();
+  const z = Math.max(6, rider.pos.z - 1);
+  const x = rider.pos.x + (rider.pos.x > TERRAIN.centerX(z) ? -5 : 5);
+  sim.pos = { x, y: height(x, z), z };
+  sim.vel = { x: rider.vel.x, y: 0, z: rider.vel.z };
+  sim.yaw = Math.atan2(rider.vel.x, rider.vel.z || 1);
+  rival.sim = sim;
+  rival.brain = new Sparring();
+  fight = newFight();
+  fight.rest = 1;
+}
+
+function removeRival(): void {
+  rival?.view.dispose();
+  rival = null;
+  fight = newFight();
+  view.turn = 0;
+  view.ch.aim(null);
+  view.ch.hold(null);
+}
+
+function toggleRival(): void {
+  if (rival) {
+    removeRival();
+    return say('Rival gone');
+  }
+  const joe = CAST.findIndex((m) => m.id === 'joe');
+  const c = CAST[castIndex === joe ? 0 : joe];
+  rival = { sim: createRider(), view: new RiderView(scene, c), brain: new Sparring(), input: NO_INPUT, ride: c.ride };
+  fightView.rival = c.name.split(' ')[0];
+  placeRival();
+  say(`${c.name} wants a word. Steer in to grab`);
+}
 let checkpoint = -1;
 let bestAir = 0;
 let topSpeed = 0;
@@ -164,49 +313,96 @@ let camReady = false;
 
 /** Back to the last checkpoint, rolling. The score stays but an open chain is lost. */
 function restart(): void {
-  if (checkpoint < 0 || rider.finished) return reset();
+  if (stage === 'race') {
+    // The field does not wait, so there is nothing to go back to before the first checkpoint.
+    if (rider.finished || race?.phase !== 'running') return;
+    if (checkpoint < 0) return openGate(true);
+  } else if (stage === 'gate') return;
+  else if (checkpoint < 0 || rider.finished) return reset();
   const { z, x } = TERRAIN.checkpoints[checkpoint];
-  const old = rider;
-  rider = createRider();
-  rider.time = old.time;
-  rider.score = old.score;
+  // The race holds on to this rider, so change it in place.
+  const { time, score } = rider;
+  Object.assign(rider, createRider(), { time, score });
+  // In a trick event, going back must not be a way to score the same jump over and over.
+  if (race?.setup.mode === 'tricks') score.total = safeScore;
   crashScore(rider.score, []);
   const slope = TERRAIN.centerSlope(z);
   const k = 14 / Math.hypot(slope, 1);
   rider.pos = { x, y: height(x, z), z };
   rider.vel = { x: slope * k, y: 0, z: k };
   rider.yaw = Math.atan2(slope, 1);
+  placeRival();
   camReady = false;
   say('');
 }
 
 function reset(): void {
-  checkpoint = -1;
   rider = createRider();
-  trickHud.reset();
-  bestAir = 0;
-  topSpeed = 0;
-  camReady = false;
-  say('');
+  placeRival();
+  fightView.heal(rival ? [view, rival.view] : [view]);
+  clearRide();
 }
 
 const hud = document.getElementById('hud')!;
 const msg = document.getElementById('msg')!;
 const trickHud = new TrickHud();
+const raceHud = new RaceHud();
 function say(text: string, seconds = 1.6): void {
   message = text;
   messageTime = seconds;
   msg.textContent = text;
 }
 
+/** What the race itself has to say about this step. */
+function raceEvents(r: Race): void {
+  const me = r.player!;
+  for (const e of r.events) {
+    if (e.type === 'count') {
+      raceHud.shout(String(e.left), 1);
+      sound.audio.event('count');
+    } else if (e.type === 'go') {
+      raceHud.shout('GO!', 0.9);
+      sound.audio.event('go');
+      for (const v of field) v.ch.hold(null);
+    } else if (e.type === 'pass') sound.audio.event(e.place < lastPlace ? 'passed' : 'gotPassed');
+    else if (e.type === 'bump' && (e.a === me.index || e.b === me.index) && e.force > 2) {
+      say(`Bumped ${firstName(r.racers[e.a === me.index ? e.b : e.a].member)}!`, 1);
+    } else if (e.type === 'finish' && e.who === me.index) {
+      // In a trick event the place is open until everyone is down.
+      raceHud.shout(r.setup.mode === 'race' ? `${ordinal(e.place)}!` : 'Finish!', 3);
+      say('Enter for the results', 9999);
+    } else if (e.type === 'done') {
+      say('');
+      raceHud.showResults(r);
+    }
+  }
+  lastPlace = me.place;
+}
+let lastPlace = 0;
+
 function tick(): void {
-  const input = rider.finished ? { ...NO_INPUT, brake: rider.grounded } : readInput();
+  if (stage === 'gate') {
+    tapped.clear();
+    return;
+  }
+  const { x, z } = rider.pos;
+  const input = auto && !rider.finished ? pilot(rider) : rider.finished ? { ...NO_INPUT, brake: rider.grounded } : readInput();
+  const fists: FightInput = { press: freshDir(), bail: tapped.has('ShiftLeft') || tapped.has('ShiftRight') };
   tapped.clear();
-  stepRider(rider, input, STEP);
-  sound.step(rider, CAST[castIndex].ride);
+  if (race) {
+    race.step(input, STEP);
+    raceEvents(race);
+    for (const r of race.racers) if (!r.isPlayer) sound.audio.riderEvents(r.sim, r.member.ride, r.sim.pos);
+  } else if (rival) {
+    rival.input = rival.brain.ride(rival.sim, rider, fight, STEP);
+    stepPair(fight, [rider, rival.sim], [input, rival.input], [fists, rival.brain.fists(fight)], STEP);
+    sound.audio.riderEvents(rival.sim, rival.ride, rival.sim.pos);
+  } else stepRider(rider, input, STEP);
+  sound.step(rider, CAST[castIndex].ride, !race || race.player!.place <= 3);
   const gate = TERRAIN.checkpoints[checkpoint + 1];
   if (gate && rider.pos.z > gate.z) {
     checkpoint++;
+    safeScore = rider.score.total;
     sound.audio.event('checkpoint');
     say(gate.name);
   }
@@ -220,11 +416,21 @@ function tick(): void {
       emitSpray(rider, 90, 0);
       say('Wipeout!');
       shake = 0.5;
-    } else if (e === 'finish') {
+    } else if (e === 'fell') {
+      say('Mind the gap!');
+      shake = 0.5;
+    } else if (e === 'finish' && !race) {
       say(`Finished in ${rider.time.toFixed(1)} s with ${rider.score.total.toLocaleString('en-US')} points. R to ride again`, 9999);
     }
   }
+  if (rival && fight.events.length) {
+    fightView.step(fight, [view, rival.view], say);
+    if (fight.events.includes('knockdown')) downed = true;
+    if (fight.events.includes('hit') || fight.events.includes('knockdown')) shake = Math.max(shake, 0.25);
+  }
   trickHud.events(rider);
+  // Put down somewhere else: cut to it, a swing across the hill would only confuse.
+  if (Math.hypot(rider.pos.x - x, rider.pos.z - z) > 3) camReady = false;
   if (rider.rail && Math.random() < 0.4) emitSpray(rider, 1, Math.random() < 0.5 ? -1 : 1, 0.35);
   if (rider.grounded && speed > 6) {
     const carve = Math.abs(rider.lean);
@@ -232,72 +438,51 @@ function tick(): void {
   }
 }
 
-// Rough poses until the riders have a skeleton: tilt x, twist y, roll z, squash.
-const POSES: Record<MoveId, [number, number, number, number]> = {
-  snack: [0.75, 0, 0.1, 0.3],
-  wallet: [0, 0.9, 0.35, 0.28],
-  itch: [-0.7, 0, -0.1, 0.3],
-  shoe: [0.85, 0.5, 0.2, 0.42],
-  back: [-0.55, 0.9, -0.5, 0.36],
-  pretzel: [0.2, 1.5, 0.6, 0.45],
-  helicopter: [0, 0, 0, 0.05],
-  cannonball: [0, 0, 0, 0],
-  nap: [0, 0, 0, 0],
+// Two chase cameras to compare. C flips between them. Distances in meters, angles in degrees.
+const CAMERAS = {
+  wide: { dist: 7.5, perSpeed: 0.06, up: 2.6, clear: 1.2, fov: 62, open: 24, rate: 0.42, follow: 9 },
+  close: { dist: 5.2, perSpeed: 0, up: 1.7, clear: 0.9, fov: 55, open: 13, rate: 0.3, follow: 15 },
 };
-const pose = [0, 0, 0, 0];
-const flipQ = new THREE.Quaternion();
-const rootInv = new THREE.Quaternion();
-let show = 0; // extra body rotation in a super move, eased out when it ends
-let laid = 0; // how far a super move has tipped the rider over
-let laidKind: MoveId = 'helicopter';
+let chase: keyof typeof CAMERAS = 'wide';
+function flipCamera(): void {
+  chase = chase === 'wide' ? 'close' : 'wide';
+  say(chase === 'wide' ? 'Old camera' : 'New camera');
+}
+
 let shake = 0;
 let air01 = 0;
+let fight01 = 0;
+let rimY = 0; // camera height before a fall
 
-const up = new THREE.Vector3();
-const fwd = new THREE.Vector3();
-const rightV = new THREE.Vector3();
-const basis = new THREE.Matrix4();
 const look = new THREE.Vector3();
 const want = new THREE.Vector3();
+const mid = new THREE.Vector3();
+const back = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Every rider in the race, posed by what they pressed on the last step. */
+function drawField(r: Race, dt: number): void {
+  for (const q of r.racers) {
+    const s = q.sim;
+    const v = field[q.entrant];
+    v.update(s, q.lastInput, dt);
+    v.label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
+  }
+}
 
 function draw(dt: number): void {
-  // Rider pose.
-  const n = rider.grounded ? normal(rider.pos.x, rider.pos.z) : { x: 0, y: 1, z: 0 };
-  // Ease the up direction so takeoffs and touchdowns do not snap.
-  want.set(n.x, n.y, n.z);
-  up.lerp(want, up.lengthSq() === 0 ? 1 : 1 - Math.exp(-(rider.grounded ? 25 : 8) * dt)).normalize();
+  if (race) drawField(race, dt);
+  else if (rival) {
+    const views: [RiderView, RiderView] = [view, rival.view];
+    const riders: [Rider, Rider] = [rider, rival.sim];
+    fightView.pose(fight, views, riders, dt);
+    view.update(rider, locked(fight) ? NO_INPUT : readInput(), dt);
+    rival.view.update(rival.sim, rival.input, dt);
+    fightView.after(fight, views, riders, downed);
+    downed = false;
+  } else view.update(rider, readInput(), dt);
+  fightView.draw(fight, dt);
   const f = forward(rider);
-  fwd.set(f.x, f.y, f.z).addScaledVector(up, -(f.x * up.x + f.y * up.y + f.z * up.z)).normalize();
-  rightV.crossVectors(up, fwd).normalize();
-  basis.makeBasis(rightV, up, fwd);
-  riderRoot.quaternion.setFromRotationMatrix(basis);
-  riderRoot.position.set(rider.pos.x, rider.pos.y, rider.pos.z);
-  lean.rotation.z = rider.lean * 0.5;
-  const move = rider.air.move && rider.air.move.phase !== 'recover' ? rider.air.move.id : null;
-  const ease = 1 - Math.exp(-16 * dt);
-  for (let i = 0; i < 4; i++) pose[i] += ((move ? POSES[move][i] : 0) - pose[i]) * ease;
-  const inSuper = move !== null && MOVES[move].isSuper;
-  if (inSuper) {
-    laidKind = move;
-    show = rider.air.showAngle;
-  } else show += (Math.round(show / (Math.PI * 2)) * Math.PI * 2 - show) * ease;
-  laid += ((inSuper ? 1 : 0) - laid) * (1 - Math.exp(-9 * dt));
-  if (laidKind === 'helicopter') tumble.rotation.set(-laid * 1.45, show, 0, 'YXZ');
-  else if (laidKind === 'cannonball') tumble.rotation.set(laid * 1.3, 0, show, 'XYZ');
-  else tumble.rotation.set(-laid * 1.5, 0, Math.sin(show * 0.2) * 0.25 * laid, 'XYZ');
-  if (rider.air.flip !== 0) {
-    // Flip along the direction of travel, whichever way the board points at that moment.
-    look.set(rider.vel.z, 0, -rider.vel.x).normalize();
-    flipQ.setFromAxisAngle(look, rider.air.flip).multiply(riderRoot.quaternion);
-    flipQ.premultiply(rootInv.copy(riderRoot.quaternion).invert());
-    tumble.quaternion.premultiply(flipQ);
-  }
-  const crouch = rider.charge * 0.35 + (readInput().tuck && rider.grounded ? 0.22 : 0) + (rider.rail ? 0.15 : 0);
-  body.scale.y = Math.max(0.45, 1 - crouch - pose[3]);
-  body.rotation.set(rider.crashed > 0 ? -1.4 : pose[0], pose[1], pose[2]);
-  if (rider.rail?.stance === 'nose') lean.rotation.x = 0.28;
-  else if (rider.rail?.stance === 'tail') lean.rotation.x = -0.28;
-  else lean.rotation.x = 0;
 
   // Chase camera: behind the direction of travel, not the board, so spins read well.
   const speed = Math.hypot(rider.vel.x, rider.vel.z);
@@ -306,17 +491,28 @@ function draw(dt: number): void {
   camDir.lerp(want, 1 - Math.exp(-4 * dt)).normalize();
   // Pull back a little in big air so the whole rider and the landing stay in frame.
   air01 += ((rider.airTime > 0.35 ? 1 : 0) - air01) * (1 - Math.exp(-3 * dt));
-  const dist = 7.5 + speed * 0.06 + air01 * 1.6;
+  // Move in and swing to the side for a fight, so both faces and every wind up can be seen.
+  fight01 += ((locked(fight) ? 1 : 0) - fight01) * (1 - Math.exp(-(locked(fight) ? 5 : 1.6) * dt));
+  const cam = CAMERAS[chase];
+  const dist = (cam.dist + speed * cam.perSpeed + air01 * 1.6) * (1 - 0.58 * fight01);
   look.set(rider.pos.x, rider.pos.y + 1.2, rider.pos.z);
-  want.copy(look).addScaledVector(camDir, -dist);
-  want.y += 2.6;
-  const floor = height(want.x, want.z) + 1.2;
+  if (rival && fight01 > 0.01) {
+    mid.set(rival.sim.pos.x, rival.sim.pos.y + 1.2, rival.sim.pos.z);
+    if (mid.distanceTo(look) < 9) look.lerp(mid, 0.5 * fight01);
+  }
+  back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
+  want.copy(look).addScaledVector(back, -dist);
+  want.y += cam.up + (0.7 - cam.up) * fight01;
+  // Stay above the edge of a crevasse and watch the rider drop into it.
+  if (rider.pit) want.copy(look).addScaledVector(camDir, -4).setY(rimY + 3);
+  else rimY = camPos.y;
+  const floor = height(want.x, want.z) + cam.clear + (0.9 - cam.clear) * fight01;
   if (want.y < floor) want.y = floor;
   if (!camReady) {
     camPos.copy(want);
     camReady = true;
   } else {
-    camPos.lerp(want, 1 - Math.exp(-9 * dt));
+    camPos.lerp(want, 1 - Math.exp(-cam.follow * dt));
   }
   camera.position.copy(camPos);
   if (shake > 0) {
@@ -324,22 +520,22 @@ function draw(dt: number): void {
     camera.position.x += (Math.random() - 0.5) * shake * 0.8;
     camera.position.y += (Math.random() - 0.5) * shake * 0.8;
   }
-  look.addScaledVector(camDir, 6);
+  if (!rider.pit) look.addScaledVector(camDir, 6 * (1 - fight01));
   camera.lookAt(look);
-  const fov = 62 + Math.min(24, speed * 0.42) + (rider.score.lit > 0 ? 4 : 0);
+  if (stage === 'gate') {
+    // Down the hill a little, looking back up at everyone lined up in the gate.
+    // Aimed left of the player, which leaves room for the menu.
+    const z = rider.pos.z + 21;
+    camera.position.set(rider.pos.x + 1, height(rider.pos.x, z) + 3.6, z);
+    camera.lookAt(rider.pos.x - 4.6, rider.pos.y + 1.2, rider.pos.z);
+  }
+  const fov = stage === 'gate' ? 50 : cam.fov + (50 - cam.fov) * fight01 + Math.min(cam.open, speed * cam.rate) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
   if (Math.abs(camera.fov - fov) > 0.05) {
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
   }
 
   updateSpray(dt);
-
-  const snow = height(rider.pos.x, rider.pos.z);
-  const sn = normal(rider.pos.x, rider.pos.z);
-  const gap = Math.max(0, rider.pos.y - snow);
-  shadow.position.set(rider.pos.x, snow + 0.05, rider.pos.z);
-  shadow.quaternion.setFromUnitVectors(FLAT, shadowUp.set(sn.x, sn.y, sn.z));
-  shadow.scale.setScalar(1 + Math.min(1.5, gap * 0.08));
 
   world.update(camera, dt);
   camera.updateMatrixWorld();
@@ -349,6 +545,7 @@ function draw(dt: number): void {
   const air = rider.grounded ? '' : ` &nbsp; air ${rider.airTime.toFixed(1)} s`;
   hud.innerHTML = `${kmh} km/h${air}<small>time ${rider.time.toFixed(1)} s &nbsp; best air ${bestAir.toFixed(1)} s &nbsp; top ${Math.round(topSpeed * 3.6)} km/h</small>`;
   trickHud.draw(rider, dt);
+  if (race) raceHud.draw(race, dt);
   if (messageTime > 0) {
     messageTime -= dt;
     if (messageTime <= 0) msg.textContent = '';
@@ -360,6 +557,7 @@ function draw(dt: number): void {
 let last = performance.now();
 let acc = 0;
 let frames = 0;
+openGate();
 function frame(now: number): void {
   // The first frame can carry a time from before the page finished building.
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
@@ -384,7 +582,13 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
-window.kd = { rider: () => rider, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }) };
+window.kd = { rider: () => rider, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
+  /** How much of the frame height a standing rider would fill right now. */
+  frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage, auto: (on) => void (auto = on),
+  /** A ride alone from the top, with no race. */
+  free: () => { if (stage !== 'free') leaveRace(); reset(); },
+  /** Run the game forward without drawing it. */
+  skip: (seconds) => { for (let t = 0; t < seconds; t += STEP) tick(); camReady = false; } };

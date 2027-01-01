@@ -170,7 +170,7 @@ export const FIRST_CHAIR: Course = {
     { x: 27, z: 320, radius: 2.2 },
     { x: -27, z: 590, radius: 2.4 },
     { x: 17, z: 1160, radius: 1.8 },
-    { x: -17, z: 1385, radius: 2 },
+    { x: 19, z: 1440, radius: 2 },
     { x: 20, z: 2960, radius: 2.2 },
     { x: -20, z: 3170, radius: 2.4 },
     { x: 16, z: 3330, radius: 2 },
