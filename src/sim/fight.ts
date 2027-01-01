@@ -5,8 +5,8 @@
 // No renderer and no randomness in here. Whoever controls a rider fills in a FightInput.
 
 import { addMeter } from './combo';
-import { Input, NO_INPUT, Rider, hitSolid, letGo, stepRider, wipeOut } from './rider';
-import { height } from './terrain';
+import { Input, NO_INPUT, Rider, TUNE, hitSolid, letGo, stepRider, wipeOut } from './rider';
+import { height, surfaceAt } from './terrain';
 import { cross, dot, len, norm, scale, v3, V3 } from './vec';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
@@ -38,6 +38,8 @@ export const FIGHT = {
   bailKeep: 0.62, // share of speed a rider keeps after bailing
   rest: 3, // seconds before the same two can fight again
   maxAir: 0.3, // seconds in the air that break the grip
+  maxClear: 1.5, // meters off the snow that break it too
+  maxDrop: 0.4, // meters the snow may fall away under one of them in a single step
 };
 
 export type Phase = 'apart' | 'grab' | 'ready' | 'windup' | 'hit' | 'block';
@@ -108,8 +110,12 @@ function bump(f: Fight, riders: [Rider, Rider], inputs: [Input, Input]): void {
   f.events.push('grab');
 }
 
-/** Slide the locked pair one step. The first rider feels the mountain, the second hangs on. */
-function slide(f: Fight, riders: [Rider, Rider], dt: number): void {
+/**
+ * Slide the locked pair one step. The first rider feels the mountain, the second hangs on.
+ * False when the ground no longer holds both: a crevasse, a cliff edge or a wall. The second rider
+ * then stays put with the speed of the pair, and from the next step each one falls alone.
+ */
+function slide(f: Fight, riders: [Rider, Rider], dt: number): boolean {
   const [a, b] = riders;
   a.charge = b.charge = 0;
   a.railWait = Math.max(a.railWait, 0.3);
@@ -123,13 +129,20 @@ function slide(f: Fight, riders: [Rider, Rider], dt: number): void {
   const k = 1 - Math.exp(-12 * dt);
   const x = a.pos.x + right.x * f.side * FIGHT.apart;
   const z = a.pos.z + right.z * f.side * FIGHT.apart;
-  b.pos.x += a.vel.x * dt + (x - b.pos.x - a.vel.x * dt) * k;
-  b.pos.z += a.vel.z * dt + (z - b.pos.z - a.vel.z * dt) * k;
-  b.pos.y = height(b.pos.x, b.pos.z) + Math.max(0, a.pos.y - height(a.pos.x, a.pos.z));
-  b.vel = { ...a.vel };
+  const toX = b.pos.x + a.vel.x * dt + (x - b.pos.x - a.vel.x * dt) * k;
+  const toZ = b.pos.z + a.vel.z * dt + (z - b.pos.z - a.vel.z * dt) * k;
+  const y = b.pos.y;
+  const floor = height(toX, toZ, y);
+  const clear = a.pos.y - height(a.pos.x, a.pos.z, a.pos.y); // how far the first one is off the snow
+  if (a.crashed <= 0) b.vel = { ...a.vel };
   b.yaw = a.yaw;
   b.lean = a.lean;
+  const open = surfaceAt(toX, toZ, y) === 'gap' || surfaceAt(a.pos.x, a.pos.z, a.pos.y) === 'gap';
+  const toY = floor + Math.max(0, clear);
+  if (open || clear > FIGHT.maxClear || y - toY > FIGHT.maxDrop || floor - y > TUNE.wall) return false;
+  b.pos = v3(toX, toY, toZ);
   b.grounded = a.grounded;
+  return true;
 }
 
 /** Advance both riders by one step, fighting or not. Events since the last step are in f.events. */
@@ -144,10 +157,10 @@ export function stepPair(f: Fight, riders: [Rider, Rider], inputs: [Input, Input
     return;
   }
 
-  slide(f, riders, dt);
+  const held = slide(f, riders, dt);
   const [a, b] = riders;
   // The mountain does not wait. A tree takes both of them, and a real jump breaks the grip.
-  if (a.crashed > 0 || hitSolid(b)) {
+  if ((a.crashed > 0 && !a.pit) || hitSolid(b)) {
     for (const r of riders) {
       if (r.crashed > 0) continue;
       wipeOut(r, 0.35);
@@ -155,7 +168,7 @@ export function stepPair(f: Fight, riders: [Rider, Rider], inputs: [Input, Input
     }
     return part(f, 'pileUp');
   }
-  if ((!a.grounded && a.airTime > FIGHT.maxAir) || a.finished) {
+  if (!held || (!a.grounded && a.airTime > FIGHT.maxAir) || a.finished) {
     if (!b.grounded) letGo(b);
     return part(f, 'split');
   }
