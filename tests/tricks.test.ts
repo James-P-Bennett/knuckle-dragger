@@ -274,6 +274,31 @@ describe('rails', () => {
     expect(r.rail).toBeNull();
   });
 
+  it('a player who reacts in 0.3 seconds can hold a 150 m rail', () => {
+    const x = centerX(1000);
+    setRails([{ kind: 'rail', radius: 0.07, points: [v3(x, height(x, 1000) + 3, 1000), v3(x, height(x, 1000) - 20, 1150)] }]);
+    for (const side of [-0.9, -0.3, 0.3, 0.9]) {
+      const r = createRider();
+      const at = railAt(getRails()[0], 3);
+      r.pos = v3(x + side, at.pos.y + 0.3, at.pos.z);
+      r.vel = v3(0, -4, 26);
+      r.grounded = false;
+      const seen: RiderEvent[] = [];
+      const lean: number[] = [];
+      let steer = 0;
+      for (let i = 0; i < 1200 && !seen.includes('railEnd'); i++) {
+        lean.push(r.rail?.balance ?? 0);
+        const late = lean[Math.max(0, i - 36)];
+        if (Math.abs(late) > 0.22) steer = -Math.sign(late);
+        else if (Math.abs(late) < 0.1) steer = 0;
+        stepRider(r, { ...NO_INPUT, steer: r.rail ? steer : 0 }, DT);
+        seen.push(...r.events);
+      }
+      expect(seen).toContain('railEnd');
+      expect(seen).not.toContain('crash');
+    }
+  });
+
   it('a trick key changes the grind and pays for it', () => {
     const r = onRail();
     const seen: RiderEvent[] = [];

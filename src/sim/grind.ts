@@ -15,9 +15,9 @@ export const GRIND = {
   catchAngle: 0.64, // cosine of the widest approach
   rideOnLift: 0.75, // from the snow, the rail may be this much higher
   calm: 0.5, // seconds before balance starts to slip
-  tip: 1.5, // how fast a lean feeds itself
-  tipGrowth: 0.35, // and how much faster that gets each second
-  control: 3.4, // how hard steering pushes back
+  tip: 1, // how fast a lean feeds itself
+  tipGrowth: 0.16, // and how much faster that gets each second
+  control: 1.7, // how hard steering pushes back, soft enough for a 0.3 second reaction
   minSpeed: 8,
   friction: 0.2,
   endPop: 1.8, // small lift off the end of a rail
