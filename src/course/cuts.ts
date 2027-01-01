@@ -30,7 +30,7 @@ export interface Cuts {
 }
 
 /** Where a cliff edge runs at this offset. Straight on past its ends. */
-function edgeAt(edge: { x: number; z: number }[], x: number): number {
+export function edgeAt(edge: { x: number; z: number }[], x: number): number {
   let i = 1;
   while (i < edge.length - 1 && x > edge[i].x) i++;
   const a = edge[i - 1];

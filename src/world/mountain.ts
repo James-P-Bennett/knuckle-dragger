@@ -39,7 +39,7 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
     buildBridges(terrain, snow),
     buildRamps(terrain, snowPaint(shade, { offset: true })),
     buildGrinds(terrain),
-    buildIce(terrain),
+    buildIce(terrain, snow),
     buildSignage(terrain),
   ]) for (const o of [...g.children]) add(o);
   groves.group.traverse((o) => (o.matrixAutoUpdate = false));

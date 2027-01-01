@@ -198,24 +198,46 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
       const long = Math.hypot(b.x - a.x, b.z - a.z);
       const nx = -(b.z - a.z) / long;
       const nz = (b.x - a.x) / long;
-      for (let d = 5, i = 0; d < long - 3; i++) {
+      for (let d = 3, i = 0; d < long + 4; i++) {
         const s = Math.min(1.5, c.drop / 7) * (0.85 + 0.3 * jig(i, c.drop));
         const z = a.z + ((b.z - a.z) * d) / long + nz * 0.6;
         const x = t.centerX(z) + a.x + ((b.x - a.x) * d) / long + nx * 0.6;
         const low = t.baseHeight(x + nx * 3, z + nz * 3);
-        const level = tall[0] * s * 0.8;
-        // Never above the lip, where somebody is about to land or grind.
-        for (let y = -1.5; y + tall[0] * s < c.drop - 0.2; y += level) put(0, x - nx * 1.2, low + y, z - nz * 1.2, nx, nz, s);
-        d += width[0] * s * 0.6;
+        // Never above the lip, where somebody is about to land or grind. The top row ends right under it.
+        const high = t.baseHeight(x - nx * 2.5, z - nz * 2.5) - low;
+        const span = high - 0.25 - tall[0] * s;
+        const rows = Math.max(1, Math.ceil((span + 1.5) / (tall[0] * s * 0.7)) + 1);
+        for (let r = 0; r < rows && span > -1.5; r++) {
+          const y = rows === 1 ? span : -1.5 + ((span + 1.5) * r) / (rows - 1);
+          put(0, x - nx * (1.2 + 0.3 * r), low + y, z - nz * (1.2 + 0.3 * r), nx + (jig(i, r) - 0.5) * 0.3, nz, s);
+        }
+        d += width[0] * s * 0.5;
       }
     }
   }
   // Boulders, and the trunks of old trees left lying near them.
-  const stones = t.rocks.map((r) => ({ at: place(r.x, t.baseHeight(r.x, r.z) - r.radius * 0.35, r.z, jig(r.x) * 6.28, r.radius * 0.8), z: r.z }));
+  const stones = t.rocks.map((r) => ({ at: place(r.x, t.baseHeight(r.x, r.z) - r.radius * 0.55, r.z, jig(r.x) * 6.28, r.radius * 0.8), z: r.z }));
   const logs = t.rocks.filter((r, i) => i % 2 === 0 && Math.abs(r.x - t.centerX(r.z)) > t.halfWidth(r.z) + 8).map((r) => {
     const x = r.x + 3.5;
     return { at: place(x, t.baseHeight(x, r.z) - 0.1, r.z + 2, jig(r.z) * 6.28, 1.5), z: r.z };
   });
+
+  // The Knuckle: a fist of stacked boulders, four bare rounds on top and a thumb across the front.
+  const fist: Placing[] = [];
+  for (const l of t.course.landmarks ?? []) {
+    const x = t.centerX(l.z) + l.x;
+    const foot = Math.min(t.baseHeight(x, l.z - 14), t.baseHeight(x, l.z + 14)) - 3;
+    const u = l.size / 50;
+    const lump = (dx: number, dy: number, dz: number, wide: number, high: number, yaw: number): void => {
+      fist.push({ at: place(x + dx * u, foot + dy * u, l.z + dz * u, yaw, wide * u, high * u), z: l.z });
+    };
+    lump(0, -4, 0, 17, 19, 0.4);
+    lump(-5, 12, 4, 14, 13, 2.1);
+    lump(6, 10, -5, 14, 14, 3.9);
+    for (let i = 0; i < 4; i++) lump(-16 + i * 10.5, 27 + [0, 4.5, 3.6, -2][i], -3 - i * 1.5, 6.4, 11.5, 0.5 + i * 1.3);
+    lump(-10, 9, -17, 7.5, 8, 1.2);
+    lump(4, 7, -19, 8, 7, 2.6);
+  }
 
   const show = async (name: string, list: Placing[], look: ScanLook, thick: number): Promise<void> => {
     if (!list.length) return;
@@ -231,6 +253,7 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
   await Promise.all([
     ...names.map((n, i) => show(n, sets[i], ROCK, 0.022)),
     show('namaqualand_boulder_03', stones, { ...ROCK, scale: 2.5, snow: 0.4 }, 0.02),
+    show('namaqualand_boulder_03', fist, { ...ROCK, scale: 9, snow: 0.3 }, 0.012),
     show('dead_tree_trunk_02', logs, { tint: 0x8a6a50, tintAmount: 0.5, flatten: 0.7, snow: 0.35, scale: 2 }, 0.014),
   ]);
 }
@@ -550,7 +573,7 @@ export function buildGrinds(t: Terrain): THREE.Group {
 // ---------- crevasse dressing ----------
 
 /** Broken towers of ice along the rims, and icicles under the snow bridges. */
-export function buildIce(t: Terrain): THREE.Group {
+export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   const shades = [0xd6f2fd, 0xaadcf6, 0x7cc2ec, 0x58a5dd];
   const block = (w: number, h: number, seed: number): THREE.BufferGeometry => {
@@ -561,27 +584,49 @@ export function buildIce(t: Terrain): THREE.Group {
       p.setXYZ(i, p.getX(i) + (jig(key, seed) - 0.5) * w * 0.5, p.getY(i) + (jig(key, seed + 1) - 0.5) * h * 0.1, p.getZ(i) + (jig(key, seed + 2) - 0.5) * w * 0.5);
     }
     b.computeVertexNormals();
+    b.deleteAttribute('uv');
     return b.translate(0, h / 2, 0).rotateZ((jig(seed, 5) - 0.5) * 0.3).rotateX((jig(seed, 6) - 0.5) * 0.3);
+  };
+  // The towers wear the same paint as the crevasse walls: cracked blue ice with snow on top.
+  const tower = (list: THREE.BufferGeometry[]): void => {
+    const geo = merge(list);
+    const p = geo.attributes.position;
+    const n = geo.attributes.normal;
+    const lane = new Float32Array(p.count * 2);
+    const ground = new Float32Array(p.count * 2);
+    for (let k = 0; k < p.count; k++) {
+      lane[k * 2] = 99;
+      lane[k * 2 + 1] = -10;
+      ground[k * 2] = 0.6 + 7 * Math.max(0, 1 - (p.getY(k) - t.baseHeight(p.getX(k), p.getZ(k))) / 14);
+      if (n.getY(k) < 0.3) n.setY(k, 0.3);
+    }
+    geo.setAttribute('lane', new THREE.BufferAttribute(lane, 2));
+    geo.setAttribute('ground', new THREE.BufferAttribute(ground, 2));
+    const both = new THREE.Group();
+    both.add(new THREE.Mesh(geo, mat), new THREE.Mesh(hullOf(geo), ink(0.045)));
+    g.add(both);
   };
   const wide = (t.course.gaps ?? []).filter((q) => Math.abs(q.path[q.path.length - 1].x - q.path[0].x) > 60);
   for (const gap of wide) {
     const parts: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 26; i++) {
+    const caps: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 34; i++) {
       const s = i % 2 ? 1 : -1;
       const z0 = gap.path[s > 0 ? gap.path.length - 1 : 0].z;
-      const z = z0 + (jig(i, 1) - 0.5) * 56;
-      const out = t.halfWidth(z) + 4 + jig(i, 2) * 24;
-      const x = t.centerX(z) + s * out;
+      const z = z0 + (jig(i, 1) - 0.5) * 60;
+      const near = jig(i, 2);
+      const x = t.centerX(z) + s * (t.halfWidth(z) + 4 + near * 26);
       if (t.gapDepth(x, z) > 0) continue;
-      const big = jig(i, 3);
-      const h = 5 + big * big * 17;
-      const y = t.baseHeight(x, z) - 1.2;
-      const w = 1.3 + h * 0.17;
-      parts.push(paint(block(w, h, i), shades[i % 4]).translate(x, y, z));
-      parts.push(paint(new THREE.DodecahedronGeometry(w * 0.62, 0).scale(1, 0.35, 1).translate(x, y + h, z), WHITE));
-      for (let k = 0; k < 2; k++) parts.push(paint(block(w * 0.55, h * (0.25 + 0.3 * jig(i, k + 7)), i + 40 + k), shades[(i + k) % 3]).translate(x + (jig(i, k + 11) - 0.5) * w * 3.4, y, z + (jig(i, k + 13) - 0.5) * w * 3.4));
+      // The tallest stand closest to the run.
+      const h = 5 + (1 - near) ** 2 * 24 * (0.6 + 0.4 * jig(i, 3));
+      const y = Math.min(t.baseHeight(x, z - 2), t.baseHeight(x, z + 2)) - 1.6;
+      const w = 1.3 + h * 0.15;
+      parts.push(block(w, h, i).translate(x, y, z));
+      caps.push(paint(new THREE.DodecahedronGeometry(w * 0.55, 0).scale(1, 0.3, 1).translate(x, y + h - 0.1, z), WHITE));
+      for (let k = 0; k < 2; k++) parts.push(block(w * 0.6, h * (0.3 + 0.3 * jig(i, k + 7)), i + 40 + k).translate(x + (jig(i, k + 11) - 0.5) * w * 2.6, y, z + (jig(i, k + 13) - 0.5) * w * 2.6));
     }
-    g.add(drawn(merge(parts), 0.045));
+    tower(parts);
+    g.add(drawn(merge(caps), 0.03));
   }
   for (const d of t.course.decks ?? []) {
     const parts: THREE.BufferGeometry[] = [];
@@ -594,20 +639,41 @@ export function buildIce(t: Terrain): THREE.Group {
       const top = t.height(t.centerX(z) + d.x, z) - (5.5 - 3.2 * Math.sin(f * Math.PI)) * 0.6;
       parts.push(paint(new THREE.ConeGeometry(0.1 + long * 0.05, long, 5).rotateX(Math.PI).translate(x, top - long / 2, z), shades[i % 3]));
     }
-    // Poles and rope, so the bridge can be found from up the slope.
+    // Poles and rope, wide apart up the slope and closing in, so the way over is found in time.
+    const from = d.rope ?? d.z - 10;
+    const to = d.z + d.length + 10;
+    const posts = Math.round((to - from) / 9);
     for (const s of [-1, 1]) {
       let last: THREE.Vector3 | null = null;
-      for (let q = 0; q <= 7; q++) {
-        const z = d.z - 10 + ((d.length + 20) * q) / 7;
-        const x = t.centerX(z) + d.x + s * (d.halfWidth - 0.35);
+      for (let q = 0; q <= posts; q++) {
+        const z = from + ((to - from) * q) / posts;
+        const open = Math.max(0, d.z - 6 - z) / Math.max(1, d.z - 6 - from);
+        const x = t.centerX(z) + d.x + s * (d.halfWidth - 0.35 + (s < 0 ? 2.5 : 1.5) * open);
         const p = new THREE.Vector3(x, t.height(x, z), z);
-        parts.push(tube(0.06, 0.05, 2, 6, x, p.y - 0.3, z, q % 2 ? RED : DARK), box(0.05, 0.3, 0.5, x, p.y + 1.45, z + 0.27, YELLOW));
+        parts.push(tube(0.07, 0.06, 2.2, 6, x, p.y - 0.3, z, q % 2 ? RED : DARK), box(0.05, 0.45, 0.8, x, p.y + 1.6, z + 0.42, YELLOW));
         if (last) {
           const c = new THREE.QuadraticBezierCurve3(last.clone().add(new THREE.Vector3(0, 1.3, 0)), last.clone().lerp(p, 0.5).add(new THREE.Vector3(0, 0.85, 0)), p.clone().add(new THREE.Vector3(0, 1.3, 0)));
-          parts.push(paint(new THREE.TubeGeometry(c, 6, 0.025, 4), RED));
+          parts.push(paint(new THREE.TubeGeometry(c, 6, 0.045, 4), RED));
         }
         last = p;
       }
+    }
+    if (d.sign) {
+      // A gate of its own, yellow where the race gates are red.
+      const z = d.z - 14;
+      const cx = t.centerX(z) + d.x;
+      const y = t.height(cx, z);
+      const half = d.halfWidth + 1.2;
+      for (const s of [-1, 1]) {
+        const ly = t.height(cx + s * half, z);
+        parts.push(tube(0.34, 0.26, y - ly + 8.4, 8, cx + s * half, ly - 0.6, z, TIMBER_DARK));
+        for (let b = 0; b < 5; b++) parts.push(tube(0.37, 0.37, 0.6, 8, cx + s * half, ly + 0.6 + b * 1.3, z, b % 2 ? DARK : YELLOW));
+      }
+      parts.push(box(half * 2 + 1.6, 0.5, 0.5, cx, y + 7.7, z, TIMBER_DARK), box(half * 2 + 1.4, 0.3, 0.7, cx, y + 8.05, z, WHITE));
+      const words = banner(d.sign, half * 2 - 0.6, 2.1, '#ffc928', '#15151d');
+      words.rotation.y = Math.PI;
+      words.position.set(cx, y + 6.3, z - 0.3);
+      g.add(words);
     }
     g.add(drawn(merge(parts), 0.014));
   }

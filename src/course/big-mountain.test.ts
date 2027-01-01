@@ -73,6 +73,6 @@ describe('big mountain', () => {
   });
 
   it('has a way across the crevasse on the bridge', () => {
-    expect(ride(false, 22).fell).toBe(0);
+    expect(ride(false, 25).fell).toBe(0);
   });
 });

@@ -135,7 +135,7 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
         // Corduroy, and old tracks that wander across it.
         float fine = fwidth(vLane.x / 0.9) + 0.003;
         float cord = smoothstep(0.42 - fine, 0.42 + fine, abs(fract(vLane.x / 0.9) - 0.5)) * (1.0 - smoothstep(0.1, 0.4, fine));
-        snow *= mix(vec3(1.0), vec3(0.88, 0.93, 1.0), cord * groomed);
+        snow *= mix(vec3(1.0), vec3(0.94, 0.965, 1.0), cord * groomed);
         float track = 0.0;
         for (int i = 0; i < 3; i++) {
           float k = float(i);

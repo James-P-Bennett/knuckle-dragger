@@ -2,7 +2,7 @@
 
 import type { Rail } from '../sim/rails';
 import { V3, clamp, norm, smooth, v3 } from '../sim/vec';
-import { Surface, WALL, buildCuts } from './cuts';
+import { Surface, WALL, buildCuts, edgeAt } from './cuts';
 import type { Course, Deck, Key, Kicker, RailSpec } from './format';
 
 /** The bank and the forest beyond the groomed snow. */
@@ -185,7 +185,7 @@ export function buildTerrain(course: Course): Terrain {
   const tilt = new Table(z0, z1, (z) => {
     let t = 0;
     for (let i = -4; i <= 4; i++) t += rawTilt(z + i * 6);
-    return t / 9;
+    return t / 9 + (course.tilt ? keyed(course.tilt, z) : 0);
   });
 
   const kickerBuckets = new Map<number, Kicker[]>();
@@ -217,6 +217,32 @@ export function buildTerrain(course: Course): Terrain {
 
   const cuts = buildCuts(course);
 
+  const gullies = (course.gullies ?? []).map((g) => {
+    const from = g.path[0].z;
+    const to = g.path[g.path.length - 1].z;
+    return { ...g, from, to, blend: Math.min(40, (to - from) / 3), at: new Table(from - 4, to + 4, spline(g.path)) };
+  });
+
+  /** Gullies and wind drifts: the snow's own shapes, on top of the slope. */
+  function shaped(xr: number, z: number): number {
+    let y = 0;
+    for (const g of gullies) {
+      if (z <= g.from || z >= g.to) continue;
+      const d = Math.abs(xr - g.at.at(z)) / (g.halfWidth * Math.hypot(1, g.at.slope(z)));
+      if (d < 1) y -= g.depth * (1 - d * d) ** 2 * smooth((z - g.from) / g.blend) * smooth((g.to - z) / g.blend);
+    }
+    for (const q of course.drifts ?? []) {
+      const a = q.edge[0];
+      const b = q.edge[q.edge.length - 1];
+      if (xr <= a.x || xr >= b.x) continue;
+      const d = z - edgeAt(q.edge, xr);
+      if (d <= -q.run || d >= q.fall) continue;
+      const ends = smooth((xr - a.x) / 9) * smooth((b.x - xr) / 9);
+      y += q.height * ends * (d < 0 ? (1 + d / q.run) ** 2 : 1 - smooth(d / q.fall));
+    }
+    return y;
+  }
+
   function baseHeight(x: number, z: number): number {
     const y = wholeHeight(x, z);
     return cuts.any ? y - cuts.depth(x - line.at(z), z) : y;
@@ -243,9 +269,12 @@ export function buildTerrain(course: Course): Terrain {
         y += Math.min(1, out / 30) * 3 * Math.sin(x * 0.045 + 1.7) * Math.sin(z * 0.031);
       }
     }
+    y += shaped(xr, z);
     for (const wall of course.walls ?? []) {
       if (z < wall.from || z > wall.to || xr * wall.side < w - 10) continue;
-      const ends = smooth((z - wall.from) / 25) * smooth((wall.to - z) / 25);
+      // The ends come down as snow slopes, so the rock never shows its thin side.
+      const run = Math.min(Math.max(25, wall.height * 1.7), (wall.to - wall.from) / 2);
+      const ends = smooth((z - wall.from) / run) * smooth((wall.to - z) / run);
       // Snow drifted up against the foot of it, which can be ridden like a bank.
       const foot = clamp((off - w - wall.out + 14) / 14, 0, 1);
       y += 5 * ends * foot * foot;
@@ -367,6 +396,10 @@ export function buildTerrain(course: Course): Terrain {
     return [[4, 0], [-4, 0], [0, 6], [0, -6]].some(([a, b]) => Math.abs(cuts.depth(xr + a, z + b) - d) > WALL * 2) || cuts.surface(xr, z) !== 'snow';
   }
 
+  /** Too steep for a trunk to stand, which would leave its roots in the air. */
+  const steep = (x: number, z: number): boolean =>
+    !!course.tallTrees && Math.hypot(baseHeight(x + 1.5, z) - baseHeight(x - 1.5, z), baseHeight(x, z + 1.5) - baseHeight(x, z - 1.5)) > 2.7;
+
   const towers: Solid[] = [];
   for (const l of course.lifts) {
     const n = Math.max(1, Math.round((l.to - l.from) / 85));
@@ -390,7 +423,7 @@ export function buildTerrain(course: Course): Terrain {
       const x = line.at(z) + xr;
       if (towers.some((t) => Math.abs(t.z - z) < 7 && Math.abs(t.x - x) < 7)) continue;
       const size = (0.9 + r() * 1.1) * (course.tallTrees ?? 1);
-      if (!nearCut(xr, z)) trees.push({ x, z, radius: course.tallTrees ? 0.8 : 0.55, size });
+      if (!nearCut(xr, z) && !steep(x, z)) trees.push({ x, z, radius: course.tallTrees ? 0.8 : 0.55, size });
     }
   }
   for (const s of course.stands) {
@@ -417,7 +450,7 @@ export function buildTerrain(course: Course): Terrain {
     const side = r() < 0.5 ? -1 : 1;
     const radius = 0.9 + r() * 2;
     const xr = side * (width.at(z) + 9 + r() * 30);
-    if (!nearCut(xr, z)) rocks.push({ x: line.at(z) + xr, z, radius, size: radius * 0.3 });
+    if (!nearCut(xr, z) && !steep(line.at(z) + xr, z)) rocks.push({ x: line.at(z) + xr, z, radius, size: radius * 0.3 });
   }
 
   function surfaceAt(x: number, z: number, fromY = Infinity): Surface {

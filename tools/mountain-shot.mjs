@@ -40,6 +40,8 @@ const views = {
   'view-shelf': [520, 4, 9, 640, -14, 2],
   'view-rail': [1252, -20, 3, 1290, -12, 1],
   'view-log': [592, 11, 3, 620, 7, 1],
+  'view-bridge': [900, 14, 4, 1040, 14, 0],
+  'view-knuckle': [1620, -10, 6, 1790, 50, 20],
 };
 for (const [name, v] of Object.entries(views)) {
   await page.evaluate((a) => window.kdCourse.look(...a), v);

@@ -77,6 +77,30 @@ export interface Deck {
   halfWidth: number;
   length: number;
   rise: number; // above the snow as it would be without any crevasse
+  sign?: string; // words over the way in
+  rope?: number; // where the ropes that lead to it start
+}
+
+/** A trough down the hill that winds with its path. A negative depth makes it a ridge. */
+export interface Gully {
+  path: { x: number; z: number }[];
+  halfWidth: number;
+  depth: number;
+}
+
+/** Snow piled up by the wind: a long gentle rise to a curled edge, then a short drop behind it. */
+export interface Drift {
+  edge: { x: number; z: number }[]; // the crest, from the lowest x to the highest
+  height: number;
+  run: number; // meters of rise before the crest
+  fall: number; // meters in which it drops away again
+}
+
+/** A great outcrop beside the run, made of scanned boulders. */
+export interface Landmark {
+  x: number;
+  z: number;
+  size: number; // meters tall
 }
 
 /** A rock wall standing along one side of the run. */
@@ -142,6 +166,10 @@ export interface Course {
   forest: Key[]; // how thick the trees stand on the banks, 1 is normal
   rollers: Key[]; // height of the rolling bumps, in meters
   bankGain: number; // how strongly the snow tilts into a bend
+  tilt?: Key[]; // meters of side slope per meter on top of that, lower toward +x when positive
+  gullies?: Gully[];
+  drifts?: Drift[];
+  landmarks?: Landmark[];
   kickers: Kicker[];
   stands: Stand[];
   rocks: RockSpec[];
