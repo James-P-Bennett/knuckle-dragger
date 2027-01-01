@@ -35,7 +35,7 @@ The game lives or dies on how riding feels in the first ten seconds. Arcade snow
 * **Grabs.** Six of them, from J, K, L and pairs. A tap pays the starting points and a hold adds more each second. Pairs replace the earlier idea of adding a direction, because directions already spin and flip.
 * **Landing.** Perfect pays extra. Sketchy pays half and costs speed. Too far off, or still holding a grab, is a crash. Landing backward is fine.
 * **Variety.** Different kinds of trick in one air add a bonus. A trick landed again within the last eight pays less each time.
-* **Chain.** Landed tricks go into a pot with a multiplier that grows with each fresh trick. The pot pays out after a short moment on the snow with no new trick. The clock stops in the air and on rails. A crash loses the pot and never the score already paid.
+* **Chain.** Landed tricks go into a pot with a multiplier that grows with each fresh trick. The pot pays out after a short moment on the snow with no new trick. The clock stops in the air and on rails. A crash loses the whole pot and never the score already paid. Hazmad's call.
 * **Speed.** Landed tricks give a push of speed, so tricking well is also racing well.
 * **Meter.** Landed tricks fill it. Full, it is lit for a while: less drag and super moves. A landed super move keeps it lit longer. A crash puts it out.
 * **Super moves.** "Helicopter, Bitch!", "Insurance Claim" and "Power Nap".

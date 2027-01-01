@@ -15,7 +15,7 @@ export class RideSound {
   private lastEdge = 0;
   private biteWait = 0;
   private wasGrounded = true;
-  private wasOnRail = false;
+  private halfTurns = 0;
   /** 0 to 1. Fog holds the wind back, so the board is all you hear. */
   hush = 0;
 
@@ -70,13 +70,12 @@ export class RideSound {
 
   private accents(s: RideState, dt: number, at?: Point): void {
     const where = this.isPlayer ? {} : { at };
-    if (!!s.rail !== this.wasOnRail) {
-      this.wasOnRail = !!s.rail;
-      const wood = s.rail === 'wood';
-      const gain = 0.5 + 0.5 * Math.min(1, s.speed / 25);
-      if (wood) this.bank.play(this.mixer, 'hand-grab', 'effects', { ...where, gain, rate: 0.7 });
-      else this.bank.play(this.mixer, s.rail ? 'rail-on' : 'rail-off', 'effects', { ...where, gain, rate: 0.94 + 0.12 * Math.random(), echo: 0.12 });
+    // One whoosh for every half turn.
+    const half = Math.floor(s.turned / Math.PI);
+    if (half > this.halfTurns) {
+      this.bank.play(this.mixer, 'spin', 'effects', { ...where, gain: 0.8, rate: 0.9 + 0.2 * Math.random() + 0.04 * Math.min(6, half) });
     }
+    this.halfTurns = half;
     if (Math.random() < knockRate(s) * dt) {
       this.bank.play(this.mixer, s.ride === 'board' ? 'knock-board' : 'knock-ski', 'effects', {
         ...where, gain: 0.25 + 0.75 * Math.random() ** 2, rate: 0.88 + 0.26 * Math.random(),
@@ -100,6 +99,6 @@ export class RideSound {
     this.layers.clear();
     this.lastEdge = 0;
     this.wasGrounded = true;
-    this.wasOnRail = false;
+    this.halfTurns = 0;
   }
 }

@@ -26,6 +26,10 @@ Every file in this folder is built by code in `tools/sound/`, written for this g
 | combo-bank | 1 | Synthesized chain scored | Our own code | Ours |
 | combo-lost | 1 | Synthesized chain dropped | Our own code | Ours |
 | meter-full | 1 | Synthesized full meter | Our own code | Ours |
+| meter-out | 1 | Synthesized meter running out | Our own code | Ours |
+| pop-timed | 1 | Synthesized accent for a well timed jump | Our own code | Ours |
+| perfect | 1 | Synthesized accent for a perfect landing | Our own code | Ours |
+| sketchy | 3 | Synthesized board chatter of a shaky landing | Our own code | Ours |
 | super | 1 | Synthesized super move start | Our own code | Ours |
 | bleep | 1 | A 1000 Hz tone that covers swearing | Our own code | Ours |
 | crowd-murmur | 1 | Synthesized crowd of made up voices | Our own code | Ours |
@@ -61,6 +65,9 @@ Every file in this folder is built by code in `tools/sound/`, written for this g
 | rail-off | 3 | Synthesized leaving a rail | Our own code | Ours |
 | grind-metal | 1 | Synthesized metal rail grind | Our own code | Ours |
 | grind-wood | 1 | Synthesized wood rail grind | Our own code | Ours |
+| grind-box | 1 | Synthesized slide along a plastic box | Our own code | Ours |
+| rail-swap | 3 | Synthesized change of grind on a rail | Our own code | Ours |
+| wood-on | 3 | Synthesized landing on a log or box | Our own code | Ours |
 | punch | 5 | Synthesized punch | Our own code | Ours |
 | knockout | 3 | Synthesized knockout punch | Our own code | Ours |
 | block | 4 | Synthesized blocked punch | Our own code | Ours |

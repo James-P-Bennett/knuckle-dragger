@@ -88,6 +88,18 @@ function grindWood(r) {
   return drive(mul(gain(o, 0.2), wander(N, r, 7), 0.7, 1.1), 1.3);
 }
 
+function grindBox(r) {
+  // Smooth plastic over a hollow box: a long low zip with very little grit.
+  const zip = mul(filt(filt(pink(N, r), 'hp', 300), 'lp', 2600), wander(N, r, 45), 0.55, 1.1);
+  const hollow = modes(gain(zip.slice(), 0.15), [[142, 0.07, 1], [236, 0.06, 0.9], [371, 0.045, 0.6], [598, 0.03, 0.4]]);
+  const hiss = filt(filt(white(N, r), 'hp', 2800), 'lp', 7500);
+  const o = new Float32Array(N);
+  add(o, unit(zip), 0.9); add(o, unit(hollow), 0.8); add(o, unit(hiss), 0.16);
+  return mul(o, wander(N, r, 6), 0.75, 1.1);
+}
+const railSwap = (r) => layer([metal(r, r.range(640, 760), 0.28, 0.9, 7), 0.8], [wood(r, r.range(260, 310), 0.07), 0.6], [slap(r, 3000, 0.015), 0.4]);
+const woodOn = (r) => layer([wood(r, r.range(120, 145), 0.22), 1], [thump(150, 75, 0.16), 0.7], [slap(r, 1200, 0.03), 0.4]);
+
 // ---------- fights ----------
 const punch = (r) => drive(layer(
   [thump(r.range(190, 230), 62, 0.16, 0.03), 1], [slap(r, r.range(1300, 1900), 0.035), 0.95],
@@ -135,6 +147,9 @@ export default [
   shot('rail-off', 3, -20, railOff, 'Synthesized leaving a rail'),
   { name: 'grind-metal', loop: LOOP, level: -19, make: grindMetal, note: 'Synthesized metal rail grind' },
   { name: 'grind-wood', loop: LOOP, level: -19, make: grindWood, note: 'Synthesized wood rail grind' },
+  { name: 'grind-box', loop: LOOP, level: -19, make: grindBox, note: 'Synthesized slide along a plastic box' },
+  shot('rail-swap', 3, -21, railSwap, 'Synthesized change of grind on a rail'),
+  shot('wood-on', 3, -17, woodOn, 'Synthesized landing on a log or box'),
   shot('punch', 5, -13, punch, 'Synthesized punch'),
   shot('knockout', 3, -9, knockout, 'Synthesized knockout punch'),
   shot('block', 4, -17, block, 'Synthesized blocked punch'),
