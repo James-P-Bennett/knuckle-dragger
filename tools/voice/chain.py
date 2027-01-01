@@ -110,3 +110,8 @@ def finish(x: np.ndarray, rate: int, rider: str, effort: float, spans=(), air: f
     x = trim(x)
     x = outdoors(x, air)
     return level(x, -20 + 5 * effort)
+
+
+def save(x: np.ndarray, path, kbps: int = 64) -> None:
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
+                    "-c:a", "libopus", "-b:a", f"{kbps}k", str(path)], input=x.astype(np.float32).tobytes(), check=True)

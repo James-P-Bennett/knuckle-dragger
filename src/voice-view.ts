@@ -1,7 +1,6 @@
 // The listening page for voices. Every line has two buttons: finished and raw.
 
 import rows from '../assets/voice/audition/list.json';
-import { CAST } from './art/cast';
 
 const files = import.meta.glob<string>('../assets/voice/audition/*.ogg', { eager: true, query: '?url', import: 'default' });
 const list = document.querySelector<HTMLDivElement>('#list')!;
@@ -31,13 +30,12 @@ function player(label: string, file: string, raw: boolean): HTMLButtonElement {
   return button;
 }
 
-let rider = '';
+let heading = '';
 for (const r of rows) {
-  if (r.rider !== rider) {
-    rider = r.rider;
-    const c = CAST.find((m) => m.id === rider);
+  if (r.heading !== heading) {
+    heading = r.heading;
     const h = document.createElement('h2');
-    h.textContent = c ? `${c.name}, ${c.nick}` : rider;
+    h.textContent = heading;
     list.append(h);
   }
   const row = document.createElement('div');

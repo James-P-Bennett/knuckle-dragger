@@ -8,7 +8,7 @@ Turns a line of text and a rider into a finished clip. Every voice is designed f
 tools/voice/say serenity "screaming in rage" "Move, you freaking walnut!" --effort 1 --bleep freaking --out clip.ogg
 ```
 
-It makes several takes, writes down what each one says, throws out any with wrong words, and keeps the take whose effort is closest to what was asked. `--all` keeps every good take so a person can choose. The word given to `--bleep` is covered completely.
+It makes several takes, writes down what each one says, throws out any with wrong words, with noises that are not words, or read too slowly, and keeps the take whose effort is closest to what was asked. `--all` keeps every good take so a person can choose. The word given to `--bleep` is covered completely.
 
 ## How it works
 
@@ -16,7 +16,7 @@ It makes several takes, writes down what each one says, throws out any with wron
 2. **Chain** (`chain.py`). Pitch, low end, equalizer, hiss, two compressors, a little drive, scarf muffle, bleep, trim, level. Louder moods get less low end and more squeeze. The settings for each rider are in `riders.json`.
 3. **In the game** (`src/audio/voice.ts`). Picks a line for an event and never repeats the last one. The mixer adds distance, direction and the mountain echo live, so clips ship dry.
 
-`audition.py` builds the clips for the listening page, `voice.html`.
+`audition.py` builds the clips for the listening page, `voice.html`, from the lines in `audition.json`.
 
 ## Setup
 

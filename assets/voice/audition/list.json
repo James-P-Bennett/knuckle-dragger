@@ -3,63 +3,126 @@
   "rider": "vadim",
   "mood": "gate",
   "label": "Quiet threat",
-  "text": "We race. After... we discuss what you owe me.",
-  "rawHasWord": false
+  "heading": "Vadim Sokolov, The Boss",
+  "text": "We race. After... we discuss what you owe me."
  },
  {
   "rider": "vadim",
   "mood": "mutter",
-  "label": "Muttering",
-  "text": "Ugh. Snow in my shoes. Italian shoes.",
-  "rawHasWord": false
+  "label": "Muttering, redone without the sigh",
+  "heading": "Vadim Sokolov, The Boss",
+  "text": "Snow in my shoes. Italian shoes."
  },
  {
   "rider": "vadim",
   "mood": "rage",
   "label": "Rage",
-  "text": "You hit me? YOU HIT ME?! I will bury you in this mountain!",
-  "rawHasWord": false
+  "heading": "Vadim Sokolov, The Boss",
+  "text": "You hit me? YOU HIT ME?! I will bury you in this mountain!"
  },
  {
   "rider": "serenity",
   "mood": "calm",
   "label": "Smug calm",
-  "text": "I forgive you... for what I am about to do.",
-  "rawHasWord": false
+  "heading": "Serenity Vale, Namaste",
+  "text": "I forgive you... for what I am about to do."
  },
  {
   "rider": "serenity",
   "mood": "snap",
   "label": "Snaps",
-  "text": "Get OUT of my way, you stupid [BLEEP] WALNUT! I am AT PEACE!",
-  "rawHasWord": true
+  "heading": "Serenity Vale, Namaste",
+  "text": "Get OUT of my way, you stupid [BLEEP] WALNUT! I am AT PEACE!"
  },
  {
   "rider": "serenity",
   "mood": "panic",
   "label": "Panic",
-  "text": "No no no no no! Breathe! Breathe! AAAAH!",
-  "rawHasWord": false
+  "heading": "Serenity Vale, Namaste",
+  "text": "No no no no no! Breathe! Breathe! AAAAH!"
  },
  {
-  "rider": "mabel",
+  "rider": "mabel_a",
   "mood": "phone",
-  "label": "Sweet lie",
-  "text": "Yes dear, I am at bingo. Have to go!",
-  "rawHasWord": false
+  "label": "Lying to her family",
+  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
+  "text": "Yes dear, I am at bingo. Have to go!"
  },
  {
-  "rider": "mabel",
+  "rider": "mabel_a",
   "mood": "whoop",
-  "label": "Whooping",
-  "text": "Woo hoo! Ha ha ha! Top THAT, sonny!",
-  "rawHasWord": false
+  "label": "In the air",
+  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
+  "text": "Woo hoo! Top THAT, sonny!"
  },
  {
-  "rider": "mabel",
+  "rider": "mabel_a",
   "mood": "scold",
   "label": "Shouting while passing",
-  "text": "In my day we did this on a barn door! Ha! Move it!",
-  "rawHasWord": false
+  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
+  "text": "In my day we did this on a barn door! Move it!"
+ },
+ {
+  "rider": "mabel_b",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
+  "text": "Yes dear, I am at bingo. Have to go!"
+ },
+ {
+  "rider": "mabel_b",
+  "mood": "whoop",
+  "label": "In the air",
+  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
+  "text": "Woo hoo! Top THAT, sonny!"
+ },
+ {
+  "rider": "mabel_b",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
+  "text": "In my day we did this on a barn door! Move it!"
+ },
+ {
+  "rider": "mabel_c",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
+  "text": "Yes dear, I am at bingo. Have to go!"
+ },
+ {
+  "rider": "mabel_c",
+  "mood": "whoop",
+  "label": "In the air",
+  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
+  "text": "Woo hoo! Top THAT, sonny!"
+ },
+ {
+  "rider": "mabel_c",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
+  "text": "In my day we did this on a barn door! Move it!"
+ },
+ {
+  "rider": "moss",
+  "mood": "gate",
+  "label": "Start gate",
+  "heading": "Moss Delaney, The Lookout",
+  "text": "Dude. Do not look now, but that tree has been following us."
+ },
+ {
+  "rider": "moss",
+  "mood": "panic",
+  "label": "Hushed panic",
+  "heading": "Moss Delaney, The Lookout",
+  "text": "Helicopter. Helicopter! Nobody wave at it!"
+ },
+ {
+  "rider": "moss",
+  "mood": "fight",
+  "label": "Backing out of a fight",
+  "heading": "Moss Delaney, The Lookout",
+  "text": "Whoa, whoa, okay. No fight, man. You win. Take the whole hill."
  }
 ]

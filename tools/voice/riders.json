@@ -2,16 +2,63 @@
   "vadim": {
     "voice": "A huge Russian man in his mid forties, very deep gravelly bass voice, thick heavy Russian accent, speaking normally, slow and firm",
     "style": "deep gravelly Russian man, thick Russian accent",
-    "chain": { "semitones": -2, "formants": true, "highpass": 55, "mud": 260, "presence": 2800, "drive": 0.7 }
+    "chain": {
+      "semitones": -2,
+      "formants": true,
+      "highpass": 55,
+      "mud": 260,
+      "presence": 2800,
+      "drive": 0.7
+    }
   },
   "serenity": {
     "voice": "An American woman in her early thirties, yoga teacher, clear bright voice, speaking normally, warm and smug",
     "style": "woman",
-    "chain": { "highpass": 110, "mud": 380, "presence": 4200, "drive": 0.4 }
+    "chain": {
+      "highpass": 110,
+      "mud": 380,
+      "presence": 4200,
+      "drive": 0.4
+    }
   },
-  "mabel": {
-    "voice": "A spirited 71 year old American grandmother, aged raspy voice with a crackle, speaking normally, playful",
-    "style": "raspy old grandmother",
-    "chain": { "highpass": 120, "mud": 420, "presence": 3600, "drive": 0.4, "scarf": 0.12 }
+  "mabel_a": {
+    "voice": "A 71 year old American woman, retired truck driver, low husky weathered voice, dry sense of humor, confident and tough, natural conversational delivery",
+    "style": "71 year old woman, low husky weathered voice, tough, natural",
+    "chain": {
+      "highpass": 85,
+      "mud": 380,
+      "presence": 3600,
+      "drive": 0.4
+    }
+  },
+  "mabel_b": {
+    "voice": "A 71 year old woman from Brooklyn, New York, sharp quick talking voice, a little hoarse, bossy, full of energy, natural conversational delivery",
+    "style": "71 year old woman from Brooklyn, sharp and a little hoarse, natural",
+    "chain": {
+      "highpass": 100,
+      "mud": 380,
+      "presence": 3600,
+      "drive": 0.4
+    }
+  },
+  "mabel_c": {
+    "voice": "A 71 year old woman from Texas, warm strong older voice with a light drawl, mischievous, wide awake, natural conversational delivery",
+    "style": "71 year old woman from Texas, strong older voice, light drawl, natural",
+    "chain": {
+      "highpass": 90,
+      "mud": 380,
+      "presence": 3600,
+      "drive": 0.4
+    }
+  },
+  "moss": {
+    "voice": "An American man, 26 years old, laid back snowboarder, slow relaxed drawn out delivery, slightly hoarse soft baritone, natural and conversational",
+    "style": "laid back 26 year old American man, soft hoarse baritone, natural",
+    "chain": {
+      "highpass": 75,
+      "mud": 300,
+      "presence": 3200,
+      "drive": 0.4
+    }
   }
 }

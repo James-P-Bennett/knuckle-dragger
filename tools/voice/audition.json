@@ -1,0 +1,186 @@
+[
+ {
+  "rider": "vadim",
+  "heading": "Vadim Sokolov, The Boss",
+  "mood": "gate",
+  "label": "Quiet threat",
+  "act": "slow, quiet, menacing, close to the microphone",
+  "text": "We race. After... we discuss what you owe me.",
+  "effort": 0.15
+ },
+ {
+  "rider": "vadim",
+  "heading": "Vadim Sokolov, The Boss",
+  "mood": "mutter",
+  "label": "Muttering, redone without the sigh",
+  "act": "quiet, flat, annoyed, talking to himself",
+  "text": "Snow in my shoes. Italian shoes.",
+  "effort": 0.05,
+  "takes": 8,
+  "seed": 40
+ },
+ {
+  "rider": "vadim",
+  "heading": "Vadim Sokolov, The Boss",
+  "mood": "rage",
+  "label": "Rage",
+  "act": "roaring with rage, shouting at the top of his lungs",
+  "text": "You hit me? YOU HIT ME?! I will bury you in this mountain!",
+  "effort": 0.9
+ },
+ {
+  "rider": "serenity",
+  "heading": "Serenity Vale, Namaste",
+  "mood": "calm",
+  "label": "Smug calm",
+  "act": "soft, breathy, smug and serene, smiling",
+  "text": "I forgive you... for what I am about to do.",
+  "effort": 0.1
+ },
+ {
+  "rider": "serenity",
+  "heading": "Serenity Vale, Namaste",
+  "mood": "snap",
+  "label": "Snaps",
+  "act": "screaming in furious rage, voice cracking, completely losing control",
+  "text": "Get OUT of my way, you stupid freaking WALNUT! I am AT PEACE!",
+  "effort": 1,
+  "bleep": [
+   "freaking"
+  ],
+  "show": "Get OUT of my way, you stupid [BLEEP] WALNUT! I am AT PEACE!"
+ },
+ {
+  "rider": "serenity",
+  "heading": "Serenity Vale, Namaste",
+  "mood": "panic",
+  "label": "Panic",
+  "act": "terrified, panicking, shrieking while falling",
+  "text": "No no no no no! Breathe! Breathe! AAAAH!",
+  "effort": 0.95,
+  "noises": true
+ },
+ {
+  "rider": "mabel_a",
+  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "act": "on the phone, cheerful, in a hurry, hiding something",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "effort": 0.3,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_a",
+  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
+  "mood": "whoop",
+  "label": "In the air",
+  "act": "shouting with real excitement, breathless",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "effort": 0.8,
+  "noises": true,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_a",
+  "heading": "Mabel Pruitt, Gran: voice A, low, husky and tough",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "act": "shouting over the wind, impatient, teasing",
+  "text": "In my day we did this on a barn door! Move it!",
+  "effort": 0.75,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_b",
+  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "act": "on the phone, cheerful, in a hurry, hiding something",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "effort": 0.3,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_b",
+  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
+  "mood": "whoop",
+  "label": "In the air",
+  "act": "shouting with real excitement, breathless",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "effort": 0.8,
+  "noises": true,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_b",
+  "heading": "Mabel Pruitt, Gran: voice B, sharp, fast, big city",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "act": "shouting over the wind, impatient, teasing",
+  "text": "In my day we did this on a barn door! Move it!",
+  "effort": 0.75,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_c",
+  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "act": "on the phone, cheerful, in a hurry, hiding something",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "effort": 0.3,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_c",
+  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
+  "mood": "whoop",
+  "label": "In the air",
+  "act": "shouting with real excitement, breathless",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "effort": 0.8,
+  "noises": true,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_c",
+  "heading": "Mabel Pruitt, Gran: voice C, strong, with a light drawl",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "act": "shouting over the wind, impatient, teasing",
+  "text": "In my day we did this on a barn door! Move it!",
+  "effort": 0.75,
+  "seed": 20
+ },
+ {
+  "rider": "moss",
+  "heading": "Moss Delaney, The Lookout",
+  "mood": "gate",
+  "label": "Start gate",
+  "act": "slow, relaxed, lowering his voice to share a secret",
+  "text": "Dude. Do not look now, but that tree has been following us.",
+  "effort": 0.1,
+  "seed": 20
+ },
+ {
+  "rider": "moss",
+  "heading": "Moss Delaney, The Lookout",
+  "mood": "panic",
+  "label": "Hushed panic",
+  "act": "sudden urgent panicked whisper shout, scared, fast",
+  "text": "Helicopter. Helicopter! Nobody wave at it!",
+  "effort": 0.5,
+  "seed": 20
+ },
+ {
+  "rider": "moss",
+  "heading": "Moss Delaney, The Lookout",
+  "mood": "fight",
+  "label": "Backing out of a fight",
+  "act": "easygoing, nervous, backing away",
+  "text": "Whoa, whoa, okay. No fight, man. You win. Take the whole hill.",
+  "effort": 0.3,
+  "seed": 20
+ }
+]
