@@ -145,13 +145,15 @@ function pilot(r: Rider): Input {
     tuck: beat < 5,
     brake: beat > 10.6 && beat < 11.5,
     jump: beat > 7 && beat < 7.6,
+    trick: 0,
+    super: false,
   };
 }
 const held = (...k: string[]): boolean => k.some((c) => keys.has(c));
 function keyInput(): Input {
   return {
     steer: (held('KeyD', 'ArrowRight') ? 1 : 0) - (held('KeyA', 'ArrowLeft') ? 1 : 0),
-    tuck: held('KeyW', 'ArrowUp'), brake: held('KeyS', 'ArrowDown'), jump: held('Space'),
+    tuck: held('KeyW', 'ArrowUp'), brake: held('KeyS', 'ArrowDown'), jump: held('Space'), trick: 0, super: false,
   };
 }
 function surfaceAt(z: number): Record<Surface, number> {
