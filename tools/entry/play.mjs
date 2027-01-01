@@ -30,17 +30,25 @@ export async function playZip(files) {
     browser = await chromium.launch({
       executablePath: process.env.CHROME ?? '/usr/bin/google-chrome-stable',
       headless: true,
-      args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu'],
+      chromiumSandbox: true,
+      args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu',
+        // Shut the door below the page as well: no other host resolves, and no direct calls out.
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
     });
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && !m.location().url.endsWith('/favicon.ico') && errors.push(m.text()));
-    await page.route('**/*', (route) => {
-      const url = route.request().url();
-      if (url.startsWith(origin) || /^(data|blob):/.test(url)) return route.continue();
-      outside.push(url);
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
+    await context.routeWebSocket(/.*/, (socket) => {
+      outside.push(socket.url());
+      socket.close();
+    });
+    await context.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === origin || url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
+      outside.push(url.href);
       return route.abort();
     });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && !m.location().url.endsWith('/favicon.ico') && errors.push(m.text()));
     await page.goto(origin + FOLDER);
     await page.waitForFunction('window.kd && window.kd.frames() > 5', null, { timeout: 60000 });
     const z = () => page.evaluate('window.kd.rider().pos.z');

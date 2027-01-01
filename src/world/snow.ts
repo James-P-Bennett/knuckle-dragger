@@ -3,9 +3,13 @@
 
 import * as THREE from 'three';
 import type { Terrain } from '../course/build';
+import { comicUnlit, twin } from './comic';
 import { merge, paint } from './kit';
 
 export const SUN = new THREE.Vector3(-0.5, 1, -0.35).normalize();
+
+/** Pen strokes on snow are blue. Black ones make it look dirty. */
+export const SNOW_INK = 0x4a6aa8;
 
 const STRIP = 160; // meters of slope in one strip
 const ROW = 2;
@@ -77,6 +81,7 @@ function slopeNormal(t: Terrain, x: number, z: number, out: THREE.Vector3): THRE
 export function buildSnow(t: Terrain): THREE.Group {
   const group = new THREE.Group();
   const mat = snowMaterial();
+  twin(mat, () => comicUnlit(mat, { scale: 16, hatch: 0, paint: 0.25 }, 0, PEN_LINES));
   const first = -200;
   const end = t.course.length + t.course.runout + 380;
   const n = new THREE.Vector3();
@@ -165,6 +170,7 @@ function kickerMaterial(): THREE.MeshBasicMaterial {
  */
 export function buildKickers(t: Terrain): THREE.Group {
   const mat = kickerMaterial();
+  twin(mat, () => comicUnlit(mat, { scale: 8, paint: 0.3, ink: SNOW_INK }, 0.5));
   const group = new THREE.Group();
   for (const k of t.kickers) {
     const spread = k.halfWidth + 3;
@@ -193,10 +199,33 @@ export function buildKickers(t: Terrain): THREE.Group {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('ramp', new THREE.Float32BufferAttribute(ramp, 4));
     geo.setIndex(idx);
+    geo.computeVertexNormals();
     group.add(new THREE.Mesh(geo, mat));
   }
   return group;
 }
+
+// The slopes get their own hatching, since flat ground cuts through the shared strokes at a shallow
+// angle and turns them into swirls.
+// Loose pen strokes running down the groomed snow, which read as speed, and a rough inked edge.
+const PEN_LINES = /* glsl */ `
+  vec3 pen = vec3(0.06, 0.13, 0.36);
+  float side = vLane.x / 1.9;
+  float row = floor(side);
+  float wobble = (penNoise(vec3(row * 3.7, vW.z * 0.12, 2.0)) - 0.5) * 0.5;
+  float stroke = penNoise(vec3(row * 9.1, vW.z * 0.045, 7.0));
+  float press = smoothstep(0.56, 0.72, stroke);
+  float sw = fwidth(side);
+  float nib = 0.014 * press;
+  float mark = (1.0 - smoothstep(nib, nib + sw, abs(fract(side) - 0.5 + wobble))) * press * (1.0 - smoothstep(0.12, 0.4, sw));
+  float rim = abs(vLane.x) - vLane.y;
+  outgoingLight = mix(outgoingLight, pen, mark * 0.7 * step(rim, 0.0));
+  float dim = smoothstep(0.50, 0.30, light) * (0.55 + 0.6 * penNoise(vW * 0.11));
+  float slant = (vW.z * 0.8 + vW.x * 0.35) / 1.5 + penNoise(vW * 0.16) * 0.9;
+  float hatching = penLines(slant, dim * 0.42 * smoothstep(0.3, 0.55, penNoise(vW * 0.07 + 5.0) + dim * 0.25));
+  outgoingLight = mix(outgoingLight, pen, hatching * 0.55 * step(0.0, rim));
+  float bold = 0.1 + 0.3 * penNoise(vec3(vW.z * 0.35, sign(vLane.x), 3.0));
+  outgoingLight = mix(outgoingLight, pen, 0.85 * (1.0 - smoothstep(bold, bold + fwidth(rim), abs(rim))));`;
 
 /** A flat shadow lying on the snow beside something round. */
 export function shadowGeometry(): THREE.BufferGeometry {

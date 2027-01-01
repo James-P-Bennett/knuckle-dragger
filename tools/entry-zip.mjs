@@ -36,14 +36,15 @@ if (statSync(target).size > LIMITS.packed) {
 }
 const zip = readFileSync(target);
 const { results, files } = checkZip(zip);
-if (files.has('index.html')) {
+// Only open a ZIP in the browser once its contents look sound.
+if (results.every((r) => r.pass)) {
   const played = await playZip(files);
   results.push(...played.results);
   if (played.shot) {
     mkdirSync(join(root, 'shots'), { recursive: true });
     writeFileSync(join(root, 'shots/entry-zip.png'), played.shot);
   }
-} else results.push({ rule: 'Plays from the ZIP', pass: false, note: 'no index.html to open' });
+} else results.push({ rule: 'Plays from the ZIP', pass: false, note: 'not tried, since a rule above failed' });
 
 for (const r of results) console.log(`${r.pass ? 'pass' : 'FAIL'}  ${r.rule.padEnd(36)} ${r.note}`);
 const failed = results.filter((r) => !r.pass).length;

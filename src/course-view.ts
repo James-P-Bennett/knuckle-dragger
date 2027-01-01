@@ -21,6 +21,12 @@ const t0 = performance.now();
 const world = buildWorld(scene, TERRAIN);
 const buildMs = performance.now() - t0;
 
+// The comic book look is on trial for one section. C goes around: new, old, then old on the left and new on the right.
+type LookMode = 'old' | 'new' | 'split';
+const TRIAL = TERRAIN.course.sections.findIndex((s) => s.name === 'Air Mail');
+const setComic = world.comic(TERRAIN.course.sections[TRIAL].z - 40, TERRAIN.course.sections[TRIAL + 1].z);
+let lookMode: LookMode = 'new';
+
 interface Racer {
   sim: Rider;
   root: THREE.Group;
@@ -74,6 +80,7 @@ window.addEventListener('keydown', (e) => {
     goTo(section.z);
   } else if (e.code === 'KeyR') goTo(checkpoint < 0 || racers[0].sim.finished ? 0 : TERRAIN.checkpoints[checkpoint].z);
   else if (e.code === 'KeyF') auto = !auto;
+  else if (e.code === 'KeyC') lookMode = lookMode === 'new' ? 'old' : lookMode === 'old' ? 'split' : 'new';
   else if (e.code === 'KeyG') setCrowd(!crowd);
   else if (e.code === 'KeyH') {
     const h = document.getElementById('help')!;
@@ -167,7 +174,16 @@ function draw(dt: number): void {
   line.textContent = s.finished ? `finished in ${s.time.toFixed(1)} s, R to ride again` : `${Math.round(Math.hypot(speed, s.vel.y) * 3.6)} km/h, ${s.time.toFixed(1)} s`;
   hud.replaceChildren(name, line);
   fill.style.width = `${Math.min(100, (s.pos.z / TERRAIN.finishZ) * 100)}%`;
+  setComic(lookMode === 'new');
   renderer.render(scene, camera);
+  if (lookMode !== 'split') return;
+  // The old look is already drawn. Draw the new one again over the right half.
+  const half = Math.floor(window.innerWidth / 2);
+  setComic(true);
+  renderer.setScissorTest(true);
+  renderer.setScissor(half, 0, window.innerWidth - half, window.innerHeight);
+  renderer.render(scene, camera);
+  renderer.setScissorTest(false);
 }
 
 let last = performance.now();
@@ -202,6 +218,7 @@ const kdCourse = {
   goTo,
   auto: (on: boolean) => void (auto = on),
   crowd: setCrowd,
+  comic: (m: LookMode) => void (lookMode = m),
   solo: (on: boolean) => void (racers[0].root.visible = on),
   pause: (on: boolean) => void (paused = on),
   /** Look from a fixed place: height above the snow, aimed at another spot on the course. */
@@ -211,6 +228,18 @@ const kdCourse = {
     still = { x: a, y: height(a, z) + h, z, tx: b, ty: height(b, toZ) + toH, tz: toZ };
   },
   follow: () => void (still = null),
+  /** Milliseconds the graphics card needs for one frame from here, averaged over many. */
+  cost: (m: 'old' | 'new', count = 60) => {
+    const gl = renderer.getContext();
+    const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    setComic(m === 'new');
+    renderer.render(scene, camera);
+    wait();
+    const from = performance.now();
+    for (let i = 0; i < count; i++) renderer.render(scene, camera);
+    wait();
+    return (performance.now() - from) / count;
+  },
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs: Math.round(buildMs) }),
 };
 declare global {
