@@ -33,6 +33,7 @@ const riders: Character[] = CAST.map((c, i) => {
 let selected = 0;
 let damage = 0;
 let zoom = false;
+let rage = false;
 
 const card = document.getElementById('card')!;
 function el(tag: string, text: string, cls?: string): HTMLElement {
@@ -48,6 +49,8 @@ function showCard(): void {
     el('h2', `${c.nick} \u00b7 ${c.ride === 'board' ? 'Snowboard' : 'Skis'} \u00b7 Age ${c.age}`),
     el('p', `\u201c${c.line}\u201d`, 'line'),
     el('p', c.bio),
+    el('p', `Perk: ${c.perk}`),
+    el('p', `Flaw: ${c.flaw}`),
   );
   for (const [label, n] of [['Speed', c.speed], ['Tricks', c.tricks], ['Fight', c.fight]] as const) {
     const row = el('div', '', 'stat');
@@ -58,6 +61,8 @@ function showCard(): void {
 }
 
 function select(i: number): void {
+  riders[selected].setRage(false);
+  rage = false;
   selected = (i + CAST.length) % CAST.length;
   showCard();
 }
@@ -74,6 +79,10 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyD' || e.code === 'ArrowRight') select(selected + 1);
   else if (e.code === 'KeyF') setDamage(damage + 1);
   else if (e.code === 'KeyZ') setZoom(!zoom);
+  else if (e.code === 'KeyG') {
+    rage = !rage;
+    riders[selected].setRage(rage);
+  }
 });
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);

@@ -1,7 +1,7 @@
 # 0015: Eight riders
 
 * **Date:** January 1, 2027
-* **Status:** proposed, waiting on Hazmad to approve each rider
+* **Status:** accepted for the cast and personalities, proposed for the models and the perk numbers
 
 ## Context
 
@@ -9,19 +9,23 @@ Decision 0008 calls for a small original cast with real personalities. Eight fil
 
 ## Decision
 
-Eight riders, four on boards and four on skis. Five are women. Names, looks and stats live in `src/art/cast.ts`.
+Eight riders, four on boards and four on skis. Four are women. Names, looks and stats live in `src/art/cast.ts`.
 
 | Rider | Known as | Rides | Personality |
 | --- | --- | --- | --- |
-| Rook Hollis | The Rookie | Board | Polite kid from the lift shack. Apologizes while punching. |
-| Greta Voss | The Stopwatch | Skis | Former race captain. Thinks snowboarding is a phase. |
-| Big Marv Tuttle | The Snowplow | Board | Gentle giant who hits like a truck and brings snacks. |
-| Pixie Okafor | The Spark | Skis | Park skier who films and narrates everything. |
-| Duke Castellano | The Champ | Skis | Undefeated, vain, gold jacket. The final rival. |
-| Mabel Pruitt | Gran | Board | Has been riding since it was banned. Keeps her teeth in a jar. |
-| Rox Delgado | The Bouncer | Board | Works the lodge bar door. Never raises her voice, never has to. |
-| Jo Kowalski | The Hammer | Skis | Hockey enforcer who skis in the off season to stay mean. |
+| Brayden Pike | The Ankle Biter | Board | Tiny, bratty 18 year old with a huge ego. Quick, cheap shots, easy to throw. |
+| Serenity Vale | Namaste | Skis | Preaches inner peace until she snaps, turns red and gets bleeped. |
+| Vadim Sokolov | The Boss | Board | Quiet giant in a suit and fur hat. Slow to anger, terrifying when he gets there. |
+| Bex Quinn | The Streamer | Skis | Cameras on her head and poles. Talks to a chat nobody has seen. |
+| Duke Castellano | The Champ | Skis | Vain trust fund champion who blames his gear. The final rival. |
+| Mabel Pruitt | Gran | Board | Her family thinks she is at bingo. Best tricks in the cast. |
+| Tori Maddox | Protein | Board | Huge gym influencer who counts reps while punching. |
+| Joe Kowalski | The Enforcer | Skis | Sincerely believes he is in a hockey game. |
 
+* Every rider is a little full of themselves, so knocking them down is satisfying. Hazmad's call.
+* Each rider has one perk and one flaw, listed with their lines in `src/art/cast.ts`.
+* All swearing in the game is covered by long bleeps, like a reality show.
+* Everyone in the cast is an adult.
 * All eight are built by one model builder from simple rounded shapes, so they share proportions, one face system and the same fight damage marks: black eye, nosebleed, bandage and missing teeth.
 * The look is flat color bands with inked outlines, per decision 0008.
 * The concept viewer is `cast.html`. In the game, keys 1 to 8 swap the rider.
