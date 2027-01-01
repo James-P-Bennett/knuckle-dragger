@@ -1,0 +1,40 @@
+# Voices
+
+Turns a line of text and a rider into a finished clip. Every voice is designed from a written description in `riders.json`. No recording of any real person is used anywhere.
+
+## Make a line
+
+```
+tools/voice/say serenity "screaming in rage" "Move, you freaking walnut!" --effort 1 --bleep freaking --out clip.ogg
+```
+
+It makes several takes, writes down what each one says, throws out any with wrong words, and keeps the take whose effort is closest to what was asked. `--all` keeps every good take so a person can choose. The word given to `--bleep` is covered completely.
+
+## How it works
+
+1. **Voice.** Each rider has one designed clip in `anchors/`. VoxCPM2 acts every line in that voice, so a rider sounds like the same person calm or screaming.
+2. **Chain** (`chain.py`). Pitch, low end, equalizer, hiss, two compressors, a little drive, scarf muffle, bleep, trim, level. Louder moods get less low end and more squeeze. The settings for each rider are in `riders.json`.
+3. **In the game** (`src/audio/voice.ts`). Picks a line for an event and never repeats the last one. The mixer adds distance, direction and the mountain echo live, so clips ship dry.
+
+`audition.py` builds the clips for the listening page, `voice.html`.
+
+## Setup
+
+The model and its Python environment live outside the repo in `~/.local/share/kd-voice`. Set `KD_VOICE_HOME` to move them. The model is `openbmb/VoxCPM2`, 5 GB, in `models/VoxCPM2`. It needs about 10 GB of graphics memory. Checking the words uses faster-whisper with the `small.en` model. Pitch shifting uses the Rubber Band command line tool, and encoding uses FFmpeg.
+
+## Why this tool
+
+Licenses read from each model's own page on January 1, 2027.
+
+| Tool | License | Verdict |
+| --- | --- | --- |
+| VoxCPM2 | Apache 2.0 | Chosen for the samples. Designs a voice from words, then directs its mood line by line. 48 kHz |
+| Qwen3 TTS VoiceDesign | Apache 2.0 | Fallback, runs here |
+| MOSS VoiceGenerator | Apache 2.0 | Not tried. Needs 11.3 GB of downloads |
+| Maya1 | Apache 2.0 | Not tried. 24 kHz output |
+| Chatterbox Turbo | MIT | Not tried. Laugh and cough tags, needs a voice clip to copy |
+| ZONOS3 Mini | Apache 2.0 | Not tried. New and small |
+| IndexTTS 2 | Custom, free below a large revenue limit | Not tried |
+| Fish Audio Drama 3 | Custom, free below $500,000 revenue, needs a credit | Far too large for this machine |
+| Higgs TTS 3, Fish S2 Pro, Breeze TTS 2 | Research or noncommercial | Ruled out |
+| ElevenLabs | Paid plan needed for commercial use, about $6 a month | Only if Hazmad approves |
