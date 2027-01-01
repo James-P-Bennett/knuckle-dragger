@@ -1,4 +1,4 @@
-// Eight people: body shape, head shape, painted face, hair and clothes for each rider.
+// Nine people: body shape, head shape, painted face, hair and clothes for each rider.
 
 import { B, Build } from './rig';
 import { ARM_DIR } from './rig';
@@ -778,6 +778,92 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       strand(m.sc, [V(0, -0.58, 0), V(0, -0.7, 0.02), V(0, -0.745, 0.12), V(0, -0.74, 0.3)], (u) => [0.018, 0.034 + 0.022 * Math.sin(u * 2.6)], [[B.poleR, 1]], (t) => (Math.floor(t * 9) % 2 ? 0x2b2e39 : white), { front: V(0, 1, 0.3), rows: 18, cols: 10, cap0: 0.01, cap1: 0.02 });
     },
   },
+
+  // ------------------------------------------------------------------ Brayden
+  // King of the mountain. Ask him. Everything he wears is two sizes too big, like his opinion of himself.
+  brayden: {
+    mood: 'smug',
+    build: { shoulder: 0.172, chest: 0.172, chestDepth: 0.14, waist: 0.16, waistDepth: 0.135, hip: 0.165, hipDepth: 0.135, arm: 0.9, leg: 0.96, legLen: 0.9, armLen: 0.94, torsoLen: 0.94, neck: 0.8, hand: 1.12, foot: 1.2, stance: 0.26 },
+    head: { w: 0.9, h: 1.0, d: 0.95, jaw: 0, square: 0.1, chin: 0.05, cheek: 0.06, angle: 0.35, real: 0.75, nose: 0.75, tuck: 0.98 },
+    face: {
+      comic: 'rgba(206,110,84,0.24)', eyeX: 0.36, eyeY: 0.02, eyeW: 0.2, eyeH: 0.155, iris: '#3b86c8', brow: '#a67a2c', browW: 0.075, browLen: 0.24, browY: 0.32,
+      mouthY: -0.53, mouthW: 0.28, freckles: 'rgba(170,92,50,0.7)', gap: true,
+    },
+    dress(m) {
+      const { look: k, b } = m;
+      const close = coarse(100, 0) === 100;
+      const red = k.jacket;
+      const gold = k.accent;
+      m.pelvis(k.pants, 0.012);
+      for (const s of SIDES) {
+        // Snow pants that were bought to grow into.
+        const t = m.trouser(s, [[-0.12, 0.094, 0.102], [0.3, 0.108, 0.114], [1, 0.1, 0.106, 0.004], [1.5, 0.108, 0.116], [1.84, 0.12, 0.13], [1.98, 0.1, 0.112]], k.pants, { cap1: 0.012, snug: 0 });
+        const a = (sgn(s) * Math.PI) / 2;
+        t.patch(m.sc, 0.1, 1.84, a - 0.17, a + 0.17, red, { rows: 14, cols: 2, ink: 0.3, lift: 0.008 });
+        if (s === 'R') t.patch(m.sc, 0.86, 1.12, -0.5, 0.55, 0x4f86b8, { lift: 0.014, rows: 5, cols: 6, ink: 0.6 });
+        m.boot(s, k.boots, { sole: red, strap: DARK, cuff: gold, h: 0.06 });
+      }
+
+      // A fat puffer jacket that comes down past his hips.
+      const rows = puff(m.bodyRows(0.045, -0.085, 0.05), -0.085, 0.47, 5, 0.018).concat([[0.5, b.shoulder * 0.86 + 0.035, 0.13, -0.005], [0.545, 0.09, 0.09, -0.005]]);
+      const body = m.torso(rows);
+      body.emit(m.sc, (t) => (t > 0.37 ? DARK : red), { rows: 40, cols: 26, cap0: 0.012, cap1: 0.01, stops: [0.37] });
+      rumple(m, body, 0.9);
+      body.patch(m.sc, -0.075, 0.5, -0.05, 0.05, gold, { lift: 0.016, rows: 30, cols: 1, ink: 0.3 });
+      for (const n of [1, -1]) body.patch(m.sc, 0.02, 0.06, n > 0 ? 0.42 : -0.95, n > 0 ? 0.95 : -0.42, DARK, { lift: 0.014, rows: 2, cols: 4, ink: 0.5 });
+      // A crown across the whole back too, in case anybody missed the other one.
+      const c = Math.PI;
+      body.patch(m.sc, 0.09, 0.14, c - 0.62, c + 0.62, gold, { lift: 0.022, rows: 2, cols: 8, ink: 0.6 });
+      for (const [x, h] of [[-0.42, 0.14], [0, 0.18], [0.42, 0.14]]) body.patch(m.sc, 0.145, 0.145 + h, (u) => c + x * (1 + u * 0.25) - 0.2 * (1 - u) - 0.01, (u) => c + x * (1 + u * 0.25) + 0.2 * (1 - u) + 0.01, gold, { lift: 0.022, rows: 5, cols: 2, ink: 0.6 });
+      collar(m, red, 0.112, 0.07, 1.16, 0.505);
+
+      for (const s of SIDES) {
+        // Sleeves that stop somewhere around his knuckles.
+        m.sleeve(s, puff([[-0.16, 0.064, 0.07], [0.05, 0.082, 0.088], [1, 0.078, 0.08], [1.7, 0.08, 0.084], [2.0, 0.074, 0.078]], -0.16, 2.0, 6, 0.013), (t) => (t < 0.2 ? DARK : t > 1.84 ? gold : red), { stops: [0.2, 1.84], cap0: 0.035, cap1: 0.012 });
+        m.hand(s, DARK, { fat: 1.12 });
+      }
+
+      m.neck();
+      m.skull();
+      m.ears(0.2, -0.06);
+
+      // Blond hair going every way at once under the crown.
+      const h = k.hairColor;
+      const h2 = shade(h, 0.82);
+      hairCap(m, h2, 0.6, 0.12, -0.5, 0.08);
+      const tufts: [number, number, number, number, number][] = [
+        // around the head, start height, length out, droop, width
+        [0.55, 0.62, 0.34, -0.3, 0.2], [-0.5, 0.64, 0.36, -0.32, 0.21], [0.05, 0.7, 0.32, -0.26, 0.2], [1.1, 0.5, 0.42, -0.42, 0.22], [-1.1, 0.5, 0.42, -0.4, 0.22],
+        [1.75, 0.35, 0.45, -0.34, 0.25], [-1.75, 0.35, 0.45, -0.36, 0.25], [2.35, 0.2, 0.44, -0.42, 0.27], [-2.35, 0.2, 0.44, -0.4, 0.27], [3.0, 0.1, 0.42, -0.45, 0.28], [-2.75, -0.15, 0.3, -0.36, 0.2], [2.7, -0.15, 0.3, -0.38, 0.2],
+      ];
+      tufts.forEach(([az, y, out, drop, w], i) => {
+        const ring = Math.sqrt(Math.max(0.1, 1 - y * y));
+        const at = (r: number, q: number, up: number): [number, number, number] => [Math.sin(az + q) * r * 0.92, y + up, Math.cos(az + q) * r * 0.96];
+        m.lock([at(ring * 0.86, 0, 0.1), at(ring + out * 0.55, 0.06, 0.08 + drop * 0.25), at(ring + out, i % 2 ? 0.2 : -0.16, drop)], w, 0.02, i % 3 === 1 ? h2 : h, { mid: w * 0.95, flat: 0.55, rows: 9, cols: 9, ink: 0.7, front: V(Math.sin(az), 0.3, Math.cos(az)) });
+      });
+
+      // The crown. Worn a little crooked, never taken off.
+      const R = m.R;
+      const up = V(0.16, 1, -0.1).normalize();
+      const base = m.onHead(0.03, 0.74, -0.06);
+      const side = V(1, 0, 0).addScaledVector(up, -up.x).normalize();
+      const fore = side.clone().cross(up);
+      const at = (q: number, r: number, y: number) => base.clone().addScaledVector(side, Math.sin(q) * r * R).addScaledVector(fore, Math.cos(q) * r * R).addScaledVector(up, y * R);
+      const band = new Loft({
+        path: (t) => base.clone().addScaledVector(up, t * 0.34 * R),
+        size: (t) => [(0.72 + 0.05 * t) * R, (0.74 + 0.05 * t) * R],
+        weights: () => [[B.head, 1]],
+        front: fore, t0: 0, t1: 1,
+      });
+      band.emit(m.sc, (t) => (t < 0.28 ? shade(gold, 0.78) : gold), { rows: 4, cols: 24, cap0: 0.01, cap1: 0.004, stops: [0.28] });
+      for (let i = 0; i < 7; i++) {
+        const q = (i / 7) * Math.PI * 2;
+        m.rod('head', at(q, 0.68, 0.28), at(q, 0.8, 0.74), 0.25 * R, gold, { r2: 0.02 * R, seg: 6, ink: 0.8 });
+        m.ball('head', at(q, 0.81, 0.77), 0.065 * R, 0xfff0b0, { ink: 0.6, seg: 8 });
+        m.ball('head', at(q, 0.78, 0.2), 0.07 * R, i % 2 ? 0x3f8fd0 : 0xd8303c, { ink: 0.5, seg: 8 });
+      }
+    },
+  },
 };
 
 // Hair that covers the crown and the back. Front sets the hairline, back how low it goes.
@@ -819,6 +905,18 @@ export function gear(id: OutfitId, m: Model): void {
         if (Math.hypot((t - 0.6) * 4.4, x * 1.35) < 0.85) return 0xf2e6c8;
         const w = t + 0.05 * Math.sin(x * 4);
         return w < -0.6 ? 0xb5482f : w < -0.52 ? 0xe0a63c : w > 0.1 && w < 0.17 ? 0xe0a63c : w > 0.2 && w < 0.3 ? 0xb5482f : null;
+      } });
+      break;
+    case 'brayden':
+      // His own name for it is the Throne: a crown on the nose, teeth on the tail.
+      m.board({ top: 0xc8202f, base: 0xf2c230, len: 0.82, fine: true, paint: (t, x) => {
+        if (t > 0.42 && t < 0.78) {
+          const u = (t - 0.5) / 0.22;
+          const peak = 1 - Math.abs((((x + 0.75) / 0.5) % 1 + 1) % 1 - 0.5) * 2;
+          if (Math.abs(x) < 0.75 && u > -0.3 && u < 0.3 + peak * 0.75) return 0xf2c230;
+        }
+        if (t < -0.5) return Math.abs((((x * 2.5) % 1) + 1) % 1 - 0.5) * 0.16 > -0.5 - t ? 0xc8202f : 0x24262e;
+        return Math.abs(x) < 0.07 && Math.abs(t) < 0.4 ? 0x24262e : null;
       } });
       break;
     case 'vadim':

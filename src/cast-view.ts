@@ -71,7 +71,7 @@ function showCard(): void {
   const c = CAST[selected];
   card.replaceChildren(
     el('h1', c.name),
-    el('h2', `${c.nick} \u00b7 ${c.ride === 'board' ? 'Snowboard' : 'Skis'} \u00b7 Age ${c.age}`),
+    el('h2', `${c.nick} \u00b7 ${c.ride === 'board' ? 'Snowboard' : 'Skis'}`),
     el('p', `\u201c${c.line}\u201d`, 'line'),
     el('p', c.bio),
     el('p', `Perk: ${c.perk}`),
