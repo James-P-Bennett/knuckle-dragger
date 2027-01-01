@@ -197,9 +197,12 @@ export class Mixer {
     this.worldSmooth.to(Math.min(OPEN, hz), seconds);
   }
 
-  /** Pull other buses down for a while. Overlapping ducks take the deepest, they never stack. */
-  duck(levels: DuckLevels, seconds: number, attack = 0.06, release = 0.35): void {
-    this.ducks.push({ levels, until: this.ctx.currentTime + seconds, attack, release });
+  /** Pull other buses down for a while. Overlapping ducks take the deepest, they never stack.
+   *  Call what it returns to let go early. */
+  duck(levels: DuckLevels, seconds: number, attack = 0.06, release = 0.35): () => void {
+    const d: Duck = { levels, until: this.ctx.currentTime + seconds, attack, release };
+    this.ducks.push(d);
+    return () => { d.until = Math.min(d.until, this.ctx.currentTime); };
   }
 
   setListener(l: Listener): void {
@@ -316,15 +319,37 @@ export class Mixer {
     }
   }
 
-  /** A rider talking. Ducks the music and effects for as long as the line lasts. */
-  playVoice(buffer: AudioBuffer, o: PlayOptions = {}): Voice {
-    const seconds = buffer.duration / (o.rate ?? 1);
+  private talking: { voice: Voice; priority: number } | null = null;
+
+  /**
+   * A rider talking. Only one line is heard at a time. A line with a higher priority cuts off
+   * the one playing. Otherwise the new line is refused and this returns null.
+   * Ducks the music and effects for as long as the line really lasts.
+   */
+  playVoice(buffer: AudioBuffer, o: PlayOptions & { priority?: number } = {}): Voice | null {
+    if (!this.awake) return null;
+    const priority = o.priority ?? 0;
+    if (!voiceWins(priority, this.talking?.priority)) return null;
+    this.talking?.voice.stop(0.05);
     const near = o.at ? place(this.ears, o.at).gain : 1;
     // A far away shout should not pull the whole mix down.
-    if (near > 0.3) this.duck(DUCKS.voice, seconds + (o.delay ?? 0));
-    return this.protect(this.play(buffer, 'voice', o));
+    const unduck = near > 0.3 ? this.duck(DUCKS.voice, buffer.duration / (o.rate ?? 1) + (o.delay ?? 0)) : null;
+    const inner = this.protect(this.play(buffer, 'voice', o));
+    const mine = { voice: inner, priority };
+    this.talking = mine;
+    const done = (): void => {
+      unduck?.();
+      if (this.talking === mine) this.talking = null;
+    };
+    // Keep our own clean up running even when the caller sets its ended callback.
+    let theirs: (() => void) | null = null;
+    Object.defineProperty(inner, 'ended', { get: () => () => { done(); theirs?.(); }, set: (f: (() => void) | null) => { theirs = f; } });
+    return inner;
   }
 }
+
+/** May a new line start over the one playing? Equal priority waits its turn. */
+export const voiceWins = (next: number, current: number | undefined): boolean => current === undefined || next > current;
 
 /** A short set of soft reflections, built from noise, so there is no file to load. */
 function mountainEcho(ctx: BaseAudioContext): AudioBuffer {
