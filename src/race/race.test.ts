@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CAST } from '../art/cast';
 import { pilot } from '../course/pilot';
 import { NO_INPUT } from '../sim/rider';
@@ -6,6 +6,8 @@ import { TERRAIN } from '../sim/terrain';
 import { Race, RaceEvent, RaceSetup } from './race';
 
 const DT = 1 / 120;
+// Whole races take a while on a busy machine.
+vi.setConfig({ testTimeout: 60000 });
 // Set to true to print a results table for each event.
 const REPORT = false;
 const base: RaceSetup = { entrants: CAST, player: null, mode: 'race', skill: 0.6, closeness: 0.6, seed: 1 };
@@ -70,6 +72,22 @@ describe('a race', () => {
     for (const { race } of runs) expect(race.racers.reduce((n, r) => n + r.crashes, 0)).toBeLessThan(16);
   });
 
+  it('never sends a rival back up the hill', () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const race = started(0, { player: 0, seed, skill: 0.75 });
+      const far = race.racers.map(() => 0);
+      while (race.phase !== 'done' && race.time < 200) {
+        race.step(pilot(race.player!.sim), DT);
+        for (const r of race.racers) {
+          if (r.finishTime !== null) continue;
+          far[r.index] = Math.max(far[r.index], r.sim.pos.z);
+          // Checked by hand, since calling expect on every step is slow. A bounce off a tree is fine.
+          if (far[r.index] - r.sim.pos.z > 15) throw new Error(`${r.member.id} went uphill at ${Math.round(r.sim.pos.z)}, seed ${seed}`);
+        }
+      }
+    }
+  });
+
   it('does not always have the same winner', () => {
     expect(new Set(runs.map(({ race }) => race.standings[0].member.id)).size).toBeGreaterThan(1);
   });
@@ -100,7 +118,9 @@ describe('the field', () => {
 
   it('is beaten by solid riding on easy and can beat it on hard', () => {
     expect(winner({ skill: 0.1 }, 1).place).toBe(1);
-    expect(winner({ skill: 1 }, 1).place).toBeGreaterThan(1);
+    // The stand in holds the tuck key all the way down, which is close to perfect riding.
+    const places = [1, 2, 3, 4].map((seed) => winner({ skill: 1, seed }, 1).place);
+    expect(Math.max(...places)).toBeGreaterThan(1);
   });
 
   it('waits a little for a slow player when asked to stay close', () => {

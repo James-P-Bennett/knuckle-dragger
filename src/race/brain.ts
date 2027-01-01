@@ -58,6 +58,13 @@ function bestSpeed(z: number): number {
   return Math.sqrt(Math.max(pull, 1) / (TUNE.airDrag * TUNE.tuckDrag));
 }
 
+/** Which way the rider is going along the board. Either end can lead, and the one in front counts. */
+function leading(r: Rider, course: number): number {
+  const moving = Math.hypot(r.vel.x, r.vel.z) > 4;
+  const way = moving ? Math.atan2(r.vel.x, r.vel.z) : course;
+  return Math.cos(r.yaw - way) >= 0 ? r.yaw : r.yaw + Math.PI;
+}
+
 /** A line through the bends that is straighter than the middle of the course. */
 function racingLine(z: number): number {
   let sum = 0;
@@ -206,10 +213,11 @@ export class Brain {
     }
 
     const tx = TERRAIN.centerX(z + ahead) + this.aim;
-    const want = Math.atan2(tx - r.pos.x, ahead);
+    // Never cut across the slope harder than this, however far away the goal is.
+    const course = Math.atan2(TERRAIN.centerSlope(z), 1);
+    const want = course + clamp(Math.atan2(tx - r.pos.x, ahead) - course, -0.65, 0.65);
     const n = normal(r.pos.x, z);
-    // Either end of the board can lead, so only the line of the board matters.
-    const err = offBy(want - r.yaw - n.x * 0.12, Math.PI);
+    const err = offBy(want - leading(r, course) - n.x * 0.12, Math.PI * 2);
     const steer = clamp(-err * 3.2, -1, 1);
 
     if (z > this.moodZ) {
@@ -323,7 +331,7 @@ export class Brain {
     const speed = Math.hypot(r.vel.x, r.vel.z);
     const past = r.pos.z - TERRAIN.finishZ;
     const want = Math.atan2(TERRAIN.centerX(r.pos.z + 18) + lane - r.pos.x, 18);
-    const err = offBy(want - r.yaw, Math.PI);
+    const err = offBy(want - leading(r, 0), Math.PI * 2);
     const goal = clamp(26 * (1 - past / 110), 0, 30);
     return { ...NO_INPUT, steer: speed > 1 ? clamp(-err * 3, -1, 1) : 0, brake: speed > goal };
   }

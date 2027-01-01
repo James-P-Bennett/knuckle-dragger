@@ -93,8 +93,12 @@ export class Race {
     if (setup.entrants.length > START_SLOTS.length) throw new Error('more riders than start slots');
     this.countdown = setup.countdown ?? 3;
     const hunger = setup.mode === 'tricks' ? 1 : 0;
+    // The player starts in the middle of the gate, the rest fill up from the left.
+    const middle = Math.min(setup.entrants.length, START_SLOTS.length) >> 1;
+    const rest = setup.entrants.map((_, i) => i).filter((i) => i !== setup.player);
+    if (setup.player !== null) rest.splice(middle, 0, setup.player);
     this.racers = setup.entrants.map((member, index) => {
-      const slot = START_SLOTS[index];
+      const slot = START_SLOTS[rest.indexOf(index)];
       const sim = createRider();
       sim.pos = { x: slot.x, y: height(slot.x, slot.z), z: slot.z };
       sim.yaw = slot.yaw;
