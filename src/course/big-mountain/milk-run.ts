@@ -14,9 +14,9 @@ export const MILK_RUN: Piece = {
     { z: 190, x: 14 },
     { z: 310, x: -14 },
     { z: 430, x: 6 },
-    { z: 560, x: 30 },
-    { z: 670, x: 8 },
-    { z: 760, x: 0 },
+    { z: 560, x: 40 },
+    { z: 670, x: 72 },
+    { z: 760, x: 92 },
   ],
   grade: [{ z: 20, v: 0.28 }, { z: 150, v: 0.3 }, { z: 420, v: 0.28 }, { z: 740, v: 0.28 }],
   halfWidth: [
@@ -58,13 +58,14 @@ export const MILK_RUN: Piece = {
   ],
   scenery: [
     { kind: 'icefall', x: -36, z: 96 },
-    { kind: 'snowcat', x: 24, z: 505, yaw: -0.5 },
-    { kind: 'snowcat', x: -25, z: 610, yaw: 0.6 },
-    { kind: 'snowcat', x: 27, z: 700, yaw: -0.4 },
+    { kind: 'snowcat', x: 17, z: 500, yaw: -0.35 },
+    { kind: 'snowcat', x: -17, z: 590, yaw: 0.4 },
+    { kind: 'snowcat', x: 18, z: 665, yaw: -0.3 },
+    { kind: 'snowcat', x: -19, z: 735, yaw: 0.4 },
   ],
   stands: [
     { x: -20, z: 520, count: 5, spread: 5 },
-    { x: 20, z: 600, count: 5, spread: 5 },
+    { x: 22, z: 600, count: 5, spread: 4 },
   ],
   rails: [
     { kind: 'log', x: 12, z: 62, length: 46, height: 0.9, endX: 8, rideOn: true, natural: 'ice' },

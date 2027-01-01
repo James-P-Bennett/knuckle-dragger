@@ -1,5 +1,6 @@
 // Course viewer: ride the mountain, watch it ridden, or jump straight to any section.
 
+import { clearView } from './world/chase';
 import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { buildCharacter } from './art/character';
@@ -164,10 +165,12 @@ function draw(dt: number): void {
   camDir.lerp(want, 1 - Math.exp(-4 * dt)).normalize();
   look.set(s.pos.x, s.pos.y + 1.2, s.pos.z);
   want.copy(look).addScaledVector(camDir, -(7.5 + speed * 0.06));
-  want.y = Math.max(want.y + 2.8, height(want.x, want.z) + 1.4);
+  want.y += 2.8;
+  clearView(want, look, 1.4);
   if (camReady) camPos.lerp(want, 1 - Math.exp(-12 * dt));
   else camPos.copy(want);
   camReady = true;
+  clearView(camPos, look, 0.8);
   camera.position.copy(camPos);
   camera.lookAt(look.addScaledVector(camDir, 6));
   const fov = 62 + Math.min(20, speed * 0.4);

@@ -69,6 +69,8 @@ export const FIRST_CHAIR_TOP: Piece = {
   ],
   gullies: [
     { path: [{ x: -4, z: 480 }, { x: 14, z: 540 }, { x: 4, z: 620 }], halfWidth: 15, depth: 4.5 },
+    // Right of the cornice the snow falls away early, so the run below shows past it.
+    { path: [{ x: 22, z: 610 }, { x: 24, z: 660 }, { x: 24, z: 730 }, { x: 22, z: 790 }], halfWidth: 12, depth: 6 },
     { path: [{ x: 8, z: 740 }, { x: -12, z: 810 }, { x: 0, z: 895 }], halfWidth: 14, depth: 4 },
   ],
   drifts: [

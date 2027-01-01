@@ -13,10 +13,10 @@ export const SCRAP_YARD: Piece = {
     { z: 0, x: 0 },
     { z: 120, x: 4 },
     { z: 500, x: 4 },
-    { z: 620, x: -16 },
-    { z: 740, x: 8 },
-    { z: 850, x: 4 },
-    { z: 940, x: 0 },
+    { z: 620, x: -24 },
+    { z: 740, x: -56 },
+    { z: 850, x: -82 },
+    { z: 940, x: -92 },
   ],
   grade: [
     { z: 20, v: 0.3 },
@@ -31,6 +31,10 @@ export const SCRAP_YARD: Piece = {
   ],
   halfWidth: [{ z: 20, v: 34 }, { z: 540, v: 34 }, { z: 640, v: 29 }, { z: 920, v: 33 }],
   tilt: [
+    { z: 190, v: 0 },
+    { z: 270, v: 0.1 },
+    { z: 350, v: -0.1 },
+    { z: 440, v: 0.1 },
     { z: 510, v: 0 },
     { z: 570, v: -0.15 },
     { z: 650, v: 0.15 },
@@ -49,6 +53,8 @@ export const SCRAP_YARD: Piece = {
   kickers: [
     // Up onto the containers.
     { x: 17, z: 62, halfWidth: 3.5, length: 14, height: 3.1, made: 'steel' },
+    // Everybody gets one early.
+    { x: 0, z: 118, halfWidth: 9, length: 16, height: 3.8, made: 'steel' },
     // Up to the cable.
     { x: -17, z: 232, halfWidth: 4, length: 20, height: 5.5, made: 'steel' },
     // Onto the sawmill roof.
@@ -63,14 +69,17 @@ export const SCRAP_YARD: Piece = {
     { kind: 'shed', x: 18, z: 281, halfWidth: 6, length: 36, height: 3.2, ridge: 1.6 },
     { kind: 'shed', x: 18, z: 322, halfWidth: 6, length: 48, height: 2.6, ridge: 1.6 },
     { kind: 'logs', x: 27, z: 205, halfWidth: 3, length: 16, height: 2.4 },
+    { kind: 'container', x: -24, z: 470, halfWidth: 2.6, length: 25, height: 2.7 },
+    { kind: 'logs', x: 24, z: 520, halfWidth: 3, length: 18, height: 2.6 },
+    { kind: 'container', x: 23, z: 575, halfWidth: 2.6, length: 25, height: 2.7 },
+    { kind: 'container', x: -22, z: 672, halfWidth: 2.6, length: 25, height: 2.7 },
   ],
   rails: [
     { kind: 'rail', x: -17, z: 254, length: 180, height: 5.8, endX: -12, endHeight: 2.4, cable: 1.6 },
     { kind: 'rail', x: 18, z: 282, length: 34, height: 0.3, on: 'block' },
     { kind: 'rail', x: 18, z: 323, length: 46, height: 0.3, on: 'block' },
     { kind: 'rail', x: 17, z: 140, length: 36, height: 0.35, on: 'block' },
-    { kind: 'rail', x: 2, z: 130, length: 44, height: 0.9, endX: -3 },
-    { kind: 'box', x: -6, z: 205, length: 26, height: 0.7, rideOn: true },
+    { kind: 'box', x: 5, z: 236, length: 26, height: 0.7, rideOn: true },
     { kind: 'rail', x: 5, z: 352, length: 56, height: 0.9, endX: 0 },
     { kind: 'log', x: -8, z: 462, length: 40, height: 1, endX: -4, rideOn: true, natural: 'tree' },
     { kind: 'rail', x: 12, z: 452, length: 50, height: 0.9, endX: 6 },
@@ -89,9 +98,9 @@ export const SCRAP_YARD: Piece = {
     { kind: 'sawmill', x: 48, z: 300, yaw: 0 },
     { kind: 'crane', x: -44, z: 400, yaw: 0.5 },
   ],
-  rocks: [{ x: -22, z: 640, radius: 2.4 }],
+  rocks: [{ x: -24, z: 630, radius: 2.4 }],
   stands: [
-    { x: 22, z: 640, count: 5, spread: 4 },
+    { x: 24, z: 640, count: 4, spread: 3 },
     { x: -22, z: 790, count: 5, spread: 4 },
   ],
   fences: [{ from: 190, to: 250, side: -1 }],

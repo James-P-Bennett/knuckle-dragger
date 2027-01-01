@@ -200,6 +200,40 @@ function cornices(t: Terrain, snow: THREE.Material): THREE.Group {
     }
     teeth.forEach((q) => q.deleteAttribute('uv'));
     g.add(new THREE.Mesh(sheet.build(), snow));
+    // From up the slope a lip is only more snow. Two tall masts say where to send it, with rope and
+    // broken ice along the rest.
+    const wide = t.halfWidth(a.z);
+    const lo = Math.max(a.x, -wide) + 1;
+    const hi = Math.min(b.x, wide) - 1;
+    const open = 0; // where the line goes
+    const gear: THREE.BufferGeometry[] = [];
+    const ice: THREE.BufferGeometry[] = [];
+    const spot = (xr: number, up0: number): [number, number, number] => {
+      const z = a.z - up0;
+      return [t.centerX(z) + xr, t.baseHeight(t.centerX(z) + xr, z), z];
+    };
+    for (const s of [-1, 1]) {
+      const [x, y, z] = spot(open + s * 13, 3);
+      for (let k = 0; k < 7; k++) gear.push(tube(0.3, 0.3, 1.6, 8, x, y - 0.5 + k * 1.6, z, k % 2 ? WHITE : RED));
+      gear.push(feather(6, ORANGE).rotateY(s > 0 ? 0 : Math.PI).translate(x, y + 10, z));
+      const stop = s < 0 ? lo : hi;
+      let last: THREE.Vector3 | null = null;
+      for (let xr = open + s * 16, k = 0; (stop - xr) * s > 0; xr += s * 3.5, k++) {
+        const [px, py, pz] = spot(xr, 4);
+        gear.push(tube(0.07, 0.06, 1.9, 6, px, py - 0.3, pz, k % 2 ? RED : DARK));
+        const p = v(px, py + 1.2, pz);
+        // Every fourth stretch of rope is down.
+        if (last && k % 4 !== 3) gear.push(beam(last, p, 0.07, 0.07, RED));
+        last = p;
+        // Low enough for the camera to pass over inside the run.
+        const size = Math.abs(xr) < wide - 8 ? 0.3 + 0.35 * jig(k, a.z + s) : 0.9 + 1.5 * jig(k, a.z + s);
+        const [ix, iy, iz] = spot(xr + jig(k, 3) * 2, 1.6);
+        ice.push(new THREE.DodecahedronGeometry(size, 0).scale(1, 1.3, 0.8).rotateY(jig(k, 4) * 6).rotateZ(jig(k, 6) - 0.5).translate(ix, iy + size * 0.5, iz));
+      }
+    }
+    ice.forEach((q) => q.deleteAttribute('uv'));
+    g.add(drawn(merge(gear), 0.014));
+    if (ice.length) g.add(iced(t, ice, snow, 2));
     if (teeth.length) g.add(iced(t, teeth, snow, 2));
   }
   return g;
@@ -488,6 +522,18 @@ function trestle(t: Terrain, d: Deck): THREE.Group {
       // And a low rope inside, to keep the lane open.
       parts.push(beam(spot(s * (w - 2.5), z, 0), spot(s * (w - 2.5), z, 1), 0.1, 0.1, ORANGE), beam(spot(s * (w - 2.5), z, 0.9), spot(s * (w - 2.5), q, 0.9), 0.05, 0.05, RED));
     }
+  }
+  // Portals at both ends, tall enough to show over the ramp beside the bridge.
+  for (const z of [from + 1, to - 1]) {
+    for (const s of [-1, 1]) parts.push(beam(spot(s * (w + 0.4), z, -3), spot(s * (w + 0.4), z, 19), 0.8, 0.8, RUST));
+    for (const y of [12, 18.5]) parts.push(beam(spot(-w - 1.4, z, y), spot(w + 1.4, z, y), 0.7, 0.9, y > 15 ? YELLOW : RUST));
+    parts.push(beam(spot(-w, z, 12), spot(w, z, 18), 0.35, 0.35, STEEL), beam(spot(w, z, 12), spot(-w, z, 18), 0.35, 0.35, STEEL));
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 10; i++) {
+    // The cables hang low in the middle.
+    const y = (k: number): number => 4 + 15 * (k / 5 - 1) ** 2;
+    const z = (k: number): number => from + 1 + ((to - from - 2) * k) / 10;
+    parts.push(beam(spot(s * (w + 0.4), z(i), y(i)), spot(s * (w + 0.4), z(i + 1), y(i + 1)), 0.22, 0.22, DARK), beam(spot(s * (w + 0.4), z(i), 0), spot(s * (w + 0.4), z(i), y(i)), 0.08, 0.08, DARK));
   }
   // Towers of timber standing in the river.
   for (const f of [0.22, 0.5, 0.78]) {

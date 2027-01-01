@@ -40,12 +40,13 @@ export const LAST_CALL: Piece = {
     { z: 180, v: -0.08 },
     { z: 220, v: 0 },
     { z: 310, v: 0.15 },
-    { z: 400, v: 0 },
+    { z: 375, v: -0.14 },
+    { z: 436, v: 0 },
   ],
   gullies: [
     { path: [{ x: 8, z: 260 }, { x: -8, z: 320 }, { x: 4, z: 400 }], halfWidth: 15, depth: 4.5 },
     // Beside the ramp the snow falls away to the rim, so the gorge shows before the jump.
-    { path: [{ x: -38, z: 400 }, { x: -37, z: 470 }, { x: -37, z: 530 }, { x: -37, z: 580 }], halfWidth: 14, depth: 8 },
+    { path: [{ x: -44, z: 400 }, { x: -43, z: 460 }, { x: -43, z: 530 }, { x: -43, z: 590 }], halfWidth: 20, depth: 14 },
   ],
   drifts: [
     { edge: [{ x: -60, z: 131.5 }, { x: 8, z: 131.5 }], height: 1.2, run: 14, fall: 1 },

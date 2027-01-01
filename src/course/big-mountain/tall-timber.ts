@@ -6,7 +6,7 @@ import type { Piece } from '../join';
 export const TALL_TIMBER: Piece = {
   name: 'Tall Timber',
   length: 900,
-  moods: [{ z: 0, warm: [0.99, 0.99, 0.94], cool: [0.9, 0.99, 0.99], sky: [0.98, 1.0, 0.98] }],
+  moods: [{ z: 0, warm: [1, 0.98, 0.86], cool: [0.82, 0.97, 0.96], sky: [0.93, 1, 0.97] }],
   pennants: [210, 640],
 
   line: [
@@ -27,8 +27,10 @@ export const TALL_TIMBER: Piece = {
     { z: 250, v: 0.34 },
     { z: 560, v: 0.28 },
     { z: 600, v: 0.34 },
-    { z: 620, v: 0.52 },
-    { z: 700, v: 0.42 },
+    { z: 618, v: 0.4 },
+    { z: 648, v: 0.3 },
+    { z: 668, v: 0.6 },
+    { z: 715, v: 0.45 },
     { z: 760, v: 0.3 },
     { z: 880, v: 0.33 },
   ],
@@ -64,7 +66,11 @@ export const TALL_TIMBER: Piece = {
 
   spines: [{ path: [{ x: 12, z: 232 }, { x: 13, z: 340 }, { x: 12, z: 455 }], halfWidth: 4.5, height: 15, apart: 145 }],
   // The shelf keeps its height while the low line drops away, and ends in a 10 m step across the run.
-  cliffs: [{ edge: [{ x: 11.5, z: 262 }, { x: 13.5, z: 590 }, { x: 60, z: 612 }], drop: 10, around: 260, side: 3.5, ragged: 0.5 }],
+  cliffs: [
+    { edge: [{ x: 11.5, z: 262 }, { x: 13.5, z: 590 }, { x: 60, z: 612 }], drop: 10, around: 260, side: 3.5, ragged: 0.5 },
+    // A natural step where the two ways meet again.
+    { edge: [{ x: -70, z: 652 }, { x: 14, z: 652 }], drop: 10, around: 80, side: 16, ragged: 0.6, cornice: true },
+  ],
   edges: [{ on: 'cliff', index: 0, fromX: 12.8, toX: 13.45, natural: 'rock' }],
 
   kickers: [{ x: 26, z: 588, halfWidth: 8, length: 12, height: 2 }],
@@ -81,7 +87,7 @@ export const TALL_TIMBER: Piece = {
     { x: -27, z: 300, count: 5, spread: 4 },
     { x: -27, z: 410, count: 5, spread: 4 },
     { x: 37, z: 490, count: 4, spread: 3 },
-    { x: 17, z: 720, count: 6, spread: 4 },
+    { x: 25, z: 735, count: 5, spread: 3 },
     { x: -20, z: 745, count: 4, spread: 4 },
     { x: 16, z: 800, count: 6, spread: 4 },
     { x: -16, z: 850, count: 6, spread: 4 },

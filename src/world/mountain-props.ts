@@ -26,10 +26,11 @@ const CHUNK = 160;
 const CRISP = 70; // meters ahead in which scanned rock is drawn with every corner
 
 export const pen = comicPaint(toon(0xffffff).gradientMap, { scale: 2 }, 0.45);
-const inkOf = new Map<number, THREE.Material>();
-export const ink = (thick: number): THREE.Material => {
-  let m = inkOf.get(thick);
-  if (!m) inkOf.set(thick, (m = comicInk(thick)));
+const inkOf = new Map<string, THREE.Material>();
+export const ink = (thick: number, shell = false): THREE.Material => {
+  const key = `${thick} ${shell}`;
+  let m = inkOf.get(key);
+  if (!m) inkOf.set(key, (m = comicInk(thick, shell)));
   return m;
 };
 
@@ -40,11 +41,11 @@ export function drawn(geo: THREE.BufferGeometry, thick = 0.02): THREE.Group {
   return g;
 }
 
-export function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE.BufferGeometry | null, thick: number, at: THREE.Matrix4[]): THREE.Group {
+export function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE.BufferGeometry | null, thick: number, at: THREE.Matrix4[], shell = false): THREE.Group {
   const g = new THREE.Group();
   if (!at.length) return g;
   const meshes = [new THREE.InstancedMesh(geo, mat, at.length)];
-  if (hull) meshes.push(new THREE.InstancedMesh(hull, ink(thick), at.length));
+  if (hull) meshes.push(new THREE.InstancedMesh(hull, ink(thick, shell), at.length));
   for (const m of meshes) {
     at.forEach((t, i) => m.setMatrixAt(i, t));
     m.computeBoundingSphere();
@@ -304,8 +305,9 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
     const line = thick ? hullOf(plain) : null;
     for (const l of byChunk(list, (p) => p.z, CHUNK / 2)) {
       const at = l.map((p) => p.at);
-      add(many(geo, mat, hull, thick, at), 0, CRISP);
-      add(many(plain, mat, line, thick * 1.3, at), CRISP);
+      const shell = names.includes(name);
+      add(many(geo, mat, hull, thick, at, shell), 0, CRISP);
+      add(many(plain, mat, line, thick * 1.3, at, shell), CRISP);
     }
   };
   await Promise.all([
@@ -444,6 +446,8 @@ function ramp(t: Terrain, k: Kicker, snow: THREE.Material): THREE.Group {
   // Banners on the flanks that face the riders coming down, and feather flags climbing with the ramp.
   const flags: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
+    // Nothing tall where riders and the camera behind them pass beside the ramp.
+    if (Math.abs(k.x + s * (k.halfWidth + 4)) < 12) continue;
     for (let i = 0; i < Math.max(2, Math.round(k.length / 7)); i++) {
       const q = lip - i * 6;
       const x = t.centerX(q) + k.x + s * (k.halfWidth + 4);
@@ -722,9 +726,8 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
         last = p;
       }
     }
-    if (d.sign) {
-      // A gate of its own, yellow where the race gates are red.
-      const z = d.z - 14;
+    // A gate of its own, yellow where the race gates are red, and a first one up the slope in time to choose.
+    for (const z of d.sign ? [d.z - 14, ...(d.built ? [d.z - (d.rope ?? 0) - 70] : [])] : []) {
       const cx = t.centerX(z) + d.x;
       const y = t.height(cx, z);
       const half = d.halfWidth + 1.2;
@@ -734,7 +737,7 @@ export function buildIce(t: Terrain, mat: THREE.Material): THREE.Group {
         for (let b = 0; b < 5; b++) parts.push(tube(0.37, 0.37, 0.6, 8, cx + s * half, ly + 0.6 + b * 1.3, z, b % 2 ? DARK : YELLOW));
       }
       parts.push(box(half * 2 + 1.6, 0.5, 0.5, cx, y + 7.7, z, TIMBER_DARK), box(half * 2 + 1.4, 0.3, 0.7, cx, y + 8.05, z, WHITE));
-      const words = banner(d.sign, half * 2 - 0.6, 2.1, '#ffc928', '#15151d');
+      const words = banner(d.sign!, half * 2 - 0.6, 2.1, '#ffc928', '#15151d');
       words.rotation.y = Math.PI;
       words.position.set(cx, y + 6.3, z - 0.3);
       g.add(words);
