@@ -82,6 +82,20 @@ const meterFull = (r) => {
   const rise = env(filt(osc(n, line([[0, note(A - 24)], [0.5, note(A - 12)], [1.2, note(A - 12)]]), 'saw'), 'lp', 1400), line([[0, 0], [0.45, 1], [1.2, 0]]));
   return layer([rise, 0.6], [swish(r, 0.55, 400, 4200, 1, 0.9), 0.5], ...[A, E, A + 12].map((s) => [tone(note(s), 0.8, { bright: 0.5 }), 0.6, 0.45]), [thump(140, 50, 0.3), 0.6, 0.45]);
 };
+const timedPop = (r) => layer([tone(note(E), 0.16), 0.8], [tone(note(E + 12), 0.28, { bright: 0.15 }), 0.7, 0.035], [swish(r, 0.3, 700, 4200, 1, 0.25), 0.4], [thump(220, 90, 0.12), 0.5]);
+const perfect = (r) => layer([tone(note(A + 12), 0.5, { bright: 0.15 }), 0.8], [tone(note(E + 12), 0.7, { bright: 0.12 }), 0.9, 0.05], [metal(r, 3100, 0.4, 0.8, 4), 0.14, 0.05]);
+const sketchy = (r) => {
+  // Arms out, board chattering, barely holding it.
+  const parts = [];
+  let t = 0;
+  for (let i = 0; i < 5; i++) { parts.push([layer([crunch(r, 0.09, 300, 2200), 1], [wood(r, r.range(170, 260), 0.06), 0.8]), 1 - i * 0.14, t]); t += r.range(0.055, 0.09); }
+  return layer(...parts);
+};
+const meterOut = (r) => {
+  const n = sec(0.8);
+  const fall = env(filt(osc(n, line([[0, note(A - 12)], [0.8, note(A - 36)]]), 'saw'), 'lp', 1000), line([[0, 0], [0.03, 1], [0.8, 0]]));
+  return layer([fall, 1], [swish(r, 0.7, 2400, 300, 1, 0.1), 0.35]);
+};
 const superMove = (r) => drive(layer([thump(210, 34, 0.9, 0.12), 1], [swish(r, 0.9, 250, 3000, 0.8, 0.3), 0.7], [slap(r, 1200, 0.05), 0.6], [tone(note(A - 12), 0.9, { bright: 0.9 }), 0.4], [tone(note(E - 12), 0.9, { bright: 0.9 }), 0.35]), 2);
 
 // The long tone that covers swearing. A plain 1000 Hz sine, made to loop exactly.
@@ -238,6 +252,10 @@ export default [
   shot('combo-bank', 1, -18, bank, 'Synthesized chain scored'),
   shot('combo-lost', 1, -20, comboLost, 'Synthesized chain dropped'),
   shot('meter-full', 1, -16, meterFull, 'Synthesized full meter'),
+  shot('meter-out', 1, -20, meterOut, 'Synthesized meter running out'),
+  shot('pop-timed', 1, -20, timedPop, 'Synthesized accent for a well timed jump'),
+  shot('perfect', 1, -19, perfect, 'Synthesized accent for a perfect landing'),
+  shot('sketchy', 3, -18, sketchy, 'Synthesized board chatter of a shaky landing'),
   shot('super', 1, -11, superMove, 'Synthesized super move start'),
   loop('bleep', 1, -20, bleep, 'A 1000 Hz tone that covers swearing'),
   loop('crowd-murmur', 5, -22, murmur, 'Synthesized crowd of made up voices'),

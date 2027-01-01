@@ -3,17 +3,18 @@
 
 import type { Bank, SoundName } from './bank';
 import { Bus, DUCKS, Mixer, PlayOptions, Point, Voice } from './mixer';
-import type { Ride, Surface } from './ride-mix';
+import type { Rail, Ride, Surface } from './ride-mix';
 
 export interface EventOptions {
   power?: number; // 0 soft to 1 as hard as it gets
   at?: Point; // where it happens. Leave out for the player and the interface
   ride?: Ride;
   surface?: Surface;
+  rail?: Rail;
   step?: number; // for chains: how many tricks deep
 }
 
-type Full = Required<Pick<EventOptions, 'power' | 'ride' | 'surface' | 'step'>> & { mine: boolean };
+type Full = Required<Pick<EventOptions, 'power' | 'ride' | 'surface' | 'rail' | 'step'>> & { mine: boolean };
 type Play = (name: SoundName, o?: PlayOptions, bus?: Bus) => void;
 type Recipe = (play: Play, o: Full, mixer: Mixer) => void;
 
@@ -64,15 +65,28 @@ export const EVENTS = {
       play('gear', { ...near(0.1), gain: 0.6, delay: 0.1 });
     },
   },
+  pop: { group: 'Riding', label: 'Well timed jump', run: cue('pop-timed') },
+  sketchy: { group: 'Riding', label: 'Shaky landing', run: one('sketchy', {}, 0.1) },
+  perfect: { group: 'Riding', label: 'Perfect landing', run: (play) => play('perfect', { delay: 0.05 }) },
   passby: { group: 'Riding', label: 'Something rushes past', run: (play, o) => play('pass-by', { ...near(0.2), gain: 0.3 + 0.7 * o.power }) },
 
   // ---------- tricks ----------
   spin: { group: 'Tricks', label: 'Spin or flip', run: (play, o) => play('spin', { ...near(0.15), gain: 0.5 + 0.5 * o.power }) },
   grab: { group: 'Tricks', label: 'Grab', run: one('hand-grab', {}, 0.12) },
-  trick: { group: 'Tricks', label: 'Chain grows', run: (play, o) => play('combo', { rate: chainRate(o.step) }) },
+  rail: {
+    group: 'Tricks', label: 'Onto a rail',
+    run: (play, o) => play(o.rail === 'metal' ? 'rail-on' : 'wood-on', { ...near(0.1), gain: 0.5 + 0.5 * o.power, echo: 0.12 }),
+  },
+  swap: { group: 'Tricks', label: 'Change grind', run: (play, o) => play(o.rail === 'metal' ? 'rail-swap' : 'wood-on', { ...near(0.1), gain: o.rail === 'metal' ? 1 : 0.5 }) },
+  railEnd: {
+    group: 'Tricks', label: 'Off a rail',
+    run: (play, o) => play(o.rail === 'metal' ? 'rail-off' : 'hand-grab', { ...near(0.1), gain: 0.5 + 0.5 * o.power }),
+  },
+  trick: { group: 'Tricks', label: 'Chain grows', run: (play, o) => play('combo', { rate: chainRate(o.step), gain: 0.5 + 0.5 * o.power }) },
   bank: { group: 'Tricks', label: 'Chain scored', run: (play, o) => play('combo-bank', { gain: 0.6 + 0.4 * o.power }) },
-  chainLost: { group: 'Tricks', label: 'Chain lost', run: cue('combo-lost') },
+  chainLost: { group: 'Tricks', label: 'Chain lost', run: (play) => play('combo-lost', { delay: 0.3 }) }, // after the crash itself
   meterFull: { group: 'Tricks', label: 'Meter full', run: cue('meter-full') },
+  meterOut: { group: 'Tricks', label: 'Meter runs out', run: cue('meter-out') },
   super: {
     group: 'Tricks', label: 'Super move',
     run: (play, o, mixer) => {
@@ -158,7 +172,7 @@ export class EventSounds {
   play(name: EventName, o: EventOptions = {}): void {
     const full: Full = {
       power: Math.max(0, Math.min(1, o.power ?? 0.6)),
-      ride: o.ride ?? 'board', surface: o.surface ?? 'packed', step: o.step ?? 0, mine: !o.at,
+      ride: o.ride ?? 'board', surface: o.surface ?? 'packed', rail: o.rail ?? 'metal', step: o.step ?? 0, mine: !o.at,
     };
     const play: Play = (sound, p = {}, bus = 'effects') => {
       this.bank.play(this.mixer, sound, bus, { ...p, at: o.at });
