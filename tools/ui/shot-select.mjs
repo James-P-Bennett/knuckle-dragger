@@ -34,7 +34,7 @@ const spills = () =>
         if (a.width && (a.left < b.left - slack || a.right > b.right + slack || a.top < b.top - slack || a.bottom > b.bottom + slack)) bad.push(`${inner} "${e.textContent}" leaves ${outer}`);
       }
     };
-    check('.kd-select .words p', '.facts', 3);
+    check('.kd-select .words span', '.facts', 3);
     check('.kd-select h2', '.inside');
     check('.kd-select .balloon p', '.balloon');
     check('.kd-select .note b, .kd-select .note .hand', '.note');
@@ -52,13 +52,34 @@ for (let i = 0; i < 9; i++) {
   await page.screenshot({ path: `${out}/${i}-${who.split(' ')[0].toLowerCase()}.png` });
   await page.keyboard.press('KeyD');
 }
+// The mouse does what the keys do.
+const says = (q) => page.evaluate((q) => document.querySelector(q).textContent, q);
+const expect = async (what, q, want) => (await says(q)) !== want && errors.push(`CHECK FAILED, ${what}: "${await says(q)}" instead of "${want}"`);
+await page.locator('.kd-select .ticket').nth(3).click();
+await expect('click on a ticket', '.kd-select h2', 'Bex Quinn');
+const rivals = page.locator('.kd-select .note').nth(2);
+for (const want of ['Hard', 'Brutal', 'Easy', 'Medium']) {
+  await rivals.click();
+  await expect('click on rivals', '.kd-select .note:nth-child(3) b', want);
+}
+await page.locator('.kd-select .note').nth(1).click();
+await expect('click on event', '.kd-select .note:nth-child(2) b', 'Tricks');
+await page.keyboard.press('KeyE');
+// Nothing past the last one, and the note shakes to say so.
+for (let i = 0; i < 3; i++) await page.keyboard.press('KeyW');
+if (!(await page.evaluate(() => document.querySelectorAll('.note')[2].getAnimations().length))) errors.push('CHECK FAILED: no shake at the last choice');
+await expect('W on the hardest', '.kd-select .note:nth-child(3) b', 'Brutal');
+await page.waitForTimeout(400);
+for (const s of await spills()) errors.push(`CHECK FAILED: ${s}`);
+await page.keyboard.press('KeyS');
+await page.keyboard.press('KeyS');
 await page.keyboard.press('KeyE');
 await page.keyboard.press('KeyW');
 await page.keyboard.press('KeyQ');
 await page.waitForTimeout(3000);
 for (const s of await spills()) errors.push(`CHECK FAILED: ${s}`);
 await page.screenshot({ path: `${out}/other-choices.png` });
-await page.keyboard.press('Enter');
+await page.locator('.kd-select .enter').click();
 await page.waitForTimeout(600);
 if (await page.evaluate(() => !document.querySelector('.kd-select').hidden)) errors.push('CHECK FAILED: the select stays up after Enter');
 await page.screenshot({ path: `${out}/after-enter.png` });

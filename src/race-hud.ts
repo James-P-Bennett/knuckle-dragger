@@ -3,18 +3,21 @@
 
 import type { CastMember } from './art/cast';
 import type { Mode, Race, Racer } from './race/race';
-import { TERRAIN } from './sim/terrain';
+import { COURSES, TERRAIN } from './sim/terrain';
 import { ordinal, runScreen } from './ui/run-screen';
 import { SelectScreen } from './ui/select';
 
 export { ordinal };
 
 export const LEVELS = [
-  { name: 'Easy', skill: 0.15, line: 'They wave at you.' },
+  { name: 'Easy', skill: 0.15, line: 'They say sorry.' },
   { name: 'Medium', skill: 0.45, line: 'They hold grudges.' },
   { name: 'Hard', skill: 0.75, line: 'They brought elbows.' },
   { name: 'Brutal', skill: 1, line: 'They know your car.' },
 ];
+
+/** What the gate says about each course. */
+const COURSE_LINES: Record<string, string> = { 'first-chair': 'Your mom could do it.', 'big-mountain': 'Full of bad ideas.' };
 
 export const clock = (t: number): string => {
   const c = Math.round(t * 100);
@@ -66,11 +69,13 @@ export class RaceHud {
   showGate(c: CastMember, level: number, mode: Mode): void {
     this.hide();
     this.ui.wear(c);
+    const { course } = TERRAIN;
+    const courses = Object.values(COURSES);
     this.gate.show({
       who: c,
-      course: { name: TERRAIN.course.name, line: `${(TERRAIN.course.length / 1000).toFixed(1)} km of bad ideas.` },
-      event: mode === 'race' ? { name: 'Race', line: 'First one down wins.' } : { name: 'Tricks', line: 'Most points wins.' },
-      rivals: LEVELS[level],
+      course: { name: course.name, line: COURSE_LINES[course.id] ?? 'Nobody has tried it.', at: courses.indexOf(course), of: courses.length, extra: `${(course.length / 1000).toFixed(1)} km` },
+      event: { ...(mode === 'race' ? { name: 'Race', line: 'First one down wins.' } : { name: 'Tricks', line: 'Most points wins.' }), at: mode === 'race' ? 0 : 1, of: 2 },
+      rivals: { ...LEVELS[level], at: level, of: LEVELS.length },
     });
     document.body.classList.add('menu');
   }

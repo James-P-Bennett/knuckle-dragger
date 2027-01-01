@@ -49,7 +49,11 @@ const flips = await game.evaluate(async () => {
   return lap;
 });
 console.log(`longest frame after a flip, ms: first lap ${flips.slice(0, 9).join(' ')}, second lap ${flips.slice(9).join(' ')}`);
-await game.keyboard.press('Enter');
+await game.locator('.kd-select .ticket').nth(6).click();
+await game.locator('.kd-select .note').nth(1).click();
+const picked = await game.evaluate(() => `${document.querySelector('.kd-select h2').textContent}, ${window.kd.race().setup.mode}, ${window.kd.race().player.member.id}`);
+if (picked !== 'Tori Maddox, tricks, tori') errors.push(`CHECK FAILED: clicks in the game gave ${picked}`);
+await game.locator('.kd-select .enter').click();
 await game.waitForTimeout(1200);
 await game.screenshot({ path: `${out}/game-after-enter.png` });
 await browser.close();

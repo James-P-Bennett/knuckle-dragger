@@ -95,6 +95,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Enter') return start();
     const harder = e.code === 'KeyW' || e.code === 'ArrowUp' ? 1 : e.code === 'KeyS' || e.code === 'ArrowDown' ? -1 : 0;
     if (by) who = (who + by + CAST.length) % CAST.length;
+    else if (CAST[Number(/^Digit(\d)$/.exec(e.code)?.[1] ?? 0) - 1]) who = Number(e.code.slice(5)) - 1;
     else if (e.code === 'KeyE') mode = mode === 'race' ? 'tricks' : 'race';
     else if (harder) level = Math.max(0, Math.min(LEVELS.length - 1, level + harder));
     else if (e.code === 'KeyQ') nextCourse();

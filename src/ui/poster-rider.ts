@@ -7,6 +7,8 @@ import { type Character, buildCharacter } from '../art/character';
 import { calm } from './settings';
 
 const FOV = 24;
+/** How long a new rider faces front and talks before their idle move starts, in seconds. */
+const HELLO = 1.5;
 const head = new THREE.Vector3();
 
 export class PosterRider {
@@ -58,7 +60,6 @@ export class PosterRider {
     ch.root.rotation.y = c.ride === 'board' ? 0.25 : 0.1;
     ch.stop();
     ch.hold('gate', true);
-    if (!calm()) ch.play('idle');
     for (let i = 0; i < 30; i++) ch.update(1 / 60, {});
     ch.root.updateMatrixWorld(true);
     this.top = ch.head.getWorldPosition(head).y + 0.3 * c.look.head;
@@ -79,7 +80,8 @@ export class PosterRider {
     this.age += dt || 0.001;
     if (!calm()) {
       // The mouth moves while the balloon is new.
-      ch.talk(this.age < 1.5 ? Math.abs(Math.sin(this.age * 13)) * (0.55 + 0.45 * Math.sin(this.age * 5)) : 0);
+      if (this.age >= HELLO && this.age - dt < HELLO) ch.play('idle');
+      ch.talk(this.age < HELLO ? Math.abs(Math.sin(this.age * 13)) * (0.55 + 0.45 * Math.sin(this.age * 5)) : 0);
       ch.update(dt, {});
     }
     // From the knees to just over the hat.
