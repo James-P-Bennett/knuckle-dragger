@@ -15,12 +15,35 @@
              font: 800 44px/1 system-ui, sans-serif; text-shadow: 0 3px 0 #000; pointer-events: none; }
       #help { position: fixed; right: 24px; bottom: 20px; color: #fff; font: 600 14px/1.5 system-ui, sans-serif;
               text-shadow: 0 1px 0 #000; text-align: right; opacity: .9; pointer-events: none; }
+      #score { position: fixed; right: 24px; top: 18px; color: #fff; font: 800 40px/1 system-ui, sans-serif;
+               font-variant-numeric: tabular-nums; text-align: right; text-shadow: 0 3px 0 #000; pointer-events: none; }
+      #trick { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(900px, 60vw); color: #fff;
+               text-align: center; font: 800 28px/1.15 system-ui, sans-serif; text-shadow: 0 2px 0 #000, 0 0 8px rgba(0,0,0,.6); pointer-events: none; }
+      #grade { min-height: 1.15em; font-size: 24px; letter-spacing: .06em; }
+      #grade.perfect { color: #ffe14a; } #grade.sketchy { color: #ffa04a; } #grade.lost { color: #ff6a5a; } #grade.banked { color: #8dff9a; }
+      #name { min-height: 1.15em; }
+      #chain { min-height: 1.1em; font-size: 38px; font-variant-numeric: tabular-nums; }
+      #chain b { color: #ffe14a; }
+      #clock { height: 6px; width: 220px; margin: 6px auto 0; background: rgba(0,0,0,.45); border-radius: 3px; overflow: hidden; visibility: hidden; }
+      #clock i { display: block; height: 100%; background: #fff; transform-origin: left; }
+      #meter { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); width: 420px; height: 22px; border: 3px solid #10131c;
+               border-radius: 12px; background: rgba(16,19,28,.55); overflow: hidden; pointer-events: none; }
+      #meter i { display: block; height: 100%; background: #ff6a1a; transform-origin: left; transform: scaleX(0); }
+      #meter span { position: absolute; inset: 0; color: #fff; text-align: center; font: 800 14px/22px system-ui, sans-serif; text-shadow: 0 1px 0 #000; }
+      #meter.lit { border-color: #fff; box-shadow: 0 0 22px #ffe14a; } #meter.lit i { background: #ffc400; }
+      #balance { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); width: 260px; height: 12px; border: 3px solid #10131c; border-radius: 8px;
+                 background: linear-gradient(90deg, #e2232e, #ffc21a 25%, #49c96a 45%, #49c96a 55%, #ffc21a 75%, #e2232e); display: none; pointer-events: none; }
+      #balance i { position: absolute; top: -8px; width: 8px; height: 28px; margin-left: -4px; background: #fff; border: 2px solid #10131c; border-radius: 4px; box-sizing: border-box; }
     </style>
   </head>
   <body>
     <div id="hud"></div>
     <div id="msg"></div>
-    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; R restart<br />1 to 8: change rider</div>
+    <div id="score">0</div>
+    <div id="balance"><i></i></div>
+    <div id="trick"><div id="grade"></div><div id="name"></div><div id="chain"></div><div id="clock"><i></i></div></div>
+    <div id="meter"><i></i><span></span></div>
+    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />R restart &nbsp; 1 to 8 change rider</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

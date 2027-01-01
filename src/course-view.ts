@@ -1,0 +1,217 @@
+// Course viewer: ride the mountain, watch it ridden, or jump straight to any section.
+
+import * as THREE from 'three';
+import { CAST } from './art/cast';
+import { buildCharacter } from './art/character';
+import { pilot } from './course/pilot';
+import { Input, Rider, createRider, forward, stepRider } from './sim/rider';
+import { TERRAIN, height, normal } from './sim/terrain';
+import { buildWorld } from './world/world';
+
+const STEP = 1 / 120;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1600);
+const t0 = performance.now();
+const world = buildWorld(scene, TERRAIN);
+const buildMs = performance.now() - t0;
+
+interface Racer {
+  sim: Rider;
+  root: THREE.Group;
+  offset: number;
+}
+
+const racers: Racer[] = CAST.slice(0, 8).map((c, i) => {
+  const root = new THREE.Group();
+  root.add(buildCharacter(c.look, c.ride).root);
+  root.visible = i === 0;
+  scene.add(root);
+  return { sim: createRider(), root, offset: 0 };
+});
+
+let auto = false;
+let crowd = false;
+let checkpoint = -1;
+let camReady = false;
+
+/** Put the riders on the snow at z, already moving unless it is the start. */
+function goTo(z: number): void {
+  racers.forEach((r, i) => {
+    r.sim = createRider();
+    const lane = crowd || i > 0 ? (i - 3.5) * TERRAIN.course.slotSpacing : 0;
+    const at = z <= 6 ? 6 : z;
+    const x = TERRAIN.centerX(at) + lane;
+    r.offset = lane * 0.35;
+    r.sim.pos = { x, y: height(x, at), z: at };
+    if (z > 6) {
+      const s = TERRAIN.centerSlope(at);
+      const k = 24 / Math.hypot(s, 1);
+      r.sim.vel = { x: s * k, y: 0, z: k };
+      r.sim.yaw = Math.atan2(s, 1);
+    }
+  });
+  camReady = false;
+}
+
+const keys = new Set<string>();
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  keys.add(e.code);
+  if (e.repeat) return;
+  const pick = /^Digit([1-9])$/.exec(e.code);
+  const section = pick && TERRAIN.course.sections[Number(pick[1]) - 1];
+  if (section) {
+    checkpoint = Number(pick[1]) - 2;
+    goTo(section.z);
+  } else if (e.code === 'KeyR') goTo(checkpoint < 0 || racers[0].sim.finished ? 0 : TERRAIN.checkpoints[checkpoint].z);
+  else if (e.code === 'KeyF') auto = !auto;
+  else if (e.code === 'KeyG') setCrowd(!crowd);
+  else if (e.code === 'KeyH') {
+    const h = document.getElementById('help')!;
+    h.hidden = !h.hidden;
+  }
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+function setCrowd(on: boolean): void {
+  crowd = on;
+  racers.forEach((r, i) => (r.root.visible = i === 0 || on));
+  goTo(racers[0].sim.pos.z);
+}
+
+function readInput(): Input {
+  const on = (...c: string[]): boolean => c.some((k) => keys.has(k));
+  return {
+    steer: (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0),
+    tuck: on('KeyW', 'ArrowUp'),
+    brake: on('KeyS', 'ArrowDown'),
+    jump: on('Space'),
+    trick: 0,
+    super: false,
+  };
+}
+
+function tick(): void {
+  racers.forEach((r, i) => {
+    if (i > 0 && !crowd) return;
+    const input = i === 0 && !auto ? readInput() : pilot(r.sim, r.offset);
+    if (r.sim.finished) Object.assign(input, { tuck: false, brake: true });
+    stepRider(r.sim, input, STEP);
+  });
+  const next = TERRAIN.checkpoints[checkpoint + 1];
+  if (next && racers[0].sim.pos.z > next.z) checkpoint++;
+}
+
+const hud = document.getElementById('hud')!;
+const fill = document.getElementById('fill')!;
+const up = new THREE.Vector3();
+const fwd = new THREE.Vector3();
+const right = new THREE.Vector3();
+const basis = new THREE.Matrix4();
+const look = new THREE.Vector3();
+const want = new THREE.Vector3();
+const camDir = new THREE.Vector3(0, 0, 1);
+const camPos = new THREE.Vector3();
+let still: { x: number; y: number; z: number; tx: number; ty: number; tz: number } | null = null;
+
+function draw(dt: number): void {
+  for (const r of racers) {
+    if (!r.root.visible) continue;
+    const s = r.sim;
+    const n = s.grounded ? normal(s.pos.x, s.pos.z) : { x: 0, y: 1, z: 0 };
+    up.set(n.x, n.y, n.z);
+    const f = forward(s);
+    fwd.set(f.x, f.y, f.z).addScaledVector(up, -(f.x * n.x + f.y * n.y + f.z * n.z)).normalize();
+    right.crossVectors(up, fwd).normalize();
+    r.root.quaternion.setFromRotationMatrix(basis.makeBasis(right, up, fwd));
+    r.root.position.set(s.pos.x, s.pos.y, s.pos.z);
+    r.root.rotateZ(s.lean * 0.5);
+    if (s.crashed > 0) r.root.rotateX(-1.2);
+  }
+
+  const s = racers[0].sim;
+  const speed = Math.hypot(s.vel.x, s.vel.z);
+  if (speed > 2) want.set(s.vel.x, 0, s.vel.z).normalize();
+  else want.set(Math.sin(s.yaw), 0, Math.cos(s.yaw));
+  if (!camReady) camDir.copy(want);
+  camDir.lerp(want, 1 - Math.exp(-4 * dt)).normalize();
+  look.set(s.pos.x, s.pos.y + 1.2, s.pos.z);
+  want.copy(look).addScaledVector(camDir, -(7.5 + speed * 0.06));
+  want.y = Math.max(want.y + 2.8, height(want.x, want.z) + 1.4);
+  if (camReady) camPos.lerp(want, 1 - Math.exp(-12 * dt));
+  else camPos.copy(want);
+  camReady = true;
+  camera.position.copy(camPos);
+  camera.lookAt(look.addScaledVector(camDir, 6));
+  const fov = 62 + Math.min(20, speed * 0.4);
+  camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+  camera.updateProjectionMatrix();
+  if (still) {
+    camera.position.set(still.x, still.y, still.z);
+    camera.lookAt(still.tx, still.ty, still.tz);
+  }
+
+  world.update(camera, dt);
+  const name = TERRAIN.course.sections[TERRAIN.sectionAt(s.pos.z)].name;
+  const line = document.createElement('small');
+  line.textContent = s.finished ? `finished in ${s.time.toFixed(1)} s, R to ride again` : `${Math.round(Math.hypot(speed, s.vel.y) * 3.6)} km/h, ${s.time.toFixed(1)} s`;
+  hud.replaceChildren(name, line);
+  fill.style.width = `${Math.min(100, (s.pos.z / TERRAIN.finishZ) * 100)}%`;
+  renderer.render(scene, camera);
+}
+
+let last = performance.now();
+let acc = 0;
+let frames = 0;
+let paused = false;
+function frame(now: number): void {
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+  last = now;
+  acc = paused ? 0 : acc + dt;
+  while (acc >= STEP) {
+    tick();
+    acc -= STEP;
+  }
+  draw(dt);
+  frames++;
+  requestAnimationFrame(frame);
+}
+goTo(0);
+requestAnimationFrame(frame);
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+// For the automated checks.
+const kdCourse = {
+  frames: () => frames,
+  rider: () => racers[0].sim,
+  goTo,
+  auto: (on: boolean) => void (auto = on),
+  crowd: setCrowd,
+  solo: (on: boolean) => void (racers[0].root.visible = on),
+  pause: (on: boolean) => void (paused = on),
+  /** Look from a fixed place: height above the snow, aimed at another spot on the course. */
+  look: (z: number, x: number, h: number, toZ: number, toX: number, toH = 2) => {
+    const a = TERRAIN.centerX(z) + x;
+    const b = TERRAIN.centerX(toZ) + toX;
+    still = { x: a, y: height(a, z) + h, z, tx: b, ty: height(b, toZ) + toH, tz: toZ };
+  },
+  follow: () => void (still = null),
+  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, buildMs: Math.round(buildMs) }),
+};
+declare global {
+  interface Window {
+    kdCourse: typeof kdCourse;
+  }
+}
+window.kdCourse = kdCourse;
