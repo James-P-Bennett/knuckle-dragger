@@ -150,6 +150,20 @@ class Table {
 }
 
 const BUCKET = 20;
+const NONE: never[] = [];
+
+/** The parts of a list that reach z, looked up by how far down the hill it is. */
+function byZ<T>(list: T[], from: (t: T) => number, to: (t: T) => number): (z: number) => T[] {
+  const buckets = new Map<number, T[]>();
+  for (const t of list) {
+    for (let i = Math.floor(from(t) / BUCKET); i <= Math.floor(to(t) / BUCKET); i++) {
+      const at = buckets.get(i);
+      if (at) at.push(t);
+      else buckets.set(i, [t]);
+    }
+  }
+  return (z) => buckets.get(Math.floor(z / BUCKET)) ?? NONE;
+}
 
 export function buildTerrain(course: Course): Terrain {
   const { length, runout } = course;
@@ -228,6 +242,10 @@ export function buildTerrain(course: Course): Terrain {
     return { ...g, from, to, blend: Math.min(40, (to - from) / 3), at: new Table(from - 4, to + 4, spline(g.path)) };
   });
 
+  const gulliesAt = byZ(gullies, (g) => g.from, (g) => g.to);
+  const driftsAt = byZ(course.drifts ?? [], (q) => Math.min(...q.edge.map((p) => p.z)) - q.run, (q) => Math.max(...q.edge.map((p) => p.z)) + q.fall);
+  const wallsAt = byZ(course.walls ?? [], (w) => w.from, (w) => w.to);
+
   const spines = (course.spines ?? []).map((s) => {
     const from = s.path[0].z;
     const to = s.path[s.path.length - 1].z;
@@ -255,12 +273,12 @@ export function buildTerrain(course: Course): Terrain {
   /** Gullies and wind drifts: the snow's own shapes, on top of the slope. */
   function shaped(xr: number, z: number): number {
     let y = 0;
-    for (const g of gullies) {
+    for (const g of gulliesAt(z)) {
       if (z <= g.from || z >= g.to) continue;
       const d = Math.abs(xr - g.at.at(z)) / (g.halfWidth * Math.hypot(1, g.at.slope(z)));
       if (d < 1) y -= g.depth * (1 - d * d) ** 2 * smooth((z - g.from) / g.blend) * smooth((g.to - z) / g.blend);
     }
-    for (const q of course.drifts ?? []) {
+    for (const q of driftsAt(z)) {
       const a = q.edge[0];
       const b = q.edge[q.edge.length - 1];
       if (xr <= a.x || xr >= b.x) continue;
@@ -302,7 +320,7 @@ export function buildTerrain(course: Course): Terrain {
     y += shaped(xr, z);
     const rock = spines.length ? spineIn(xr, z) : null;
     if (rock && rock.deep > 0) y += rock.height * Math.min(1, rock.deep / 1.2);
-    for (const wall of course.walls ?? []) {
+    for (const wall of wallsAt(z)) {
       if (z < wall.from || z > wall.to || xr * wall.side < w - 10) continue;
       // The ends come down as snow slopes, so the rock never shows its thin side.
       const run = Math.min(Math.max(25, wall.height * 1.7), (wall.to - wall.from) / 2);

@@ -265,8 +265,8 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
   const nc = COLUMNS.length;
   const gorges = (t.course.gaps ?? []).filter((g) => g.rock).map((g) => ({ from: Math.min(...g.path.map((p) => p.z)) - 60, to: Math.max(...g.path.map((p) => p.z)) + 60, floor: g.depth * 0.9 }));
   const corner = (sheet: Sheet, x: number, z: number, y = t.baseHeight(x, z)): number => {
-    const e = 1;
-    n.set(t.baseHeight(x - e, z) - t.baseHeight(x + e, z), 2 * e, t.baseHeight(x, z - e) - t.baseHeight(x, z + e));
+    // One step each way is enough, and there are a great many corners.
+    n.set(y - t.baseHeight(x + 1, z), 1, y - t.baseHeight(x, z + 1));
     // Right beside a drop the slope across it means nothing.
     if (n.y / n.length() < 0.55) n.set(0, 1, 0);
     n.normalize();
