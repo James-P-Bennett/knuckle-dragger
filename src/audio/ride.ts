@@ -15,6 +15,9 @@ export class RideSound {
   private lastEdge = 0;
   private biteWait = 0;
   private wasGrounded = true;
+  private wasOnRail = false;
+  /** 0 to 1. Fog holds the wind back, so the board is all you hear. */
+  hush = 0;
 
   /** isPlayer: full detail in stereo. Otherwise one voice per layer, placed in the world. */
   constructor(private mixer: Mixer, private bank: Bank, private isPlayer: boolean) {}
@@ -26,6 +29,7 @@ export class RideSound {
     for (const name of Object.keys(mix) as LayerName[]) {
       if (!this.isPlayer && PLAYER_ONLY.includes(name)) continue;
       const want = mix[name];
+      if (PLAYER_ONLY.includes(name)) want.gain *= 1 - 0.7 * this.hush;
       let run = this.layers.get(name);
       if (want.gain < SILENT && !run) continue;
       if (!run) {
@@ -66,6 +70,13 @@ export class RideSound {
 
   private accents(s: RideState, dt: number, at?: Point): void {
     const where = this.isPlayer ? {} : { at };
+    if (!!s.rail !== this.wasOnRail) {
+      this.wasOnRail = !!s.rail;
+      const wood = s.rail === 'wood';
+      const gain = 0.5 + 0.5 * Math.min(1, s.speed / 25);
+      if (wood) this.bank.play(this.mixer, 'hand-grab', 'effects', { ...where, gain, rate: 0.7 });
+      else this.bank.play(this.mixer, s.rail ? 'rail-on' : 'rail-off', 'effects', { ...where, gain, rate: 0.94 + 0.12 * Math.random(), echo: 0.12 });
+    }
     if (Math.random() < knockRate(s) * dt) {
       this.bank.play(this.mixer, s.ride === 'board' ? 'knock-board' : 'knock-ski', 'effects', {
         ...where, gain: 0.25 + 0.75 * Math.random() ** 2, rate: 0.88 + 0.26 * Math.random(),
@@ -74,7 +85,7 @@ export class RideSound {
     // The edge setting at the start of a hard turn.
     this.biteWait -= dt;
     const edge = Math.abs(s.edge);
-    if (edge > 0.45 && this.lastEdge <= 0.45 && this.biteWait <= 0 && s.grounded && !s.onRail && !s.down && s.speed > 8) {
+    if (edge > 0.45 && this.lastEdge <= 0.45 && this.biteWait <= 0 && s.grounded && !s.rail && !s.down && s.speed > 8) {
       this.biteWait = 0.35;
       const firm = 1 - 0.7 * (s.surface.powder / (s.surface.packed + s.surface.powder + s.surface.ice || 1));
       this.bank.play(this.mixer, 'bite', 'effects', {
@@ -89,5 +100,6 @@ export class RideSound {
     this.layers.clear();
     this.lastEdge = 0;
     this.wasGrounded = true;
+    this.wasOnRail = false;
   }
 }

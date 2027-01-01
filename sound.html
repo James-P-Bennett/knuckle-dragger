@@ -22,6 +22,8 @@
       button.on { background: #ffd23f; }
       canvas { display: block; width: 100%; border: 3px solid #15151d; border-radius: 9px; background: #f4f8ff; }
       .group { margin: 8px 0 4px; color: #d8232f; }
+      .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 24px; align-items: center; }
+      #groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 24px; }
       .wide { grid-column: 1 / -1; }
       #meter { height: 90px; margin-top: 10px; }
       #state { min-height: 20px; margin: 8px 0 10px; }
@@ -49,9 +51,16 @@
       <section>
         <h2>Volume</h2>
         <div id="volume"></div>
+        <h2>The mountain</h2>
+        <div id="world"></div>
+        <div id="lift"></div>
+        <h2>Music test</h2>
+        <p>Plain test tones, not music for the game. Layers open as the ride gets fast.</p>
+        <div id="music"></div>
       </section>
-      <section class="wide" id="events" hidden>
+      <section class="wide" id="events">
         <h2>Events</h2>
+        <div class="row"><div id="power"></div><div id="where"></div></div>
       </section>
     </main>
     <script type="module" src="/src/sound-view.ts"></script>

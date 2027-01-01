@@ -4,7 +4,9 @@
 import type { SoundName } from './bank.gen';
 
 export type Surface = 'packed' | 'powder' | 'ice';
-export type Ride = 'board' | 'ski';
+export type Ride = 'board' | 'skis'; // same words as the cast list
+
+export type Rail = 'metal' | 'wood';
 
 export interface RideState {
   speed: number; // meters per second
@@ -15,13 +17,13 @@ export interface RideState {
   grounded: boolean;
   airTime: number; // seconds in the current air
   tuck: boolean;
-  onRail: boolean;
+  rail: Rail | null; // what is being ground on, if anything
   down: boolean; // crashed and not riding
 }
 
 export const STILL: RideState = {
   speed: 0, edge: 0, brake: 0, surface: { packed: 1, powder: 0, ice: 0 }, ride: 'board',
-  grounded: true, airTime: 0, tuck: false, onRail: false, down: false,
+  grounded: true, airTime: 0, tuck: false, rail: null, down: false,
 };
 
 export interface Layer { gain: number; rate: number; cutoff: number; pan: number }
@@ -29,7 +31,8 @@ export type LayerName = Extract<SoundName,
   | 'packed-glide' | 'packed-carve' | 'packed-skid'
   | 'powder-glide' | 'powder-carve' | 'powder-skid'
   | 'ice-glide' | 'ice-carve' | 'ice-skid'
-  | 'body-board' | 'body-ski' | 'wind-low' | 'wind-high' | 'air-rush'>;
+  | 'body-board' | 'body-ski' | 'wind-low' | 'wind-high' | 'air-rush'
+  | 'grind-metal' | 'grind-wood'>;
 export type RideMix = Record<LayerName, Layer>;
 
 /** Speed that counts as flat out, in meters per second. About 150 km/h. */
@@ -56,7 +59,7 @@ export function rideMix(s: RideState): RideMix {
   const fast = Math.pow(v, 0.75);
   const side = Math.sign(s.edge);
   const edge = Math.abs(s.edge);
-  const touching = s.grounded && !s.onRail ? (s.down ? 0.25 : 1) : 0;
+  const touching = s.grounded && !s.rail ? (s.down ? 0.25 : 1) : 0;
 
   const moving = ramp(s.speed, 0.4, 9);
   const skid = ramp(s.brake, 0.05, 0.8) * moving;
@@ -94,7 +97,12 @@ export function rideMix(s: RideState): RideMix {
   const shake = body * moving * (0.2 + 0.8 * v) * (1 - 0.45 * carve) * (s.tuck ? 1.15 : 1);
   const rate = 0.8 + 0.45 * v;
   mix['body-board'] = { gain: s.ride === 'board' ? shake * 0.5 : 0, rate, cutoff: 9000, pan: 0 };
-  mix['body-ski'] = { gain: s.ride === 'ski' ? shake * 0.4 : 0, rate, cutoff: 9000, pan: 0 };
+  mix['body-ski'] = { gain: s.ride === 'skis' ? shake * 0.4 : 0, rate, cutoff: 9000, pan: 0 };
+
+  const grind = 0.35 + 0.65 * fast;
+  const grindRate = 0.82 + 0.4 * v;
+  mix['grind-metal'] = { gain: s.rail === 'metal' ? 0.9 * grind : 0, rate: grindRate, cutoff: 5000 + 13000 * fast, pan: 0 };
+  mix['grind-wood'] = { gain: s.rail === 'wood' ? grind : 0, rate: grindRate, cutoff: 5000 + 13000 * fast, pan: 0 };
 
   // Wind. Leaving the lip cuts it to near silence, then it comes rushing back.
   const air = s.grounded ? 0 : 1;
@@ -114,7 +122,7 @@ export function rideMix(s: RideState): RideMix {
 
 /** Random bumps a second felt through the board. */
 export function knockRate(s: RideState): number {
-  if (!s.grounded || s.onRail || s.down) return 0;
+  if (!s.grounded || s.rail || s.down) return 0;
   const sum = SURFACES.reduce((a, k) => a + Math.max(0, s.surface[k]), 0) || 1;
   const hard = (s.surface.packed * 0.6 + s.surface.ice * 1.4) / sum;
   return hard * ramp(s.speed, 5, FULL_SPEED) * 5;

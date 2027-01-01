@@ -24,3 +24,6 @@ export function rideStateOf(r: Rider, input: Input, ride: Ride, surface: Record<
     down: r.crashed > 0,
   };
 }
+
+/** How hard a landing should sound after this long in the air. 0 is a hop, 1 is a monster. */
+export const landPower = (air: number): number => ramp(air, 0.1, 3.2);

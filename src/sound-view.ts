@@ -1,7 +1,8 @@
 // Demo page for the sound: a real ride you can steer, the same ride by hand with sliders,
 // every event on a button, and the four volumes.
 
-import { BUSES, GameAudio, RideState, STILL, rideStateOf, type Ride, type Surface } from './audio';
+import { BUSES, EVENTS, EVENT_NAMES, GameAudio, QUIET_WORLD, RideState, STILL, rideStateOf, type Point, type Ride, type Surface } from './audio';
+import { testTrack } from './sound-placeholder';
 import { Input, NO_INPUT, Rider, createRider, stepRider } from './sim/rider';
 import { HALF_WIDTH, KICKERS, TREES, centerX } from './sim/terrain';
 import { SCRIPTS, renderRide } from './sound-render';
@@ -60,7 +61,7 @@ function setMode(m: Mode): void {
   mode = m;
   showMode();
 }
-buttons<Ride>($('gear'), [['board', 'Snowboard'], ['ski', 'Skis']], () => ride, (v) => { ride = v; });
+buttons<Ride>($('gear'), [['board', 'Snowboard'], ['skis', 'Skis']], () => ride, (v) => { ride = v; });
 buttons<Surface | 'mixed'>($('snow'), [['packed', 'Packed snow'], ['powder', 'Powder'], ['ice', 'Ice'], ['mixed', 'Changes as you go']], () => snow, (v) => { snow = v; });
 const useHand = (k: keyof typeof hand, scale: number) => (v: number): void => { hand[k] = v * scale; if (mode !== 'hand') setMode('hand'); };
 slider($('sliders'), 'Speed', 0, 150, 72, useHand('speed', 1 / 3.6), ' km/h');
@@ -72,6 +73,64 @@ buttons<'up' | 'down'>($('air'), [['up', 'In the air'], ['down', 'On the snow']]
 });
 const names = { music: 'Music', effects: 'Effects', voice: 'Voices', world: 'World' };
 for (const b of BUSES) slider($('volume'), names[b], 0, 100, audio.mixer.getVolume(b) * 100, (v) => audio.mixer.setVolume(b, v / 100), '%');
+
+// The mountain. Off until asked for, so the riding can be heard alone.
+const mountain = { ...QUIET_WORLD, trees: 0 };
+let mountainOn = false;
+const bed = (k: 'trees' | 'crowd' | 'fog' | 'flags') => (v: number): void => { mountain[k] = v / 100; mountainOn = true; };
+slider($('world'), 'Trees', 0, 100, 0, bed('trees'), '%');
+slider($('world'), 'Crowd', 0, 100, 0, bed('crowd'), '%');
+slider($('world'), 'Fog', 0, 100, 0, bed('fog'), '%');
+slider($('world'), 'Banners', 0, 100, 0, bed('flags'), '%');
+buttons<'on' | 'off'>($('lift'), [['on', 'Lift nearby'], ['off', 'No lift']], () => (mountain.lift ? 'on' : 'off'), (v) => {
+  mountain.lift = v === 'on' ? { x: 18, y: 8, z: 12 } : null;
+  mountainOn = true;
+});
+let musicOn = false;
+buttons<'on' | 'off'>($('music'), [['on', 'Play test tones'], ['off', 'Silence']], () => (musicOn ? 'on' : 'off'), (v) => {
+  if (v === 'on' && !musicOn) audio.music.play(testTrack());
+  if (v === 'off') audio.music.stop(0.3);
+  musicOn = v === 'on';
+});
+
+// Every event on a button.
+let power = 0.6;
+let step = 0;
+type Spot = 'me' | 'left' | 'right' | 'far';
+let spot: Spot = 'me';
+const SPOTS: Record<Spot, Point | undefined> = { me: undefined, left: { x: -12, y: 0, z: 4 }, right: { x: 12, y: 0, z: 4 }, far: { x: 25, y: 0, z: 60 } };
+slider($('power'), 'How hard', 0, 100, 60, (v) => { power = v / 100; }, '%');
+buttons<Spot>($('where'), [['me', 'On me'], ['left', 'Left'], ['right', 'Right'], ['far', 'Far away']], () => spot, (v) => { spot = v; });
+const groups = document.createElement('div');
+groups.id = 'groups';
+$('events').append(groups);
+for (const group of new Set(EVENT_NAMES.map((n) => EVENTS[n].group))) {
+  const box = document.createElement('div');
+  const title = document.createElement('div');
+  title.className = 'group';
+  title.textContent = group;
+  box.append(title);
+  for (const n of EVENT_NAMES.filter((e) => EVENTS[e].group === group)) {
+    const b = document.createElement('button');
+    b.textContent = EVENTS[n].label;
+    b.onclick = () => {
+      b.blur();
+      // Pressing the chain button again and again climbs, like a chain in the game.
+      if (n === 'trick') step++;
+      else if (n === 'bank' || n === 'chainLost') step = 0;
+      const at = group === 'Crowd' || group === 'Menus' ? undefined : SPOTS[spot];
+      audio.event(n, { power, ride, at, step: step - 1, surface: snow === 'mixed' ? 'packed' : snow });
+    };
+    box.append(b);
+  }
+  if (group === 'Race') {
+    const b = document.createElement('button');
+    b.textContent = 'Bleep';
+    b.onclick = () => { b.blur(); audio.bleep(0.9); };
+    box.append(b);
+  }
+  groups.append(box);
+}
 
 // ---------- the ride ----------
 /** A simple pilot that weaves down the course and jumps now and then. */
@@ -107,6 +166,8 @@ const STEP = 1 / 120;
 let acc = 0;
 let current: RideState = STILL;
 function advance(dt: number): void {
+  if (mountainOn) audio.world.update(mountain, dt);
+  if (musicOn) audio.music.update({ speed: Math.min(1, current.speed / 36), combo: Math.min(1, step / 8), air: current.airTime, fog: mountain.fog }, dt);
   if (mode === 'off') { current = STILL; return; }
   if (mode === 'hand') {
     if (handAir >= 0) handAir += dt;
@@ -118,6 +179,8 @@ function advance(dt: number): void {
       acc -= STEP;
       input = mode === 'auto' ? pilot(rider) : keyInput();
       stepRider(rider, input, STEP);
+      const snowNow = surfaceAt(rider.pos.z);
+      audio.riderEvents(rider, ride, undefined, snowNow.ice > 0.5 ? 'ice' : snowNow.powder > 0.5 ? 'powder' : 'packed');
       if (rider.finished) rider = createRider();
     }
     current = rideStateOf(rider, mode === 'auto' ? pilot(rider) : keyInput(), ride, surfaceAt(rider.pos.z));

@@ -49,9 +49,10 @@ for (const s of recipes) {
       pk = peak(x);
       report = bands(x);
     }
-    gains.push(+db(s.level - loud).toFixed(4));
+    // Reach the designed loudness, but never ask for a peak the mix cannot hold.
+    gains.push(+Math.min(db(s.level - loud), db(-1) / pk).toFixed(4));
     const file = `${out}${s.name}${s.variants ? `-${i + 1}` : ''}.ogg`;
-    const run = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-c:a', 'libopus', '-b:a', `${s.rate ?? 56}k`,
+    const run = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-c:a', 'libopus', '-b:a', `${s.rate ?? 44}k`,
       '-vbr', 'on', '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', file], { input: wav([x]) });
     if (run.status !== 0) throw new Error(String(run.stderr));
     if (i === 0) {

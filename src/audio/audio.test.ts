@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BANK } from './bank.gen';
 import { SOUND_NAMES, URLS, filesOf, pickTake } from './bank';
 import { duckTarget, place } from './mixer';
+import { chainRate } from './events';
+import { landPower } from './from-rider';
+import { moodTarget, moveToward, nextBar } from './music';
+import { QUIET_WORLD, fogTone, worldMix } from './world';
 import { LayerName, RideState, STILL, knockRate, rideMix } from './ride-mix';
 
 const at = (s: Partial<RideState>) => rideMix({ ...STILL, ...s });
@@ -37,8 +41,8 @@ describe('riding sound', () => {
     expect(g(half, 'packed-glide') ** 2).toBeCloseTo(full ** 2 / 2, 5);
   });
   it('tells boards and skis apart', () => {
-    expect(g({ speed: 20, ride: 'ski' }, 'body-board')).toBe(0);
-    expect(g({ speed: 20, ride: 'ski' }, 'body-ski')).toBeGreaterThan(0);
+    expect(g({ speed: 20, ride: 'skis' }, 'body-board')).toBe(0);
+    expect(g({ speed: 20, ride: 'skis' }, 'body-ski')).toBeGreaterThan(0);
   });
   it('goes quiet on takeoff, then the air rushes back', () => {
     const lip = { speed: 30, grounded: false, airTime: 0.05 };
@@ -49,8 +53,10 @@ describe('riding sound', () => {
     expect(g(late, 'air-rush')).toBeGreaterThan(0.3);
   });
   it('has no snow sound or bumps on a rail', () => {
-    expect(g({ speed: 20, onRail: true }, 'packed-glide')).toBe(0);
-    expect(knockRate({ ...STILL, speed: 20, onRail: true })).toBe(0);
+    expect(g({ speed: 20, rail: 'metal' }, 'packed-glide')).toBe(0);
+    expect(g({ speed: 20, rail: 'metal' }, 'grind-metal')).toBeGreaterThan(0.3);
+    expect(g({ speed: 20, rail: 'metal' }, 'grind-wood')).toBe(0);
+    expect(knockRate({ ...STILL, speed: 20, rail: 'metal' })).toBe(0);
   });
 });
 
@@ -83,5 +89,37 @@ describe('sound files', () => {
   });
   it('never repeats the last take', () => {
     for (let last = 0; last < 4; last++) for (let r = 0; r < 1; r += 0.01) expect(pickTake(4, last, r)).not.toBe(last);
+  });
+});
+
+describe('events, world and music rules', () => {
+  it('climbs with a chain and stays in tune', () => {
+    for (let i = 1; i < 11; i++) expect(chainRate(i)).toBeGreaterThan(chainRate(i - 1));
+    expect(chainRate(5)).toBeCloseTo(2);
+    expect(chainRate(999)).toBe(chainRate(10));
+  });
+  it('lands harder after more air', () => {
+    expect(landPower(0.05)).toBe(0);
+    expect(landPower(2)).toBeGreaterThan(landPower(1));
+    expect(landPower(5)).toBe(1);
+  });
+  it('closes the world down in fog', () => {
+    const open = { ...QUIET_WORLD, trees: 1, crowd: 1 };
+    const fog = { ...open, fog: 1 };
+    expect(worldMix(fog).trees).toBeLessThan(worldMix(open).trees * 0.3);
+    expect(worldMix(fog).fog).toBe(1);
+    expect(fogTone(1)).toBeLessThan(1000);
+    expect(fogTone(0)).toBe(20000);
+  });
+  it('changes music on bar lines only', () => {
+    expect(nextBar(10, 2, 10.1)).toBe(12);
+    expect(nextBar(10, 2, 12)).toBe(12);
+    expect(nextBar(10, 2, 9)).toBe(10);
+  });
+  it('builds slowly toward a good run', () => {
+    const target = moodTarget({ speed: 1, combo: 1 });
+    expect(target).toBe(1);
+    expect(moveToward(0, target, 1)).toBeLessThan(0.2);
+    expect(moveToward(1, 0, 1)).toBeLessThan(1);
   });
 });

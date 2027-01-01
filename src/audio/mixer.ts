@@ -63,6 +63,7 @@ export interface PlayOptions {
   echo?: number; // 0 to 1, how much bounces off the mountain
   cutoff?: number; // hertz, for muffled sounds
   fadeIn?: number;
+  seconds?: number; // stop cleanly after this long
 }
 
 export interface Voice {
@@ -290,6 +291,11 @@ export class Mixer {
       pan.disconnect();
     };
     src.start(when, o.offset ?? (o.loop ? o.loop[0] : 0));
+    if (o.seconds !== undefined) {
+      const end = when + o.seconds;
+      gain.gain.setTargetAtTime(0, end, 0.004);
+      src.stop(end + 0.04);
+    }
     this.live.add(voice);
     if (this.live.size > MAX_ONE_SHOTS && !o.loop) this.stopOldest();
     return voice;

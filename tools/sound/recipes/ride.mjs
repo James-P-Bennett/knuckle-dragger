@@ -180,7 +180,7 @@ function bite(r) {
   return env(o, (t) => line([[0, 0], [0.05, 1], [0.13, 0.6], [0.34, 0]])(t));
 }
 
-const loop = (name, make, note, level = -20) => ({ name, loop: LOOP, level, make, note, rate: 48 });
+const loop = (name, make, note, level = -20) => ({ name, loop: LOOP, level, make, note });
 const surf = (s, set) => ['glide', 'carve', 'skid'].map((k) => loop(`${s}-${k}`, set[k], `Synthesized ${s} snow, ${k} layer`));
 
 export default [
