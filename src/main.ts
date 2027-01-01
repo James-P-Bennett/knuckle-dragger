@@ -13,10 +13,11 @@ import { RiderView } from './rider-view';
 import { Dir, Fight, FightInput, locked, newFight, stepPair } from './sim/fight';
 import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
-import { Race } from './race/race';
+import { lineup } from './lineup';
+import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { PlayerSound } from './game-audio';
-import { TERRAIN, height } from './sim/terrain';
+import { START_SLOTS, TERRAIN, height } from './sim/terrain';
 import { buildWorld } from './world/world';
 
 const STEP = 1 / 120;
@@ -39,6 +40,8 @@ sound.start();
 const field = CAST.map((c) => new RiderView(scene, c));
 let castIndex = 0;
 let view = field[castIndex];
+/** Riders are found by id, since a place in the race is not a place in the cast. */
+const viewOf = new Map(CAST.map((c, i) => [c.id, field[i]]));
 
 // Snow spray.
 const SPRAY = 240;
@@ -119,8 +122,8 @@ window.addEventListener('keydown', (e) => {
     else if (race?.player?.finishTime != null) skipToResults();
   }
   if (e.code === 'KeyM') say(sound.toggleMute() ? 'Sound off' : 'Sound on');
-  const pick = /^Digit([1-8])$/.exec(e.code);
-  if (pick) {
+  const pick = /^Digit([1-9])$/.exec(e.code);
+  if (pick && Number(pick[1]) <= CAST.length) {
     if (stage === 'race') say('Press T to change rider at the gate');
     else pickRider(Number(pick[1]) - 1);
   }
@@ -159,12 +162,15 @@ function freshDir(): Dir | null {
 let stage: 'gate' | 'race' | 'free' = 'gate';
 let race: Race | null = null;
 let level = 1;
+let mode: Mode = 'race';
+let safeScore = 0; // points at the last checkpoint
 let seed = Math.floor(Math.random() * 100000);
 let auto = false; // the player rides itself, for the automated check
 let rider = createRider();
 
 function clearRide(): void {
   checkpoint = -1;
+  safeScore = 0;
   bestAir = 0;
   topSpeed = 0;
   shake = air01 = fight01 = 0;
@@ -176,22 +182,26 @@ function clearRide(): void {
 /** A fresh field in the gate. With go set the countdown starts right away. */
 function openGate(go = false): void {
   if (rival) removeRival();
-  race = new Race({ entrants: CAST, player: castIndex, mode: 'race', skill: LEVELS[level].skill, closeness: 0.6, seed: ++seed });
+  const today = lineup(CAST.length, castIndex, START_SLOTS.length, seed);
+  race = new Race({ entrants: today.map((i) => CAST[i]), player: today.indexOf(castIndex), mode, skill: LEVELS[level].skill, closeness: 0.6, seed });
   rider = race.player!.sim;
   view = field[castIndex];
-  for (const v of field) {
+  const here = new Set(race.racers.map((q) => viewOf.get(q.member.id)));
+  field.forEach((v) => {
     v.reset();
-    v.show3d(true);
+    v.show3d(here.has(v));
+    v.label('', camera, false);
     v.ch.hold('gate', true);
-  }
+  });
   clearRide();
   stage = 'gate';
-  raceHud.showGate(CAST[castIndex], level);
+  raceHud.showGate(CAST[castIndex], level, mode);
   if (go) startRace();
 }
 
 function startRace(): void {
   stage = 'race';
+  seed++; // the next one is a new race
   camReady = false;
   raceHud.start();
   sound.audio.event('uiStart');
@@ -205,6 +215,10 @@ function gateKey(code: string): boolean {
   else if (by) pickRider((castIndex + by + CAST.length) % CAST.length);
   else if (harder) {
     level = Math.max(0, Math.min(LEVELS.length - 1, level + harder));
+    sound.audio.event('uiMove');
+    openGate();
+  } else if (code === 'KeyE') {
+    mode = mode === 'race' ? 'tricks' : 'race';
     sound.audio.event('uiMove');
     openGate();
   } else return false;
@@ -244,6 +258,7 @@ function leaveRace(): void {
 function skipToResults(): void {
   if (!race) return;
   race.settle();
+  say('');
   raceHud.showResults(race);
 }
 
@@ -283,7 +298,8 @@ function toggleRival(): void {
     removeRival();
     return say('Rival gone');
   }
-  const c = CAST[castIndex === 7 ? 0 : 7];
+  const joe = CAST.findIndex((m) => m.id === 'joe');
+  const c = CAST[castIndex === joe ? 0 : joe];
   rival = { sim: createRider(), view: new RiderView(scene, c), brain: new Sparring(), input: NO_INPUT, ride: c.ride };
   fightView.rival = c.name.split(' ')[0];
   placeRival();
@@ -310,6 +326,8 @@ function restart(): void {
   // The race holds on to this rider, so change it in place.
   const { time, score } = rider;
   Object.assign(rider, createRider(), { time, score });
+  // In a trick event, going back must not be a way to score the same jump over and over.
+  if (race?.setup.mode === 'tricks') score.total = safeScore;
   crashScore(rider.score, []);
   const slope = TERRAIN.centerSlope(z);
   const k = 14 / Math.hypot(slope, 1);
@@ -353,7 +371,8 @@ function raceEvents(r: Race): void {
     else if (e.type === 'bump' && (e.a === me.index || e.b === me.index) && e.force > 2) {
       say(`Bumped ${firstName(r.racers[e.a === me.index ? e.b : e.a].member)}!`, 1);
     } else if (e.type === 'finish' && e.who === me.index) {
-      raceHud.shout(`${ordinal(e.place)}!`, 3);
+      // In a trick event the place is open until everyone is down.
+      raceHud.shout(r.setup.mode === 'race' ? `${ordinal(e.place)}!` : 'Finish!', 3);
       say('Enter for the results', 9999);
     } else if (e.type === 'done') {
       say('');
@@ -385,6 +404,7 @@ function tick(): void {
   const gate = TERRAIN.checkpoints[checkpoint + 1];
   if (gate && rider.pos.z > gate.z) {
     checkpoint++;
+    safeScore = rider.score.total;
     sound.audio.event('checkpoint');
     say(gate.name);
   }
@@ -429,7 +449,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function drawField(r: Race, dt: number): void {
   for (const q of r.racers) {
     const s = q.sim;
-    const v = field[q.index];
+    const v = viewOf.get(q.member.id)!;
     const fast = Math.hypot(s.vel.x, s.vel.z) > 9;
     v.update(s, q.isPlayer && !s.finished ? readInput() : { tuck: fast && Math.abs(s.lean) < 0.35 && !s.finished, brake: s.finished && fast }, dt);
     v.label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
