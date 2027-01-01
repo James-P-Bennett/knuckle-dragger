@@ -1,5 +1,6 @@
 // Turns course data into the functions the game rides on.
 
+import type { Rail } from '../sim/rails';
 import { V3, clamp, norm, smooth, v3 } from '../sim/vec';
 import type { Course, Key, Kicker, RailSpec } from './format';
 
@@ -36,17 +37,7 @@ export interface StartSlot {
   yaw: number;
 }
 
-/**
- * A rail in world space: points along its top from the uphill end to the downhill end.
- * KD Tricks owns this shape in src/sim/rails.ts. Import it from there once that file is merged.
- */
-export interface Rail {
-  points: V3[];
-  radius: number;
-  kind: RailSpec['kind'];
-}
-
-const RAIL_RADIUS: Record<RailSpec['kind'], number> = { rail: 0.08, box: 0.3, log: 0.28 };
+const RAIL_RADIUS: Record<RailSpec['kind'], number> = { rail: 0.07, box: 0.25, log: 0.3 };
 
 export interface Terrain {
   course: Course;
@@ -264,7 +255,10 @@ export function buildTerrain(course: Course): Terrain {
       const t = i / n;
       const z = s.z + s.length * t;
       const x = line.at(z) + s.x + ((s.endX ?? s.x) - s.x) * t;
-      points.push(v3(x, baseHeight(x, z) + s.height + ((s.endHeight ?? s.height) - s.height) * t, z));
+      let lift = s.height + ((s.endHeight ?? s.height) - s.height) * t;
+      // A low front end that riders can slide onto without a jump.
+      if (s.rideOn) lift = 0.3 + (lift - 0.3) * smooth((s.length * t) / 8);
+      points.push(v3(x, baseHeight(x, z) + lift, z));
     }
     return { points, radius: RAIL_RADIUS[s.kind], kind: s.kind };
   });

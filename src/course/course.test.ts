@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRider, stepRider } from '../sim/rider';
-import { COURSES, TERRAIN, loadCourse, treesNear } from '../sim/terrain';
+import { COURSES, RAILS, TERRAIN, loadCourse, treesNear } from '../sim/terrain';
 import { buildTerrain, CLEAR_LANE } from './build';
 import { FIRST_CHAIR } from './first-chair';
 import { pilot } from './pilot';
@@ -61,6 +61,23 @@ describe('First Chair', () => {
     for (let z = 0; z < TERRAIN.finishZ; z += 10) {
       for (const s of treesNear(z)) expect(Math.abs(s.x - TERRAIN.centerX(s.z)) - s.radius).toBeGreaterThan(CLEAR_LANE - 1);
     }
+  });
+
+  it('has rails a rider can slide onto without jumping', () => {
+    const rail = RAILS.find((l) => l.points[0].z > 3580)!;
+    const r = createRider();
+    const start = rail.points[0];
+    const z = start.z - 30;
+    const x = TERRAIN.centerX(z) + start.x - TERRAIN.centerX(start.z);
+    r.pos = { x, y: TERRAIN.height(x, z), z };
+    r.vel = { x: 0, y: 0, z: 24 };
+    const seen: string[] = [];
+    for (let i = 0; i < 480; i++) {
+      stepRider(r, pilot(r, start.x - TERRAIN.centerX(start.z)), DT);
+      seen.push(...r.events);
+    }
+    expect(seen).toContain('rail');
+    expect(seen).not.toContain('crash');
   });
 
   it('has a start gate for eight riders, side by side on groomed snow', () => {
