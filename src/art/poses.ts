@@ -404,7 +404,7 @@ const PALMS: PoseSpec = both({ x: -0.2, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 
 // What each rider does while waiting. This is where their personality shows first.
 const IDLES: Record<OutfitId, Clip> = {
   // Slow nod, slow sway. Then a noise. Checks one side, checks the other, pulls the beanie down tight.
-  brayden: {
+  moss: {
     loop: true,
     keys: [
       [0, { hipX: 0.03, hipRoll: 4, hipPitch: -5, spinePitch: 6, headPitch: -6, headRoll: 8, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }],

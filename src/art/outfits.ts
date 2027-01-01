@@ -3,7 +3,7 @@
 import { B, Build } from './rig';
 import { ARM_DIR } from './rig';
 import type { Expression, FaceSpec } from './face';
-import { HeadShape, Model, SIDES, V, sgn, shade } from './model';
+import { HeadShape, Model, PEN_INK, SIDES, V, sgn, shade } from './model';
 import { Loft, coarse, mix, smooth, strand, table } from './sculpt';
 import type { OutfitId } from './cast';
 
@@ -35,6 +35,10 @@ function collar(m: Model, color: number, r = 0.1, h = 0.075, flare = 1.1, y = 0.
   l.emit(m.sc, color, { rows: 5, cols: 20, cap0: 0.01, cap1: 0.016 });
   return l;
 }
+// Pen lines across a shirt, jacket or sweater, where the arms pull and the waist folds.
+function rumple(m: Model, l: Loft, k = 1): void {
+  for (const [t0, a0, t1, a1] of [[0.16, -1.25, 0.24, -0.7], [0.2, 1.35, 0.3, 0.75], [0.31, 1.25, 0.4, 0.8], [0.31, -1.3, 0.39, -0.75], [0.02, 1.9, 0.12, 1.5], [0.04, -2.0, 0.13, -1.55], [0.14, 2.6, 0.2, 3.5], [0.07, 3.8, 0.14, 2.9], [0.36, 2.2, 0.28, 2.8], [0.36, 4.1, 0.27, 3.5]]) l.stroke(m.sc, [[t0, a0], [(t0 + t1) / 2 + 0.014, (a0 + a1) / 2], [t1, a1]], 0.0042 * k, PEN_INK);
+}
 const puff = (rows: number[][], a: number, b: number, n: number, amp: number): number[][] => {
   // Quilted tubes: swell between seams.
   const f = table(rows);
@@ -50,9 +54,9 @@ const puff = (rows: number[][], a: number, b: number, n: number, amp: number): n
 };
 
 export const OUTFITS: Record<OutfitId, Outfit> = {
-  // ------------------------------------------------------------------ Brayden
+  // ------------------------------------------------------------------ Moss
   // Slow, kind, never washed the hoodie, and fairly sure the trees are listening.
-  brayden: {
+  moss: {
     mood: 'stoned',
     build: { shoulder: 0.192, chest: 0.168, chestDepth: 0.122, waist: 0.152, waistDepth: 0.118, hip: 0.158, hipDepth: 0.125, belly: 0.018, arm: 0.92, forearm: 0.95, leg: 0.95, legLen: 1.04, armLen: 1.05, torsoLen: 1.02, neck: 0.95, hand: 1.02, foot: 1.12, stance: 0.28 },
     head: { w: 0.8, h: 1.13, d: 0.94, jaw: 0.0, square: 0.35, chin: 0.06, cheek: 0, angle: 0.9, real: 1.2 },
@@ -159,7 +163,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
           return [Math.sin(q) * 0.84 * reach, y0 - len * u, Math.cos(q) * 0.92 * reach];
         };
         const side = V(Math.sin(az), 0, Math.cos(az));
-        const l = m.lock([at(0, 0), at(0.25, wave), at(0.5, -wave * 0.4), at(0.75, wave * 0.8), at(1, -wave * 0.5)], w, w * 0.12, c, { mid: w * 1.1, flat: 0.34, rows: 18, cols: 10, ink: 0.7, front: side });
+        const l = m.lock([at(0, 0), at(0.25, wave), at(0.5, -wave * 0.4), at(0.75, wave * 0.8), at(1, -wave * 0.5)], w, w * 0.12, c, { mid: w * 1.1, flat: 0.34, rows: 18, cols: 10, ink: 0.7, front: side, bare: true });
         for (const [a, u0, u1] of [[-0.75, 0.1, 0.8], [0.1, 0.25, 0.95], [0.85, 0.05, 0.7]]) l.stroke(m.sc, [[u0, a], [(u0 + u1) / 2, a * 0.8], [u1, a * 0.6]], 0.0022, 0x4a3018, { rows: 12 });
       };
       for (const n of [1, -1]) {
@@ -180,7 +184,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       const rib = (a: number, n: number) => (close ? 0.014 * Math.pow(Math.abs(Math.sin(a * n)), 0.6) : 0);
       m.shell(-Math.PI, Math.PI, Math.PI / 2, 0.66, (a, u) => 0.15 + rib(a, 22) + (0.16 + 0.3 * smooth(0.05, 0.6, u)) * (0.9 - 0.25 * Math.cos(a)), knit, { rows: 18, cols: close ? 88 : 24 });
       m.shell(-Math.PI, Math.PI, 0.78, (a) => 0.45 + 0.05 * Math.cos(a), (a, u) => 0.25 + rib(a, 22) + 0.05 * Math.sin(u * Math.PI), shade(knit, 0.82), { rows: 6, cols: close ? 88 : 24 });
-      m.lock([[0, 1.3, -0.1], [0.05, 1.5, -0.6], [0.1, 1.3, -1.15], [0.12, 0.8, -1.4]], 0.72, 0.26, knit, { mid: 0.6, rows: 16, cols: close ? 18 : 14 });
+      m.lock([[0, 1.3, -0.1], [0.05, 1.5, -0.6], [0.1, 1.3, -1.15], [0.12, 0.8, -1.4]], 0.72, 0.26, knit, { mid: 0.6, rows: 16, cols: close ? 18 : 14, bare: true });
       goggles(m, 0xffa02e, 1.0, 0.36);
 
       // Wooden beads.
@@ -194,11 +198,11 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
   // ------------------------------------------------------------------ Serenity
   serenity: {
     mood: 'sweet',
-    build: { shoulder: 0.168, chest: 0.168, chestDepth: 0.13, waist: 0.122, waistDepth: 0.096, hip: 0.172, hipDepth: 0.135, arm: 0.78, leg: 0.88, legLen: 1.1, armLen: 1.05, neck: 0.78, hand: 0.9, foot: 0.95 },
-    head: { w: 0.88, h: 1.02, d: 0.93, cheek: 0.05, chin: 0.05, jaw: -0.09 },
+    build: { shoulder: 0.168, chest: 0.168, chestDepth: 0.13, waist: 0.122, waistDepth: 0.096, hip: 0.172, hipDepth: 0.135, arm: 0.82, leg: 0.88, legLen: 1.16, armLen: 1.05, neck: 0.78, hand: 0.9, foot: 0.95 },
+    head: { w: 0.79, h: 1.1, d: 0.92, jaw: -0.06, square: 0, chin: 0.03, cheek: 0, angle: 0.55, real: 0.85, nose: 0.85, tuck: 0.9 },
     face: {
-      eyeX: 0.33, eyeY: 0.03, eyeW: 0.24, eyeH: 0.25, iris: '#43b59a', lashes: 1, shadow: 'rgba(150,120,220,0.5)', brow: '#b98a3a', browW: 0.045, browLen: 0.23, browY: 0.42,
-      mouthW: 0.24, lips: '#e0707c',
+      comic: 'rgba(206,120,104,0.24)', eyeX: 0.37, eyeY: 0.04, eyeW: 0.2, eyeH: 0.145, iris: '#2f9c86', lashes: 1, shadow: 'rgba(150,120,220,0.4)', brow: '#a87a34', browW: 0.045, browLen: 0.23, browY: 0.29,
+      mouthY: -0.53, mouthW: 0.21, lips: 'rgba(206,84,98,0.85)',
     },
     tint: 0xe2231c,
     dress(m) {
@@ -212,13 +216,14 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       rows[3][2] += 0.014;
       const body = m.torso(rows);
       body.emit(m.sc, (t) => (t < 0.015 ? k.accent : k.jacket), { rows: 26, cols: 24, cap0: 0.008, stops: [0.015] });
+      rumple(m, body, 0.8);
       // A wrap front: one panel over the other.
       body.patch(m.sc, 0.5, 0.17, (u) => -0.5 + u * 0.3, (u) => -0.5 + u * 1.5 + 0.26, shade(k.jacket, 1.3), { rows: 10, cols: 4, lift: 0.01 });
       body.patch(m.sc, 0.5, 0.34, (u) => 0.5 - u * 0.5, (u) => 0.72 - u * 0.52, shade(k.jacket, 1.3), { rows: 6, cols: 2, lift: 0.008 });
       const sash = m.torso([[0.1, b.waist + 0.03, b.waistDepth + 0.03], [0.15, b.waist + 0.034, b.waistDepth + 0.034], [0.2, b.waist + 0.03, b.waistDepth + 0.03]]);
       sash.emit(m.sc, k.accent, { rows: 5, cols: 24, cap0: 0.01, cap1: 0.01 });
       m.ball('spine', V(0.12, m.torsoY(0.14), 0.115), 0.034, shade(k.accent, 0.85));
-      m.tail('B', 'hips', [V(0.12, m.torsoY(0.13), 0.135), V(0.14, m.torsoY(0.02), 0.16), V(0.15, m.torsoY(-0.1), 0.165), V(0.16, m.torsoY(-0.22), 0.16)], (u) => [0.022 + u * 0.022, 0.008], k.accent, { stiff: 6 });
+      m.tail('B', 'hips', [V(0.135, m.torsoY(0.13), 0.12), V(0.175, m.torsoY(0.02), 0.15), V(0.2, m.torsoY(-0.1), 0.16), V(0.215, m.torsoY(-0.22), 0.155)], (u) => [0.022 + u * 0.022, 0.008], k.accent, { stiff: 6 });
       for (const s of SIDES) {
         m.sleeve(s, [[-0.14, 0.05, 0.055], [0.05, 0.056, 0.06], [1, 0.048, 0.05], [1.5, 0.056, 0.06], [1.9, 0.078, 0.086]], (t) => (t > 1.8 ? k.accent : k.jacket), { stops: [1.8], cap0: 0.03, cap1: 0.006 });
         m.hand(s, k.boots, { cuff: k.boots, cuffLen: 0.5, cuffR: 0.044 });
@@ -251,21 +256,21 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       m.ball('head', m.headPoint(0, 0.66, 0.17), 0.1 * m.R, 0xff7ab8, { unlit: 0.4, ink: 0.7 });
       const c = m.onHead(0, 0.42, -1.02);
       m.ball('head', c, 0.19 * m.R, k.accent, { scale: [1.1, 1.1, 0.8] });
-      m.tail('A', 'head', [c, c.clone().add(V(0, 0.03, -0.12)), c.clone().add(V(0, -0.19, -0.19)), c.clone().add(V(0, -0.46, -0.16))], (u) => {
-        const r = 0.035 + 0.045 * Math.sin(Math.min(1, u * 1.35 + 0.1) * Math.PI * 0.8) - 0.03 * u;
+      m.tail('A', 'head', [c, c.clone().add(V(0, 0.03, -0.09)), c.clone().add(V(0, -0.15, -0.16)), c.clone().add(V(0, -0.4, -0.15))], (u) => {
+        const r = 0.024 + 0.034 * Math.sin(Math.min(1, u * 1.35 + 0.1) * Math.PI * 0.8) - 0.034 * u;
         return [r * 1.1, r];
-      }, (t) => (t > 0.86 ? h2 : h), { rows: 18, stiff: 5 });
+      }, (t) => (t > 0.86 ? h2 : h), { rows: 18, stiff: 5, cap: 0.008, hair: h });
     },
   },
 
   // ------------------------------------------------------------------ Vadim
   vadim: {
     mood: 'neutral',
-    build: { shoulder: 0.285, chest: 0.285, chestDepth: 0.2, waist: 0.27, waistDepth: 0.2, hip: 0.245, hipDepth: 0.185, belly: 0.045, arm: 1.3, forearm: 1.35, leg: 1.2, legLen: 0.95, armLen: 1.08, torsoLen: 1.08, neck: 1.7, hand: 1.35, foot: 1.25, stance: 0.29 },
-    head: { w: 0.94, h: 0.96, d: 0.93, jaw: 0.16, square: 0.7, chin: 0.05, cheek: 0.03 },
+    build: { shoulder: 0.285, chest: 0.285, chestDepth: 0.2, waist: 0.27, waistDepth: 0.2, hip: 0.245, hipDepth: 0.185, belly: 0.045, arm: 1.3, forearm: 1.35, leg: 1.2, legLen: 1.03, armLen: 1.08, torsoLen: 1.08, neck: 1.7, hand: 1.22, foot: 1.2, stance: 0.29 },
+    head: { w: 0.87, h: 1.06, d: 0.95, jaw: 0.08, square: 0.7, chin: 0.05, cheek: 0.03, angle: 0.5, real: 1.25, nose: 1.35, tuck: 0.94 },
     face: {
-      eyeX: 0.31, eyeY: 0.02, eyeW: 0.19, eyeH: 0.19, brow: '#4a4550', browW: 0.12, browLen: 0.27, browY: 0.3, mouthY: -0.6, mouthW: 0.26,
-      bags: 'rgba(120,60,60,0.5)', wrinkles: 'rgba(140,80,60,0.45)',
+      comic: 'rgba(150,76,54,0.36)', eyeX: 0.37, eyeY: 0.04, eyeW: 0.165, eyeH: 0.1, iris: '#7d8fa3', brow: '#4a4550', browW: 0.12, browLen: 0.26, browY: 0.23, mouthY: -0.55, mouthW: 0.24,
+      bags: 'rgba(120,60,60,0.5)', wrinkles: 'rgba(110,56,44,0.55)',
     },
     dress(m) {
       const { look: k, b } = m;
@@ -280,6 +285,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       const rows = m.bodyRows(0.022, -0.13, 0.05);
       const body = m.torso(rows, { square: 2.7 });
       body.emit(m.sc, suit, { rows: 26, cols: 30, cap0: 0.01 });
+      rumple(m, body, 1.1);
       // Shirt and tie show in the open front, lapels fold over them.
       body.patch(m.sc, 0.52, 0.17, (u) => -0.34 * (1 - u), (u) => 0.34 * (1 - u), 0xf3f3f8, { rows: 10, cols: 6, lift: 0.005, ink: 0.3 });
       body.patch(m.sc, 0.49, 0.2, (u) => -0.05 - 0.05 * u, (u) => 0.05 + 0.05 * u, 0xc4161f, { rows: 10, cols: 2, lift: 0.018, ink: 0.5 });
@@ -312,6 +318,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         return x < 0.45 ? -0.84 + x * 0.1 : x < 1.0 ? mix(-0.8, -0.4, smooth(0.45, 1.0, x)) : mix(-0.4, 0.1, smooth(1.0, 1.6, x));
       }, -1.35, (a, u) => 0.13 + 0.1 * Math.max(0, Math.cos(a)) * (1 - u), h, { rows: 9, cols: 30 });
       for (const s of [1, -1]) m.lock([[s * 0.02, -0.3, 1.0], [s * 0.28, -0.33, 1.02], [s * 0.56, -0.5, 0.84], [s * 0.68, -0.72, 0.66]], 0.13, 0.03, shade(h, 1.12), { mid: 0.13, rows: 10 });
+      m.shell(1.9, Math.PI * 2 - 1.9, 0.1, -0.52, 0.05, h, { rows: 5, cols: 16, ink: 0.6 });
       // Fur hat with the flaps down.
       const f = 0x9a8d86;
       const f2 = 0x6d615e;
@@ -326,16 +333,16 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
   // ------------------------------------------------------------------ Bex
   bex: {
     mood: 'sweet',
-    build: { shoulder: 0.17, chest: 0.168, chestDepth: 0.136, waist: 0.12, waistDepth: 0.098, hip: 0.18, hipDepth: 0.145, arm: 0.76, leg: 0.95, legLen: 1, neck: 0.74, hand: 1.02, foot: 1.12 },
-    head: { w: 0.96, h: 0.96, d: 0.94, cheek: 0.07, chin: 0.05, jaw: -0.07 },
+    build: { shoulder: 0.17, chest: 0.168, chestDepth: 0.136, waist: 0.12, waistDepth: 0.098, hip: 0.18, hipDepth: 0.145, arm: 0.82, leg: 0.95, legLen: 1.08, neck: 0.74, hand: 0.98, foot: 1.12 },
+    head: { w: 0.81, h: 1.07, d: 0.93, jaw: -0.06, square: 0, chin: 0.03, cheek: 0.02, angle: 0.55, real: 0.8, nose: 0.75, tuck: 0.9 },
     face: {
-      eyeX: 0.36, eyeY: 0.0, eyeW: 0.265, eyeH: 0.3, iris: '#a04df0', lashes: 2, shadow: 'rgba(40,220,230,0.6)', brow: '#d23c92', browW: 0.06, browLen: 0.24, browY: 0.44,
-      mouthW: 0.26, lips: '#e8267e', cheeks: 'rgba(255,90,150,0.38)', mole: [0.42, -0.4],
+      comic: 'rgba(214,112,104,0.24)', eyeX: 0.37, eyeY: 0.03, eyeW: 0.21, eyeH: 0.165, iris: '#8a3fe0', lashes: 2, shadow: 'rgba(40,200,215,0.5)', brow: '#b02f7c', browW: 0.05, browLen: 0.23, browY: 0.3,
+      mouthY: -0.53, mouthW: 0.22, lips: 'rgba(222,38,116,0.9)', cheeks: 'rgba(255,90,150,0.25)', mole: [0.36, -0.42],
     },
     dress(m) {
       const { look: k } = m;
       const pants = 0x5a3f96;
-      m.pelvis(pants, 0.006, 0.12);
+      m.pelvis(pants, 0.004, 0.06);
       for (const s of SIDES) {
         const t = m.trouser(s, [[-0.12, 0.09, 0.1], [0.3, 0.095, 0.102], [1, 0.064, 0.069, 0.004], [1.35, 0.066, 0.074, -0.01], [1.9, 0.05, 0.054]], pants);
         const a = sgn(s) * -Math.PI / 2;
@@ -346,7 +353,8 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       rows[3][2] += 0.02;
       const body = m.torso(rows);
       body.emit(m.sc, (t) => (t < 0.075 ? k.accent : k.jacket), { rows: 24, cols: 26, cap0: 0.01, stops: [0.075] });
-      body.patch(m.sc, 0.545, 0.385, (u) => -1.5 * Math.pow(Math.max(0, 1 - u * u), 0.9) - 0.05, (u) => 1.5 * Math.pow(Math.max(0, 1 - u * u), 0.9) + 0.05, k.skin, { rows: 10, cols: 8, lift: 0.005, ink: 0.35, skin: true });
+      rumple(m, body, 0.7);
+      body.patch(m.sc, 0.545, 0.415, (u) => -1.15 * Math.pow(Math.max(0, 1 - u * u), 0.9) - 0.05, (u) => 1.15 * Math.pow(Math.max(0, 1 - u * u), 0.9) + 0.05, k.skin, { rows: 10, cols: 8, lift: 0.005, ink: 0.35, skin: true });
       // Lightning down the front of the top.
       body.patch(m.sc, 0.3, 0.2, (u) => 0.06 - u * 0.24, (u) => 0.3 - u * 0.2, k.accent, { rows: 4, cols: 2, lift: 0.01, ink: 0.5 });
       body.patch(m.sc, 0.225, 0.11, (u) => -0.06 - u * 0.04, (u) => 0.28 - u * 0.36, k.accent, { rows: 4, cols: 2, lift: 0.01, ink: 0.5 });
@@ -373,10 +381,10 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         const n = sgn(s);
         const c = m.onHead(n * 0.82, 0.72, -0.25);
         m.ring('head', c, 0.1 * m.R * 1.6, 0.07 * m.R, k.accent, { rot: [0, Math.PI / 2, n * 0.55] });
-        m.tail(s === 'L' ? 'A' : 'B', 'head', [c, c.clone().add(V(n * 0.13, 0.1, -0.02)), c.clone().add(V(n * 0.26, -0.06, -0.03)), c.clone().add(V(n * 0.27, -0.33, 0))], (u) => {
-          const r = 0.03 + 0.05 * Math.sin(Math.min(1, u * 1.2 + 0.08) * Math.PI * 0.82) - 0.018 * u;
+        m.tail(s === 'L' ? 'A' : 'B', 'head', [c, c.clone().add(V(n * 0.1, 0.06, -0.02)), c.clone().add(V(n * 0.18, -0.08, -0.03)), c.clone().add(V(n * 0.19, -0.31, 0))], (u) => {
+          const r = 0.02 + 0.034 * Math.sin(Math.min(1, u * 1.2 + 0.08) * Math.PI * 0.82) - 0.02 * u;
           return [r, r];
-        }, (t) => (t > 0.68 ? k.accent : t > 0.5 ? h2 : h), { rows: 20, stiff: 7, cols: 12 });
+        }, (t) => (t > 0.68 ? k.accent : t > 0.5 ? h2 : h), { rows: 20, stiff: 7, cols: 12, cap: 0.008, hair: h2 });
       }
       // Camera rig on a strap: tall enough to be part of her outline.
       m.shell(-Math.PI, Math.PI, (a) => 0.98 - 0.5 * smooth(0.8, 2.4, Math.abs(a)), (a) => 0.8 - 0.5 * smooth(0.8, 2.4, Math.abs(a)), 0.17, DARK, { rows: 2, cols: 32, ink: 0.6 });
@@ -403,11 +411,11 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
   // ------------------------------------------------------------------ Duke
   duke: {
     mood: 'smug',
-    build: { shoulder: 0.232, chest: 0.222, chestDepth: 0.155, waist: 0.155, waistDepth: 0.118, hip: 0.17, hipDepth: 0.135, arm: 1.02, leg: 1, legLen: 1.08, armLen: 1.05, neck: 1.1, hand: 1.08, foot: 1.05 },
-    head: { w: 0.88, h: 1.03, d: 0.93, jaw: 0.14, square: 0.9, chin: 0.13, cheek: 0.02 },
+    build: { shoulder: 0.232, chest: 0.222, chestDepth: 0.155, waist: 0.155, waistDepth: 0.118, hip: 0.17, hipDepth: 0.135, arm: 1.02, leg: 1, legLen: 1.13, armLen: 1.05, neck: 1.1, hand: 1.08, foot: 1.05 },
+    head: { w: 0.82, h: 1.12, d: 0.94, jaw: 0.05, square: 0.6, chin: 0.09, cheek: 0, angle: 1, real: 1.15, tuck: 0.92 },
     face: {
-      eyeX: 0.31, eyeY: 0.06, eyeW: 0.2, eyeH: 0.2, iris: '#4a7fd0', brow: '#23232c', browW: 0.085, browLen: 0.25, browY: 0.38, mouthY: -0.55, mouthW: 0.3,
-      squareJaw: 'rgba(120,64,40,0.8)', tan: 'rgba(255,226,196,0.45)', stubble: 'rgba(60,40,50,0.13)',
+      comic: 'rgba(150,80,48,0.34)', eyeX: 0.37, eyeY: 0.05, eyeW: 0.175, eyeH: 0.115, iris: '#3f74c8', brow: '#23232c', browW: 0.085, browLen: 0.25, browY: 0.25, mouthY: -0.53, mouthW: 0.27,
+      squareJaw: 'rgba(90,44,30,0.8)', tan: 'rgba(255,226,196,0.45)',
     },
     dress(m) {
       const { look: k } = m;
@@ -423,10 +431,16 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       const rows = m.bodyRows(0.014, -0.045, 0.014);
       const body = m.torso(rows);
       body.emit(m.sc, suit, { rows: 26, cols: 28, cap0: 0.01 });
-      // Chevrons across the chest and back.
+      rumple(m, body, 0.8);
+      // Chevrons across the chest and back. Up close they are clean bands, from the hill small steps do.
+      const near = coarse(100, 0) === 100;
       for (const c of [0, Math.PI]) {
         for (const [t, col] of [[0.33, black], [0.27, WHITE], [0.21, black]] as const) {
           for (const n of [1, -1]) {
+            if (near) {
+              body.stroke(m.sc, [[t + 0.02, c - n * 0.03], [t + 0.075, c + n * 0.72], [t + 0.13, c + n * 1.47]], 0.0215, col, { even: true, unlit: 0, lift: 0.005, rows: 18 });
+              continue;
+            }
             const r = 7;
             for (let i = 0; i < r; i++) {
               const u0 = (i / r) * 1.45;
@@ -440,7 +454,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       zip(body, m, 0.36, 0.53, black, 0.04);
       collar(m, black, 0.1, 0.075, 1.16, 0.515);
       // His own medal. He won it. Ask him about it.
-      for (const n of [1, -1]) m.rod('chest', V(n * 0.095, m.torsoY(0.505), 0.085), V(n * 0.012, m.torsoY(0.27), 0.185), 0.012, n > 0 ? 0xe2313c : 0xf5f5fa, { ink: 0.5 });
+      for (const n of [1, -1]) strand(m.sc, [body.point(0.5, n * 0.75, 0.012), body.point(0.42, n * 0.42, 0.012), body.point(0.34, n * 0.2, 0.014), body.point(0.265, n * 0.05, 0.018)], () => [0.012, 0.006], [[B.chest, 1]], n > 0 ? 0xe2313c : 0xf5f5fa, { ink: 0.5, cols: 8 });
       m.rod('chest', V(0, m.torsoY(0.235), 0.178), V(0, m.torsoY(0.235), 0.2), 0.05, 0xffd02e, { seg: 20 });
       m.rod('chest', V(0, m.torsoY(0.235), 0.198), V(0, m.torsoY(0.235), 0.206), 0.032, 0xfff0a0, { seg: 16, ink: 0 });
       for (const s of SIDES) {
@@ -457,7 +471,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       hairCap(m, h, 0.74, 0.14, -0.5, 0.06);
       for (const n of [1, -1]) m.shell(n > 0 ? 1.0 : -1.45, n > 0 ? 1.45 : -1.0, 0.4, -0.28, 0.045, h, { rows: 5, cols: 4, ink: 0.6 });
       const sweep: [number, number][] = [[-0.5, 0.2], [-0.25, 0.27], [0, 0.3], [0.25, 0.27], [0.5, 0.2]];
-      sweep.forEach(([x, r], i) => m.lock([[x * 0.85, 0.72, 0.62], [x * 1.0, 1.12, 0.98], [x * 1.05, 1.5, 0.66], [x * 0.9, 1.32, -0.1], [x * 0.6, 0.85, -0.72]], r * 0.75, 0.05, i % 2 ? h2 : h, { mid: r * 0.95, rows: 14, cols: 10 }));
+      sweep.forEach(([x, r], i) => m.lock([[x * 0.85, 0.72, 0.62], [x * 1.0, 1.02, 1.0], [x * 1.05, 1.32, 0.72], [x * 0.95, 1.24, -0.1], [x * 0.7, 0.85, -0.78]], r * 0.75, 0.05, i % 2 ? h2 : h, { mid: r * 0.95, rows: 14, cols: 10 }));
       m.lock([[0.2, 1.1, 0.9], [0.34, 1.0, 1.16], [0.22, 0.72, 1.12], [0.34, 0.62, 1.0]], 0.07, 0.015, h, { rows: 10 });
     },
   },
@@ -465,12 +479,12 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
   // ------------------------------------------------------------------ Mabel
   mabel: {
     mood: 'sweet',
-    build: { shoulder: 0.172, chest: 0.195, chestDepth: 0.165, waist: 0.2, waistDepth: 0.17, hip: 0.215, hipDepth: 0.17, belly: 0.025, arm: 0.92, leg: 0.98, legLen: 0.88, torsoLen: 0.96, neck: 0.85, hand: 1.08, foot: 1.12, stance: 0.27 },
-    head: { w: 0.96, h: 0.94, d: 0.94, cheek: 0.1, chin: 0.1, jaw: 0.04 },
+    build: { shoulder: 0.172, chest: 0.195, chestDepth: 0.165, waist: 0.2, waistDepth: 0.17, hip: 0.215, hipDepth: 0.17, belly: 0.025, arm: 0.92, leg: 0.98, legLen: 0.94, torsoLen: 0.96, neck: 0.85, hand: 1.02, foot: 1.12, stance: 0.27 },
+    head: { w: 0.86, h: 1.03, d: 0.94, jaw: 0.0, square: 0.1, chin: 0.06, cheek: 0.05, angle: 0.3, real: 1, nose: 1.15, tuck: 0.95 },
     stoop: 15,
     face: {
-      eyeX: 0.34, eyeY: 0.02, eyeW: 0.2, eyeH: 0.22, iris: '#4aa3c7', lashes: 1, brow: '#b9bcc9', browW: 0.06, browLen: 0.2, browY: 0.5, mouthW: 0.27, mouthY: -0.55,
-      lips: '#d8366e', wrinkles: 'rgba(176,104,92,0.75)', cheeks: 'rgba(244,110,130,0.4)', teeth: '#fff9ea',
+      comic: 'rgba(190,104,92,0.3)', eyeX: 0.37, eyeY: 0.03, eyeW: 0.175, eyeH: 0.135, iris: '#3f93b8', lashes: 1, brow: '#a9adbb', browW: 0.05, browLen: 0.2, browY: 0.33, mouthY: -0.53, mouthW: 0.24,
+      lips: 'rgba(206,46,98,0.85)', wrinkles: 'rgba(140,70,62,0.7)', cheeks: 'rgba(244,110,130,0.3)', teeth: '#fff9ea',
     },
     dress(m) {
       const { look: k, b } = m;
@@ -512,7 +526,8 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
         if (low >= 0 && low < 3) return (col + low * 2) % 4 < 2 ? cream : pink;
         return k.jacket;
       };
-      body.emit(m.sc, knit, { exact: true, rows: coarse(52, 22), cols: coarse(48, 24), cap0: 0.012, stops: [-0.055] });
+      body.emit(m.sc, knit, { exact: true, rows: coarse(52, 18), cols: coarse(48, 18), cap0: 0.012, stops: [-0.055] });
+      rumple(m, body, 1);
       for (const s of SIDES) {
         const arm = (t: number, a: number) => {
           const r = Math.floor((t - 0.62) / 0.055);
@@ -602,11 +617,11 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
   // ------------------------------------------------------------------ Tori
   tori: {
     mood: 'grin',
-    build: { shoulder: 0.262, chest: 0.252, chestDepth: 0.172, waist: 0.158, waistDepth: 0.125, hip: 0.2, hipDepth: 0.16, arm: 1.5, forearm: 1.35, leg: 1.28, legLen: 0.98, armLen: 1.04, torsoLen: 1, neck: 1.35, hand: 1.2, foot: 1.1, stance: 0.29 },
-    head: { w: 0.9, h: 1, d: 0.94, jaw: 0.07, square: 0.5, chin: 0.1, cheek: 0.03 },
+    build: { shoulder: 0.262, chest: 0.252, chestDepth: 0.172, waist: 0.158, waistDepth: 0.125, hip: 0.2, hipDepth: 0.16, arm: 1.5, forearm: 1.35, leg: 1.28, legLen: 1.06, armLen: 1.04, torsoLen: 1, neck: 1.35, hand: 1.08, foot: 1.1, stance: 0.29 },
+    head: { w: 0.81, h: 1.09, d: 0.94, jaw: 0.0, square: 0.35, chin: 0.06, cheek: 0.01, angle: 0.85, real: 1, tuck: 0.87 },
     face: {
-      eyeX: 0.32, eyeY: 0.04, eyeW: 0.22, eyeH: 0.22, iris: '#4fc26a', lashes: 1, shadow: 'rgba(90,40,30,0.4)', brow: '#8a5a24', browW: 0.075, browLen: 0.24, browY: 0.39,
-      mouthW: 0.31, lips: '#b8503e', teeth: '#ffffff', squareJaw: 'rgba(110,50,20,0.6)',
+      comic: 'rgba(130,62,28,0.34)', eyeX: 0.37, eyeY: 0.04, eyeW: 0.185, eyeH: 0.13, iris: '#3fae5a', lashes: 1, shadow: 'rgba(90,40,30,0.4)', brow: '#8a5a24', browW: 0.065, browLen: 0.24, browY: 0.27,
+      mouthY: -0.53, mouthW: 0.27, lips: 'rgba(160,62,46,0.8)', teeth: '#ffffff', squareJaw: 'rgba(90,40,16,0.6)',
     },
     dress(m) {
       const { look: k, b } = m;
@@ -633,7 +648,8 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       topRows[2][1] = b.shoulder * 0.78;
       const top = m.torso(topRows.slice(0, 3));
       top.emit(m.sc, (t) => (t < 0.302 ? k.accent : cloth), { rows: 12, cols: 30, cap0: 0.008, cap1: 0.03, stops: [0.302] });
-      top.patch(m.sc, 0.49, 0.43, (u) => -0.55 * Math.sqrt(1 - u * u) - 0.03, (u) => 0.55 * Math.sqrt(1 - u * u) + 0.03, skin, { rows: 8, cols: 8, lift: 0.005, ink: 0.35, skin: true });
+      // Racer straps, front and back.
+      for (const c of [0, Math.PI]) for (const n of [1, -1]) skinBody.patch(m.sc, 0.42, 0.545, (u) => c + n * (0.62 + u * 0.25) - 0.15, (u) => c + n * (0.62 + u * 0.25) + 0.15, cloth, { rows: 6, cols: 3, lift: 0.014, ink: 0.5 });
       // A dumbbell on the chest.
       const d = (x: number, y: number, w: number, h: number) => m.box('chest', top.point(y, x, 0.006), w, h, 0.016, k.accent, { ink: 0.35, r: 0.006, rot: [0, x, 0] });
       d(0, 0.365, 0.1, 0.014);
@@ -648,10 +664,8 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       belt.patch(m.sc, 0.056, 0.084, -0.12, 0.12, 0x8a5630, { rows: 1, cols: 1, lift: 0.022, ink: 0.3 });
       for (const s of SIDES) {
         // Shoulders, biceps, triceps and forearms, all visible in outline.
-        m.sleeve(s, [[-0.32, 0.06, 0.07], [-0.1, 0.098, 0.104], [0.12, 0.11, 0.116], [0.34, 0.088, 0.09, 0.004], [0.56, 0.1, 0.108, 0.014], [0.76, 0.088, 0.094, 0.01], [0.97, 0.064, 0.066], [1.2, 0.082, 0.086, 0.004], [1.45, 0.076, 0.078], [1.95, 0.046, 0.05]], skin, { rows: 34, cols: 18, cap0: 0.04, skin: true });
-        const arm = m.rest.at[`arm${s}`];
-        const d2 = ARM_DIR[s];
-        for (const [u, w] of [[0.075, 0.8]] as const) void [arm, d2, u, w];
+        const flesh = m.sleeve(s, [[-0.32, 0.06, 0.07], [-0.1, 0.098, 0.104], [0.12, 0.11, 0.116], [0.34, 0.088, 0.09, 0.004], [0.56, 0.1, 0.108, 0.014], [0.76, 0.088, 0.094, 0.01], [0.97, 0.064, 0.066], [1.2, 0.082, 0.086, 0.004], [1.45, 0.076, 0.078], [1.95, 0.046, 0.05]], skin, { rows: 34, cols: 18, cap0: 0.04, skin: true });
+        for (const [t0, a0, t1, a1] of [[0.3, 1.9, 0.42, 0.9], [0.4, 0.9, 0.82, 0.75], [0.42, 2.2, 0.8, 2.4], [1.06, 0.3, 1.45, 0.8], [0.3, -1.9, 0.42, -0.9], [0.4, -0.9, 0.82, -0.75]]) flesh.stroke(m.sc, [[t0, a0], [(t0 + t1) / 2, (a0 + a1) / 2 + 0.1], [t1, a1]], 0.0034, shade(skin, 0.28));
         m.sleeve(s, [[1.62, 0.066, 0.068], [1.96, 0.056, 0.06]], (t) => (t > 1.74 && t < 1.82 ? WHITE : k.accent), { rows: 6, cap0: 0.008, cap1: 0.006, stops: [1.74, 1.82] });
         m.hand(s, cloth, { fingers: skin, fat: 1.06 });
       }
@@ -661,14 +675,14 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       m.nose(0.09, 0.11, 0.17, -0.12, 0.88);
       const h = k.hairColor;
       const h2 = shade(h, 0.82);
-      hairCap(m, h, 0.72, 0.14, -0.4, 0.055);
+      hairCap(m, h, 0.6, 0.14, -0.45, 0.07);
       m.shell(-Math.PI, Math.PI, (a) => 0.68 - 0.3 * smooth(1, 2.4, Math.abs(a)), (a) => 0.48 - 0.3 * smooth(1, 2.4, Math.abs(a)), 0.1, (u) => (u > 0.35 && u < 0.65 ? WHITE : k.accent), { rows: 4, cols: 32, ink: 0.7 });
       const c = m.onHead(0, 0.98, -0.5);
       m.ball('head', c, 0.24 * m.R, k.accent, { scale: [1, 0.8, 1] });
-      m.tail('A', 'head', [c, c.clone().add(V(0, 0.15, -0.1)), c.clone().add(V(0, 0.02, -0.28)), c.clone().add(V(0, -0.26, -0.34))], (u) => {
-        const r = 0.038 + 0.052 * Math.sin(Math.min(1, u * 1.25 + 0.1) * Math.PI * 0.8) - 0.03 * u;
+      m.tail('A', 'head', [c, c.clone().add(V(0, 0.09, -0.09)), c.clone().add(V(0, -0.02, -0.21)), c.clone().add(V(0, -0.26, -0.26))], (u) => {
+        const r = 0.026 + 0.036 * Math.sin(Math.min(1, u * 1.25 + 0.1) * Math.PI * 0.8) - 0.034 * u;
         return [r * 1.15, r];
-      }, (t) => (t > 0.8 ? h2 : h), { rows: 20, stiff: 9 });
+      }, (t) => (t > 0.8 ? h2 : h), { rows: 20, stiff: 9, cap: 0.008, hair: h });
       for (const n of [1, -1]) m.lock([[n * 0.7, 0.55, 0.62], [n * 0.95, 0.15, 0.62], [n * 0.86, -0.4, 0.58]], 0.07, 0.015, h, { rows: 8 });
     },
   },
@@ -676,12 +690,12 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
   // ------------------------------------------------------------------ Joe
   joe: {
     mood: 'eager',
-    build: { shoulder: 0.252, chest: 0.25, chestDepth: 0.18, waist: 0.225, waistDepth: 0.17, hip: 0.215, hipDepth: 0.17, belly: 0.015, arm: 1.15, forearm: 1.2, leg: 1.1, legLen: 1.0, armLen: 1.08, torsoLen: 1.05, neck: 1.3, hand: 1.25, foot: 1.18 },
-    head: { w: 0.93, h: 1, d: 0.94, jaw: 0.13, square: 0.75, chin: 0.11, cheek: 0.03 },
+    build: { shoulder: 0.252, chest: 0.25, chestDepth: 0.18, waist: 0.225, waistDepth: 0.17, hip: 0.215, hipDepth: 0.17, belly: 0.015, arm: 1.15, forearm: 1.2, leg: 1.1, legLen: 1.06, armLen: 1.08, torsoLen: 1.05, neck: 1.3, hand: 1.15, foot: 1.18 },
+    head: { w: 0.85, h: 1.09, d: 0.94, jaw: 0.06, square: 0.6, chin: 0.08, cheek: 0.02, angle: 0.8, real: 1.2, nose: 1.2, tuck: 0.93 },
     stick: true,
     face: {
-      eyeX: 0.32, eyeY: 0.02, eyeW: 0.235, eyeH: 0.25, iris: '#5a9be0', brow: '#a8381e', browW: 0.1, browLen: 0.25, browY: 0.4, mouthY: -0.56, mouthW: 0.34,
-      stubble: 'rgba(150,70,40,0.3)', gap: true, squareJaw: 'rgba(130,60,40,0.55)', bags: 'rgba(150,70,70,0.4)',
+      comic: 'rgba(180,90,66,0.32)', eyeX: 0.37, eyeY: 0.04, eyeW: 0.18, eyeH: 0.125, iris: '#4a8ad4', brow: '#a8381e', browW: 0.1, browLen: 0.25, browY: 0.25, mouthY: -0.54, mouthW: 0.3,
+      stubble: 'rgba(150,70,40,0.22)', gap: true, squareJaw: 'rgba(110,48,32,0.55)', bags: 'rgba(150,70,70,0.4)',
     },
     dress(m) {
       const { look: k, b } = m;
@@ -702,6 +716,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
       ];
       const body = m.torso(rows, { square: 2.8 });
       body.emit(m.sc, (t) => (t < -0.085 ? white : t < -0.03 ? orange : t < 0.025 ? white : t > 0.47 ? white : k.jacket), { rows: 34, cols: 32, cap0: 0.012, stops: [-0.085, -0.03, 0.025, 0.47] });
+      rumple(m, body, 1.2);
       body.patch(m.sc, 0.53, 0.44, (u) => -0.42 * (1 - u), (u) => 0.42 * (1 - u), navy, { rows: 5, cols: 4, lift: 0.006, ink: 0.4 });
       // Crest: a grinning puck with one tooth out.
       const c = body.point(0.285, 0, 0.004);
@@ -794,7 +809,7 @@ export function gear(id: OutfitId, m: Model): void {
   const k = m.look;
   const white = 0xffffff;
   switch (id) {
-    case 'brayden':
+    case 'moss':
       // A faded sunset, two watching eyes and a strip of tape over the crack.
       m.board({ top: 0x27505a, base: 0xe0a63c, len: 0.88, fine: true, paint: (t, x) => {
         if (Math.abs(t + 0.44 + x * 0.05) < 0.045) return 0xb9bdc4;

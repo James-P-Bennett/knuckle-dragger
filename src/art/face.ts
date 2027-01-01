@@ -66,7 +66,7 @@ const mood = (m: Partial<Mood>): Mood => ({ ...calm, ...m });
 
 export const EXPRESSIONS = {
   neutral: calm,
-  smug: mood({ browSkew: 0.75, browTilt: 0.15, lid: 0.42, low: 0.18, smile: 0.35, smirk: 1, wide: 1.05 }),
+  smug: mood({ browSkew: 0.75, browTilt: 0.15, lid: 0.34, low: 0.18, smile: 0.35, smirk: 1, wide: 1.05 }),
   angry: mood({ browTilt: 1, browY: -0.5, lid: 0.22, lidTilt: 0.8, low: 0.15, pupil: 0.75, smile: -0.55, teeth: 1, open: 0.34, wide: 1.15 }),
   shocked: mood({ browY: 1, browTilt: -0.35, browArch: 1, lid: 0, eye: 1.22, pupil: 0.5, open: 0.95, wide: 0.66, smile: -0.1, sweat: 1 }),
   hurt: mood({ browTilt: -0.9, browY: 0.1, lid: 0.72, low: 0.45, smile: -0.7, teeth: 1, open: 0.3, wide: 1.1, sweat: 1 }),
@@ -252,10 +252,10 @@ export class Face {
       ctx.quadraticCurveTo(k * 0.72, -0.4, k * 0.56, -0.62);
       ctx.quadraticCurveTo(k * 0.84, -0.66, k * 1.1, -0.56);
       ctx.fillStyle = shadow;
-      ctx.fill();
+      if (!this.spec.lashes) ctx.fill();
       // Under the eye, beside the nose, the nostril and the smile line.
-      this.line(ctx, [k * (ex - 0.13), ey - 0.15, k * ex, ey - 0.215, k * (ex + 0.16), ey - 0.14], INK, 0.013);
-      for (let i = 0; i < 2; i++) this.line(ctx, [k * (ex + 0.02 + i * 0.05), ey - 0.215 + i * 0.012, k * (ex + 0.045 + i * 0.05), ey - 0.26 + i * 0.012], INK, 0.009);
+      if (!this.spec.lashes || this.spec.wrinkles) this.line(ctx, [k * (ex - 0.13), ey - 0.15, k * ex, ey - 0.215, k * (ex + 0.16), ey - 0.14], INK, 0.013);
+      if (!this.spec.lashes) for (let i = 0; i < 2; i++) this.line(ctx, [k * (ex + 0.02 + i * 0.05), ey - 0.215 + i * 0.012, k * (ex + 0.045 + i * 0.05), ey - 0.26 + i * 0.012], INK, 0.009);
       this.line(ctx, [k * 0.04, -0.285, k * 0.085, -0.25, k * 0.12, -0.285], INK, 0.018);
       this.line(ctx, [k * 0.15, -0.17, k * 0.215, -0.23, k * 0.16, -0.3], INK, 0.018);
     }
@@ -341,8 +341,8 @@ export class Face {
       const n = f.lashes === 2 ? [0, 3, 6] : [0, 3];
       for (const i of n) {
         const [x, y] = k > 0 ? upper[28 - i] : upper[i];
-        const out = 0.11 - i * 0.006;
-        this.line(ctx, [x, y, x + k * out * 0.6, y + out * 0.35, x + k * out, y + out * (0.75 + i * 0.09)], INK, 0.036);
+        const out = (0.11 - i * 0.006) * (f.comic ? 0.62 : 1);
+        this.line(ctx, [x, y, x + k * out * 0.6, y + out * 0.35, x + k * out, y + out * (0.75 + i * 0.09)], INK, f.comic ? 0.018 : 0.036);
       }
     }
   }

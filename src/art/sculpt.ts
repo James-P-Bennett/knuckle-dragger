@@ -279,7 +279,7 @@ export class Loft {
 
   // A pen stroke on the surface, thick in the middle and thin at both ends. Points are [t, angle].
   // Race models leave these out.
-  stroke(sc: Sculpt, pts: readonly (readonly [number, number])[], wide: number, color: Color, o: PieceOptions & { lift?: number; rows?: number } = {}): void {
+  stroke(sc: Sculpt, pts: readonly (readonly [number, number])[], wide: number, color: Color, o: PieceOptions & { lift?: number; rows?: number; even?: boolean } = {}): void {
     if (detail < 1) return;
     const at = table(pts.map((p, i) => [i / (pts.length - 1), p[0], p[1]]));
     const rows = o.rows ?? 14;
@@ -298,7 +298,7 @@ export class Loft {
         const dt = (t1 - t2) * long;
         const da = (a1 - a2) * round;
         const len = Math.hypot(dt, da) || 1;
-        const w = wide * Math.pow(Math.sin(Math.PI * clamp(u, 0.02, 0.98)), 0.7) * (c - 1);
+        const w = wide * (o.even ? 1 : Math.pow(Math.sin(Math.PI * clamp(u, 0.02, 0.98)), 0.7)) * (c - 1);
         const q = clamp(t + ((-da / len) * w) / long, this.s.t0, this.s.t1);
         return { p: this.point(q, a + ((dt / len) * w) / round, o.lift ?? 0.0025), w: this.s.weights(q) };
       },

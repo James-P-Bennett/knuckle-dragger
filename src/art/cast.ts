@@ -3,7 +3,7 @@
 
 export type Ride = 'board' | 'skis';
 
-export type OutfitId = 'brayden' | 'serenity' | 'vadim' | 'bex' | 'duke' | 'mabel' | 'tori' | 'joe';
+export type OutfitId = 'moss' | 'serenity' | 'vadim' | 'bex' | 'duke' | 'mabel' | 'tori' | 'joe';
 
 // Overall size and colors. Shape, clothes, hair and face live in outfits.ts.
 export interface Look {
@@ -37,7 +37,7 @@ export interface CastMember {
 
 export const CAST: CastMember[] = [
   {
-    id: 'brayden',
+    id: 'moss',
     name: 'Moss Delaney',
     nick: 'The Lookout',
     age: 26,
@@ -50,7 +50,7 @@ export const CAST: CastMember[] = [
     tricks: 3,
     fight: 2,
     look: {
-outfit: 'brayden', height: 1.03, head: 0.71,
+outfit: 'moss', height: 1.03, head: 0.71,
       skin: 0xe9b48c, jacket: 0xe9dcbd, pants: 0x66694a, accent: 0xb5482f, boots: 0x8a6a48, gear: 0x27505a,
       hairColor: 0xb98d4f,
     },
@@ -69,7 +69,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 2,
     fight: 3,
     look: {
-      outfit: 'serenity', height: 1.05, head: 1.12,
+      outfit: 'serenity', height: 1.05, head: 0.72,
       skin: 0xf6d3b8, jacket: 0xbfa6f2, pants: 0xf4efe6, accent: 0x7fd8c4, boots: 0x8e6fc9, gear: 0x7fd8c4,
       hairColor: 0xf0d264,
     },
@@ -88,7 +88,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 1,
     fight: 5,
     look: {
-      outfit: 'vadim', height: 1.14, head: 1.12,
+      outfit: 'vadim', height: 1.14, head: 0.84,
       skin: 0xe8b08a, jacket: 0x2a2d3a, pants: 0x2a2d3a, accent: 0x2a2d3a, boots: 0x15151d, gear: 0x7a1420,
       hairColor: 0x3a3a42,
     },
@@ -107,7 +107,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 5,
     fight: 2,
     look: {
-      outfit: 'bex', height: 0.92, head: 1.28,
+      outfit: 'bex', height: 0.92, head: 0.78,
       skin: 0xf4c9a8, jacket: 0xff3fa4, pants: 0x3a2a5c, accent: 0xb8ff2e, boots: 0xb8ff2e, gear: 0xff3fa4,
       hairColor: 0xff8fd0,
     },
@@ -126,7 +126,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 4,
     fight: 4,
     look: {
-      outfit: 'duke', height: 1.08, head: 1.12,
+      outfit: 'duke', height: 1.08, head: 0.74,
       skin: 0xe0a878, jacket: 0xf2b705, pants: 0x14141c, accent: 0xffffff, boots: 0x14141c, gear: 0xf2b705,
       hairColor: 0x1b1b22,
     },
@@ -145,7 +145,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 5,
     fight: 4,
     look: {
-      outfit: 'mabel', height: 0.85, head: 1.28,
+      outfit: 'mabel', height: 0.85, head: 0.84,
       skin: 0xf0cdb4, jacket: 0xa98fe0, pants: 0x5a5470, accent: 0xfff1c9, boots: 0x4b3a4f, gear: 0xe85d9a,
       hairColor: 0xd9dbe2,
     },
@@ -164,7 +164,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 1,
     fight: 5,
     look: {
-      outfit: 'tori', height: 1.12, head: 1.06,
+      outfit: 'tori', height: 1.12, head: 0.74,
       skin: 0xc9854f, jacket: 0x23232d, pants: 0x3b3f4a, accent: 0xff5a1f, boots: 0x15151d, gear: 0xff5a1f,
       hairColor: 0xf2e2a0,
     },
@@ -183,7 +183,7 @@ outfit: 'brayden', height: 1.03, head: 0.71,
     tricks: 2,
     fight: 4,
     look: {
-      outfit: 'joe', height: 1.1, head: 1.1,
+      outfit: 'joe', height: 1.1, head: 0.79,
       skin: 0xf4cfb6, jacket: 0x1c3f94, pants: 0x1a1d2b, accent: 0xf4f4f6, boots: 0xf28c1a, gear: 0x1c3f94,
       hairColor: 0xb5402a,
     },
