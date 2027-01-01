@@ -2,7 +2,7 @@
 // the running order and the results.
 
 import type { CastMember } from './art/cast';
-import type { Race, Racer } from './race/race';
+import type { Mode, Race, Racer } from './race/race';
 
 export const LEVELS = [
   { name: 'Easy', skill: 0.15 },
@@ -16,14 +16,16 @@ export const clock = (t: number): string => {
   return `${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, '0')}`;
 };
 export const ordinal = (n: number): string => `${n}${['', 'st', 'nd', 'rd'][n] ?? 'th'}`;
+const points = (n: number): string => Math.round(n).toLocaleString('en-US');
 export const firstName = (c: CastMember): string => c.name.split(' ')[0];
 
 /** The gap that matters to this rider: to whoever is just ahead, or to second place when leading. */
-export function gapLine(standings: readonly Racer[], me: Racer): string {
+export function gapLine(standings: readonly Racer[], me: Racer, mode: Mode = 'race'): string {
   const near = me.place === 1 ? standings[1] : standings[me.place - 2];
   if (!near) return '';
-  const gap = Math.abs(me.gap - near.gap).toFixed(1);
-  return `${gap} s ${me.place === 1 ? 'ahead of' : 'behind'} ${firstName(near.member)}`;
+  const off = Math.abs(me.gap - near.gap);
+  const gap = mode === 'tricks' ? `${points(off)} points` : `${off.toFixed(1)} s`;
+  return `${gap} ${me.place === 1 ? 'ahead of' : 'behind'} ${firstName(near.member)}`;
 }
 
 const get = (id: string): HTMLElement => document.getElementById(id)!;
@@ -53,7 +55,7 @@ export class RaceHud {
     document.body.classList.remove('menu');
   }
 
-  showGate(c: CastMember, level: number): void {
+  showGate(c: CastMember, level: number, mode: Mode): void {
     this.hide();
     const row = (label: string, value: string, keys: string): HTMLElement => {
       const p = make('p', `${label} `);
@@ -66,7 +68,9 @@ export class RaceHud {
       make('p', c.perk, 'card'),
       make('p', c.flaw, 'card'),
       row('Rivals', LEVELS[level].name, 'W S'),
-      make('p', 'Press Enter to race', 'go'),
+      row('Event', mode === 'race' ? 'Race' : 'Tricks', 'E'),
+      make('p', mode === 'race' ? 'First one down wins.' : 'Highest score wins. Time does not count.', 'card'),
+      make('p', 'Press Enter to start', 'go'),
       make('p', 'F to spar with one rival', 'card'),
     );
     this.gate.hidden = false;
@@ -91,7 +95,7 @@ export class RaceHud {
     table.append(head);
     for (const r of race.results()) {
       const tr = make('tr', '', r.isPlayer ? 'me' : '');
-      const cells = [String(r.place), r.member.name, r.time === null ? 'Did not finish' : clock(r.time), r.score.toLocaleString('en-US'), String(r.crashes)];
+      const cells = [String(r.place), r.member.name, r.time === null ? 'Did not finish' : clock(r.time), points(r.score), String(r.crashes)];
       for (const c of cells) tr.append(make('td', c));
       table.append(tr);
     }
@@ -112,11 +116,11 @@ export class RaceHud {
     const racing = race.phase !== 'countdown';
     const spread = race.time > 2; // before that the gaps are only noise from the gate
     this.place.replaceChildren(...(racing ? [ordinal(me.place), make('small', ` of ${race.racers.length}`)] : []));
-    this.gap.textContent = racing && spread ? gapLine(race.standings, me) : '';
+    this.gap.textContent = racing && spread ? gapLine(race.standings, me, race.setup.mode) : '';
     this.board.replaceChildren(
       ...(racing ? race.standings : []).map((r) => {
         const row = make('div', '', r === me ? 'me' : '');
-        const gap = !spread ? '' : r.place > 1 ? `+${r.gap.toFixed(1)}` : r.finishTime !== null ? clock(r.finishTime) : 'Leader';
+        const gap = race.setup.mode === 'tricks' ? points(r.sim.score.total) : !spread ? '' : r.place > 1 ? `+${r.gap.toFixed(1)}` : r.finishTime !== null ? clock(r.finishTime) : 'Leader';
         row.append(make('span', `${r.place} ${firstName(r.member)}`), make('span', gap));
         return row;
       }),
