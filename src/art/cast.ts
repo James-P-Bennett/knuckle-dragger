@@ -1,9 +1,9 @@
-// The eight riders: four on boards, four on skis. All original characters.
+// The nine riders: five on boards, four on skis. All original characters.
 // Every one of them is a little full of themselves, so knocking them down feels good.
 
 export type Ride = 'board' | 'skis';
 
-export type OutfitId = 'moss' | 'serenity' | 'vadim' | 'bex' | 'duke' | 'mabel' | 'tori' | 'joe';
+export type OutfitId = 'moss' | 'serenity' | 'vadim' | 'bex' | 'duke' | 'mabel' | 'tori' | 'joe' | 'brayden';
 
 // Overall size and colors. Shape, clothes, hair and face live in outfits.ts.
 export interface Look {
@@ -23,7 +23,6 @@ export interface CastMember {
   id: string;
   name: string;
   nick: string;
-  age: number;
   ride: Ride;
   line: string; // what they say at the start gate
   bio: string;
@@ -40,7 +39,6 @@ export const CAST: CastMember[] = [
     id: 'moss',
     name: 'Moss Delaney',
     nick: 'The Lookout',
-    age: 26,
     ride: 'board',
     line: 'Dude. Do not look now, but that tree has been following us.',
     bio: 'Talks slow, rides loose and is deeply chill for about nine seconds at a time. Then he remembers the lift cameras, the helicopters and whatever lives in the trees. The foil under the beanie is for safety.',
@@ -50,7 +48,7 @@ export const CAST: CastMember[] = [
     tricks: 3,
     fight: 2,
     look: {
-outfit: 'moss', height: 1.03, head: 0.71,
+      outfit: 'moss', height: 1.03, head: 0.71,
       skin: 0xe9b48c, jacket: 0xe9dcbd, pants: 0x66694a, accent: 0xb5482f, boots: 0x8a6a48, gear: 0x27505a,
       hairColor: 0xb98d4f,
     },
@@ -59,7 +57,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'serenity',
     name: 'Serenity Vale',
     nick: 'Namaste',
-    age: 31,
     ride: 'skis',
     line: 'I forgive you for what I am about to do.',
     bio: 'Lectures the whole chairlift about chakras, crystals and inner peace. Calm right up until something sets her off. Then she turns red and screams things the broadcast has to bleep.',
@@ -78,7 +75,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'vadim',
     name: 'Vadim Sokolov',
     nick: 'The Boss',
-    age: 44,
     ride: 'board',
     line: 'We race. After, we discuss what you owe me.',
     bio: 'Rides in a tailored suit and a fur hat. Thick accent, very quiet, very large. Slow to anger. When he finally says something, it is the scariest thing you have ever heard.',
@@ -97,7 +93,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'bex',
     name: 'Bex Quinn',
     nick: 'The Streamer',
-    age: 22,
     ride: 'skis',
     line: 'Chat, should we ruin this guy? Chat says yes.',
     bio: 'Live from the mountain with a camera on her head and one on each pole. Everything is content. "Chat, did you see that?" "Chat, clip that!" Nobody has ever seen her chat.',
@@ -116,7 +111,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'duke',
     name: 'Duke Castellano',
     nick: 'The Champ',
-    age: 35,
     ride: 'skis',
     line: 'Duke does not lose. Duke has equipment problems.',
     bio: 'Trust fund champion, three seasons undefeated, his own face printed on his skis. Talks about himself by name. Every loss was the gear.',
@@ -135,7 +129,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'mabel',
     name: 'Mabel Pruitt',
     nick: 'Gran',
-    age: 71,
     ride: 'board',
     line: 'Yes dear, I am at bingo. Have to go!',
     bio: 'Her family thinks she is at bingo. She is the most reckless rider on the mountain and has been for fifty years. Everything was harder in her day and she will tell you while passing you.',
@@ -154,7 +147,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'tori',
     name: 'Tori Maddox',
     nick: 'Protein',
-    age: 30,
     ride: 'board',
     line: 'Do not worry, sweetie. I will spot you.',
     bio: 'Gym influencer built like a refrigerator with a spray tan. Counts reps while she punches. Everything is content for her fitness brand, and she has a discount code for you.',
@@ -173,7 +165,6 @@ outfit: 'moss', height: 1.03, head: 0.71,
     id: 'joe',
     name: 'Joe Kowalski',
     nick: 'The Enforcer',
-    age: 33,
     ride: 'skis',
     line: 'Drop the puck!',
     bio: 'Something broke in Joe a while ago. He sincerely believes this is a hockey game and nobody has been able to tell him otherwise. Knock him down and he yells for the ref.',
@@ -186,6 +177,24 @@ outfit: 'moss', height: 1.03, head: 0.71,
       outfit: 'joe', height: 1.1, head: 0.79,
       skin: 0xf4cfb6, jacket: 0x1c3f94, pants: 0x1a1d2b, accent: 0xf4f4f6, boots: 0xf28c1a, gear: 0x1c3f94,
       hairColor: 0xb5402a,
+    },
+  },
+  {
+    id: 'brayden',
+    name: 'Brayden Pike',
+    nick: 'The Ankle Biter',
+    ride: 'board',
+    line: 'Take a good look at my face. After this you only get the back.',
+    bio: 'A small, loud, egotistical brat with an ego three times his size. Gave himself a crown and wears it on his back. Throws a cheap shot, calls it skill, then acts shocked when somebody throws him.',
+    perk: 'Light and quick off the line, and his cheap shots sting.',
+    flaw: 'Can be thrown like a rag doll.',
+    speed: 4,
+    tricks: 3,
+    fight: 2,
+    look: {
+      outfit: 'brayden', height: 0.82, head: 0.77,
+      skin: 0xeebb94, jacket: 0xc8202f, pants: 0x33363f, accent: 0xf2c230, boots: 0xe9e6df, gear: 0xc8202f,
+      hairColor: 0xf0dc8c,
     },
   },
 ];
