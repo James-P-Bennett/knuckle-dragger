@@ -612,10 +612,10 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
-window.kd = { rider: () => rider, camera: () => camera.position, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
+window.kd = { rider: () => rider, camera: () => camera.position, course: () => TERRAIN.course, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
   /** How much of the frame height a standing rider would fill right now. */
   frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage, auto: (on) => void (auto = on),
   /** A ride alone from the top, with no race. */

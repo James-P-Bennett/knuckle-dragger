@@ -48,8 +48,8 @@ const frames = await page.evaluate('window.kd.frames()');
 await page.waitForTimeout(3000);
 console.log('fps with the field close', ((await page.evaluate('window.kd.frames()')) - frames) / 3);
 // Air Mail's crevasse and 20 m cliff, wherever the section sits on the course.
-const { pit, cliff } = await page.evaluate(async () => {
-  const { course } = (await import('/src/sim/terrain.ts')).TERRAIN;
+const { pit, cliff } = await page.evaluate(() => {
+  const course = window.kd.course();
   return { pit: course.gaps.find((g) => g.depth === 38).path[0].z, cliff: course.cliffs.find((c) => c.drop === 20).edge[0].z };
 });
 for (const z of [pit - 710, pit - 270, pit - 240, pit - 20, cliff - 28, cliff + 22]) {
