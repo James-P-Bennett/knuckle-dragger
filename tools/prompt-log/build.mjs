@@ -45,7 +45,11 @@ function readRecord(d) {
   let text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
 
   if (d.isMeta || d.isSidechain || d.isCompactSummary) return skip('meta, subagent or summary');
-  const command = text.match(/<command-name>\s*([^<]+?)\s*<\/command-name>/);
+  // Machine text is judged on the record as written, before any rewriting.
+  const MACHINE = /<agent-message|<cross-session-message|<task-notification|<local-command-|<bash-(input|stdout)|Another Claude session sent a message/;
+  if (MACHINE.test(text)) return skip('machine text');
+  if (origin?.kind && origin.kind !== 'human') return skip(`origin: ${origin.kind}`);
+  const command = text.match(/^\s*(?:<command-message>[^<]*<\/command-message>\s*)?<command-name>\s*([^<]+?)\s*<\/command-name>/);
   if (command) {
     const args = text.match(/<command-args>([\s\S]*?)<\/command-args>/)?.[1].trim();
     text = args ? `${command[1]} ${args}` : command[1];
@@ -99,14 +103,20 @@ const readJson = (name, fallback) => {
 };
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const R = '[redacted]';
-const custom = { literals: [], patterns: [], ...readJson('redactions.json', {}) };
+// Fails closed: with no list of private strings, nothing is exported.
+const customRaw = readJson('redactions.json', null);
+if (customRaw === null) throw new Error('redactions.json is missing. Create it with {"literals": [], "patterns": []} so the export never runs without it.');
+for (const k of Object.keys(customRaw)) if (!['literals', 'patterns'].includes(k)) throw new Error(`redactions.json: unknown key ${k}`);
+const custom = { literals: [], patterns: [], ...customRaw };
+if (!Array.isArray(custom.literals) || !Array.isArray(custom.patterns)) throw new Error('redactions.json: literals and patterns must be lists');
+console.log(`Private strings loaded: ${custom.literals.length} literal, ${custom.patterns.length} pattern.`);
 
 const RULES = [
   // His own list runs first, so a literal still matches text the built in rules would change.
   ...custom.literals.filter(Boolean).map((s) => [new RegExp(escapeRegex(s), 'gi'), R]),
   ...custom.patterns.filter(Boolean).map((s) => [new RegExp(s, 'gi'), R]),
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, R],
-  [/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s\/:@]+:[^\s\/@]+@/gi, `$1${R}@`],
+  [/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s]*@/gi, `$1${R}@`],
   [/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]'],
   [new RegExp(`${escapeRegex(HOME)}(?![\\w-])`, 'g'), '~'],
   [new RegExp(`${escapeRegex(slug(HOME))}(?![a-z0-9])`, 'g'), '~'],
@@ -114,9 +124,9 @@ const RULES = [
   [/\b(sk|pk|rk|ghp|gho|ghu|ghs|ghr|github_pat|glpat|xox[a-z]|npm|hf|whsec)[-_][\w-]{10,}/g, R],
   [/\b(AKIA|ASIA)[A-Z0-9]{16}\b|\bAIza[\w-]{30,}|\beyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g, R],
   // "password: x", "password is x", "API_KEY=x", "?token=x"
-  [/((?:password|passwd|passcode|passphrase|pwd)["']?\s*(?:is|=|:)\s*)(?!\[redacted\])\S+/gi, `$1${R}`],
+  [/((?:password|passwd|passcode|passphrase|pwd)["']?\s*(?:is|=|:)\s*)(?!\[redacted\]).+/gi, `$1${R}`],
   [/((?:api[ _-]?key|secret|token|access[ _-]?key|private[ _-]?key)["']?\s*[=:]\s*)(?!\[redacted\])[^\s&]+/gi, `$1${R}`],
-  [/((?:api[ _-]?key|secret|token|access[ _-]?key|private[ _-]?key)\s+is\s+)(?=\S*\d)\S+/gi, `$1${R}`],
+  [/((?:api[ _-]?key|secret|token|access[ _-]?key|private[ _-]?key)\s+is\s+)\S+/gi, `$1${R}`],
   [/\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[0-9a-f]{32,}\b/gi, R],
   // Any other long run that mixes upper case, lower case and digits
   [/(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{24,}/g, R],
