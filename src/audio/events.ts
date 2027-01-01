@@ -2,7 +2,7 @@
 // This file decides which sounds that means, so nobody else needs to know a file name.
 
 import type { Bank, SoundName } from './bank';
-import { Bus, DUCKS, Mixer, PlayOptions, Point, Voice } from './mixer';
+import { Bus, DUCKS, DuckLevels, Mixer, PlayOptions, Point, Voice } from './mixer';
 import type { Rail, Ride, Surface } from './ride-mix';
 
 export interface EventOptions {
@@ -16,7 +16,9 @@ export interface EventOptions {
 
 type Full = Required<Pick<EventOptions, 'power' | 'ride' | 'surface' | 'rail' | 'step'>> & { mine: boolean };
 type Play = (name: SoundName, o?: PlayOptions, bus?: Bus) => void;
-type Recipe = (play: Play, o: Full, mixer: Mixer) => void;
+/** Pulls the music and the world down, but only if the event made a sound worth hearing. */
+type DuckFor = (levels: DuckLevels, seconds: number, attack: number, release: number) => void;
+type Recipe = (play: Play, o: Full, duck: DuckFor) => void;
 
 const near = (amount: number): PlayOptions => ({ rate: 1 - amount / 2 + amount * Math.random() });
 /** Semitones of A minor pentatonic, climbing. A chain always sounds like it is going somewhere. */
@@ -34,7 +36,7 @@ export const EVENTS = {
   jump: { group: 'Riding', label: 'Jump', run: (play, o) => play(o.ride === 'board' ? 'pop-board' : 'pop-skis', { ...near(0.08), gain: 0.5 + 0.5 * o.power }) },
   land: {
     group: 'Riding', label: 'Landing',
-    run: (play, o, mixer) => {
+    run: (play, o, duck) => {
       const soft = o.surface === 'powder';
       const p = soft ? o.power * 0.7 : o.power;
       const cutoff = soft ? 2200 : 20000;
@@ -42,20 +44,20 @@ export const EVENTS = {
       if (p > 0.3) play('land-hard', { ...near(0.08), gain: Math.min(1, 0.35 + (p - 0.3) * 1.5), cutoff });
       if (p > 0.78) {
         play('land-brutal', { ...near(0.06), gain: 0.7 + 0.3 * p, cutoff, echo: 0.25 });
-        if (o.mine) mixer.duck(DUCKS.bigHit, 0.25, 0.01, 0.5);
+        if (o.mine) duck(DUCKS.bigHit, 0.25, 0.01, 0.5);
       }
       if (o.surface === 'ice') play('gear', { ...near(0.1), gain: 0.35 * p });
     },
   },
   crash: {
     group: 'Riding', label: 'Crash',
-    run: (play, o, mixer) => {
+    run: (play, o, duck) => {
       const cutoff = o.surface === 'powder' ? 3000 : 20000;
       play('crash', { ...near(0.1), gain: 0.55 + 0.45 * o.power, cutoff, echo: 0.3 });
       play('tumble', { ...near(0.14), gain: 0.9, delay: 0.3, cutoff });
       if (o.power > 0.4) play('tumble', { ...near(0.14), gain: 0.6, delay: 0.78, cutoff });
       play('gear', { ...near(0.12), gain: 0.4 + 0.6 * o.power, delay: 0.14 });
-      if (o.mine) mixer.duck(DUCKS.bigHit, 0.7, 0.01, 0.7);
+      if (o.mine) duck(DUCKS.bigHit, 0.7, 0.01, 0.7);
     },
   },
   tree: {
@@ -89,9 +91,9 @@ export const EVENTS = {
   meterOut: { group: 'Tricks', label: 'Meter runs out', run: cue('meter-out') },
   super: {
     group: 'Tricks', label: 'Super move',
-    run: (play, o, mixer) => {
+    run: (play, o, duck) => {
       play('super', { echo: 0.3 });
-      if (o.mine) mixer.duck(DUCKS.bigHit, 0.4, 0.01, 0.6);
+      if (o.mine) duck(DUCKS.bigHit, 0.4, 0.01, 0.6);
     },
   },
 
@@ -105,11 +107,11 @@ export const EVENTS = {
   block: { group: 'Fights', label: 'Block', run: one('block', {}, 0.12) },
   knockout: {
     group: 'Fights', label: 'Knockout',
-    run: (play, o, mixer) => {
+    run: (play, o, duck) => {
       play('knockout', { ...near(0.06), echo: 0.45 });
       play('tumble', { ...near(0.1), delay: 0.5 });
       play('gear', { ...near(0.1), gain: 0.7, delay: 0.62 });
-      if (o.mine) mixer.duck(DUCKS.knockout, 0.7, 0.01, 0.9);
+      if (o.mine) duck(DUCKS.knockout, 0.7, 0.01, 0.9);
     },
   },
   bail: { group: 'Fights', label: 'Break free', run: one('break-free') },
@@ -125,10 +127,10 @@ export const EVENTS = {
   mouthguard: { group: 'Items', label: 'Mouthguard', run: cue('item-mouthguard') },
   avalancheHorn: {
     group: 'Items', label: 'Avalanche Horn',
-    run: (play, _o, mixer) => {
+    run: (play, _o, duck) => {
       play('item-horn', { echo: 0.5 });
       play('avalanche', { delay: 0.9 });
-      mixer.duck(DUCKS.bigHit, 2.6, 0.2, 1);
+      duck(DUCKS.bigHit, 2.6, 0.2, 1);
     },
   },
 
@@ -174,10 +176,12 @@ export class EventSounds {
       power: Math.max(0, Math.min(1, o.power ?? 0.6)),
       ride: o.ride ?? 'board', surface: o.surface ?? 'packed', rail: o.rail ?? 'metal', step: o.step ?? 0, mine: !o.at,
     };
+    let heard = false;
     const play: Play = (sound, p = {}, bus = 'effects') => {
-      this.bank.play(this.mixer, sound, bus, { ...p, at: o.at });
+      if (this.bank.play(this.mixer, sound, bus, { ...p, at: o.at })) heard = true;
     };
-    (EVENTS[name] as Entry).run(play, full, this.mixer);
+    const duck: DuckFor = (...d) => { if (heard) this.mixer.duck(...d); };
+    (EVENTS[name] as Entry).run(play, full, duck);
   }
 
   /** Cover swearing. Starts now, or after a delay, and lasts exactly as long as asked. */

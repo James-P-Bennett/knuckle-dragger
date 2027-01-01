@@ -38,16 +38,31 @@
       #balance { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); width: 260px; height: 12px; border: 3px solid #10131c; border-radius: 8px;
                  background: linear-gradient(90deg, #e2232e, #ffc21a 25%, #49c96a 45%, #49c96a 55%, #ffc21a 75%, #e2232e); display: none; pointer-events: none; }
       #balance i { position: absolute; top: -8px; width: 8px; height: 28px; margin-left: -4px; background: #fff; border: 2px solid #10131c; border-radius: 4px; box-sizing: border-box; }
+      #fight { position: fixed; left: 50%; top: 9%; transform: translateX(-50%); width: 560px; text-align: center; color: #fff; display: none;
+               font: 800 34px/1.1 system-ui, sans-serif; paint-order: stroke fill; -webkit-text-stroke: 6px #10131c; pointer-events: none; }
+      #fight-pips { display: flex; justify-content: space-between; font-size: 26px; }
+      #fight-word { min-height: 1.1em; margin-top: 8px; }
+      #fight-arrow { position: relative; width: 130px; height: 130px; margin: 62px auto 0; align-items: center; justify-content: center; }
+      #fight-arrow svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #ffc21a; stroke: #10131c; stroke-width: 5; stroke-linejoin: round; }
+      #fight.theirs #fight-arrow svg { fill: #ff3b30; }
+      #fight-key { position: relative; font-size: 46px; }
+      #fight-ring { position: absolute; inset: -6px; border: 6px solid #fff; border-radius: 50%; }
+      #fight.flash #fight-pips { color: #ff6a5a; }
     </style>
   </head>
   <body>
     <div id="hud"></div>
     <div id="msg"></div>
+    <div id="fight">
+      <div id="fight-pips"><span id="fight-me"></span><span id="fight-them"></span></div>
+      <div id="fight-word"></div>
+      <div id="fight-arrow"><svg viewBox="0 0 100 100"><path d="M50 4 L94 52 H70 V94 H30 V52 H6 Z" /></svg><div id="fight-ring"></div><span id="fight-key"></span></div>
+    </div>
     <div id="score">0</div>
     <div id="balance"><i></i></div>
     <div id="trick"><div id="grade"></div><div id="name"></div><div id="chain"></div><div id="clock"><i></i></div></div>
     <div id="meter"><i></i><span></span></div>
-    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />R last checkpoint &nbsp; T start over<br />1 to 8 change rider &nbsp; M sound</div>
+    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />F bring a rival: steer in to grab, then W A S D, Shift bails<br />R last checkpoint &nbsp; T start over<br />1 to 8 change rider &nbsp; M sound</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

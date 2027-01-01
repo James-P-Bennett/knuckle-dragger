@@ -2,6 +2,7 @@
 // every event on a button, and the four volumes.
 
 import { BUSES, EVENTS, EVENT_NAMES, GameAudio, QUIET_WORLD, RideState, STILL, rideStateOf, type Point, type Ride, type Surface } from './audio';
+import { Bank } from './audio/bank';
 import { testTrack } from './sound-placeholder';
 import { Input, NO_INPUT, Rider, createRider, stepRider } from './sim/rider';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
@@ -9,7 +10,7 @@ import { HALF_WIDTH, KICKERS, TREES, centerX } from './sim/terrain';
 import { SCRIPTS, renderRide } from './sound-render';
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
-const audio = new GameAudio();
+const audio = new GameAudio(undefined, new Bank(true)); // the demo keeps the rejected sounds, to compare against
 const ready = audio.start();
 
 type Mode = 'auto' | 'keys' | 'hand' | 'off';
