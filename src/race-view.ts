@@ -1,5 +1,6 @@
 // Race demo: pick a rider, race seven rivals down course one, and read the results.
 
+import { clearView } from './world/chase';
 import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { pilot } from './course/pilot';
@@ -240,10 +241,12 @@ function draw(dt: number): void {
     camera.lookAt(s.pos.x + 1.2, s.pos.y + 1, s.pos.z);
   } else {
     want.copy(look).addScaledVector(camDir, -(7.5 + speed * 0.06));
-    want.y = Math.max(want.y + 2.8, height(want.x, want.z) + 1.4);
+    want.y += 2.8;
+    clearView(want, look, 1.4);
     if (camReady) camPos.lerp(want, 1 - Math.exp(-12 * dt));
     else camPos.copy(want);
     camReady = true;
+    clearView(camPos, look, 0.8);
     camera.position.copy(camPos);
     camera.lookAt(look.addScaledVector(camDir, 6));
   }

@@ -3,6 +3,9 @@
 
 import type { CastMember } from './art/cast';
 import type { Mode, Race, Racer } from './race/race';
+import { ordinal, runScreen } from './ui/run-screen';
+
+export { ordinal };
 
 export const LEVELS = [
   { name: 'Easy', skill: 0.15 },
@@ -15,7 +18,6 @@ export const clock = (t: number): string => {
   const c = Math.round(t * 100);
   return `${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, '0')}`;
 };
-export const ordinal = (n: number): string => `${n}${['', 'st', 'nd', 'rd'][n] ?? 'th'}`;
 const points = (n: number): string => Math.round(n).toLocaleString('en-US');
 export const firstName = (c: CastMember): string => c.name.split(' ')[0];
 
@@ -24,6 +26,7 @@ export function gapLine(standings: readonly Racer[], me: Racer, mode: Mode = 'ra
   const near = me.place === 1 ? standings[1] : standings[me.place - 2];
   if (!near) return '';
   const off = Math.abs(me.gap - near.gap);
+  if (mode === 'tricks' ? off < 1 : off < 0.1) return `${mode === 'tricks' ? 'Level' : 'Neck and neck'} with ${firstName(near.member)}`;
   const gap = mode === 'tricks' ? `${points(off)} points` : `${off.toFixed(1)} s`;
   return `${gap} ${me.place === 1 ? 'ahead of' : 'behind'} ${firstName(near.member)}`;
 }
@@ -38,25 +41,24 @@ function make(tag: string, text = '', cls = ''): HTMLElement {
 
 export class RaceHud {
   private gate = get('gate');
-  private panel = get('race');
-  private place = get('place');
-  private gap = get('gap');
-  private board = get('board');
-  private big = get('big');
   private results = get('results');
-  private bigTime = 0;
+  private ui = runScreen();
+  private racing = false;
+  private counting = false; // from the gate until the first frame of riding
   private wait = 0;
 
   /** Clear everything, for a ride without a race. */
   hide(): void {
-    for (const e of [this.gate, this.panel, this.results]) e.hidden = true;
-    this.big.textContent = '';
-    this.bigTime = 0;
+    for (const e of [this.gate, this.results]) e.hidden = true;
+    this.racing = this.counting = false;
+    this.ui.reset();
+    this.ui.scoring = true;
     document.body.classList.remove('menu');
   }
 
   showGate(c: CastMember, level: number, mode: Mode): void {
     this.hide();
+    this.ui.wear(c);
     const row = (label: string, value: string, keys: string): HTMLElement => {
       const p = make('p', `${label} `);
       p.append(make('b', value), make('small', ` ${keys}`));
@@ -79,13 +81,13 @@ export class RaceHud {
 
   start(): void {
     this.hide();
-    this.panel.hidden = false;
+    this.racing = this.counting = true;
+    this.ui.waiting(true);
     this.wait = 0;
   }
 
   shout(text: string, seconds: number): void {
-    this.big.textContent = text;
-    this.bigTime = seconds;
+    this.ui.callouts.push({ word: text, rank: 4, low: this.counting, seconds });
   }
 
   showResults(race: Race): void {
@@ -107,23 +109,24 @@ export class RaceHud {
   }
 
   draw(race: Race, dt: number): void {
-    if (this.bigTime > 0 && (this.bigTime -= dt) <= 0) this.big.textContent = '';
-    this.wait -= dt;
-    if (this.panel.hidden || this.wait > 0) return;
-    this.wait = 0.1;
+    const { ui } = this;
     const me = race.player!;
+    const tricks = race.setup.mode === 'tricks';
+    ui.scoring = tricks;
+    if (!this.racing) return;
+    if (this.counting && race.phase !== 'countdown') {
+      this.counting = false;
+      ui.waiting(false);
+    }
+    if (!tricks) ui.corner(clock(me.finishTime ?? race.time));
+    this.wait -= dt;
+    if (this.wait > 0) return;
+    this.wait = 0.1;
     // Nobody leads anything until the gate opens.
-    const racing = race.phase !== 'countdown';
-    const spread = race.time > 2; // before that the gaps are only noise from the gate
-    this.place.replaceChildren(...(racing ? [ordinal(me.place), make('small', ` of ${race.racers.length}`)] : []));
-    this.gap.textContent = racing && spread ? gapLine(race.standings, me, race.setup.mode) : '';
-    this.board.replaceChildren(
-      ...(racing ? race.standings : []).map((r) => {
-        const row = make('div', '', r === me ? 'me' : '');
-        const gap = race.setup.mode === 'tricks' ? points(r.sim.score.total) : !spread ? '' : r.place > 1 ? `+${r.gap.toFixed(1)}` : r.finishTime !== null ? clock(r.finishTime) : 'Leader';
-        row.append(make('span', `${r.place} ${firstName(r.member)}`), make('span', gap));
-        return row;
-      }),
-    );
+    if (race.phase === 'countdown') return;
+    if (race.time < 2) return; // until then the order is only noise from the gate
+    ui.place(me.place, race.racers.length);
+    ui.gap(gapLine(race.standings, me, race.setup.mode));
+    ui.order(race.standings.map((r) => r.member.id), me.member.id);
   }
 }

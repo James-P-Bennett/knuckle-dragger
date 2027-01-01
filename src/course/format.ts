@@ -23,6 +23,7 @@ export interface Kicker {
   halfWidth: number;
   length: number;
   height: number;
+  made?: 'timber' | 'ice' | 'steel'; // what holds it up, timber if left out
 }
 
 /** A group of trees inside the course to steer around. */
@@ -52,15 +53,19 @@ export interface RailSpec {
   rideOn?: boolean; // starts low, so no jump is needed to get on
   span?: boolean; // hangs straight from end to end, over whatever is below
   natural?: Natural; // an ice ridge or a fallen tree, not something built
+  on?: 'block'; // lies on top of whatever is built there, a roof ridge for one
+  cable?: number; // a lift cable: straight from end to end, hanging this many meters low in the middle
 }
 
 /** A sheer drop. Everything past the edge is lower from there on. */
 export interface Cliff {
+  grows?: boolean; // starts from nothing and gets its full drop over the length of around
   edge: { x: number; z: number }[]; // the lip, from the lowest x to the highest, and it can slant
   drop: number;
   around: number; // meters of slope that make the same drop on either side of the cliff
   side?: number; // meters over which the drop turns into the slope beside it, 6 if left out
   ragged?: number; // meters the lip wanders
+  cornice?: boolean; // wind packed snow curls out over the lip
 }
 
 /** A crevasse: a path with a width at each point, so it can run any way and close at its ends. */
@@ -68,6 +73,7 @@ export interface Gap {
   path: { x: number; z: number; width: number }[];
   depth: number;
   ragged?: number;
+  rock?: boolean; // a gorge with rock walls and a frozen river, not a crack in the ice
 }
 
 /** A second surface above the snow: a snow bridge, the top of an arch, the roof of a tunnel. */
@@ -77,10 +83,80 @@ export interface Deck {
   halfWidth: number;
   length: number;
   rise: number; // above the snow as it would be without any crevasse
+  sign?: string; // words over the way in
+  rope?: number; // meters up the slope that the ropes leading to it start
+  built?: boolean; // a bridge of steel and planks, not of snow
+}
+
+/** A trough down the hill that winds with its path. A negative depth makes it a ridge. */
+export interface Gully {
+  path: { x: number; z: number }[];
+  halfWidth: number;
+  depth: number;
+}
+
+/** Snow piled up by the wind: a long gentle rise to a curled edge, then a short drop behind it. */
+export interface Drift {
+  edge: { x: number; z: number }[]; // the crest, from the lowest x to the highest
+  height: number;
+  run: number; // meters of rise before the crest
+  fall: number; // meters in which it drops away again
+}
+
+/** A rock ridge standing in the run, with a way past on either side. */
+export interface Spine {
+  path: { x: number; z: number }[];
+  halfWidth: number;
+  height: number;
+  apart?: number; // meters past its end over which the two ways still cannot be crossed
+}
+
+/** Something built that can be landed on and ridden, with solid sides. */
+export interface Block {
+  kind: 'container' | 'shed' | 'logs';
+  x: number;
+  z: number;
+  halfWidth: number;
+  length: number;
+  height: number;
+  ridge?: number; // meters the roof rises to a ridge down its middle
+}
+
+/** A stretch with a roof of ice over it. The walls are ordinary walls. */
+export interface Cave {
+  from: number;
+  to: number;
+  rise: number; // from the snow to the roof, in the middle
+}
+
+/** People who came to watch, standing in a box lined up with the course. */
+export interface Crowd {
+  x: number;
+  z: number;
+  halfWidth: number;
+  length: number;
+  count: number;
+  tiers?: number; // rows of benches rising away from the run
+}
+
+/** Big scenery nobody rides on. */
+export interface Scenery {
+  kind: 'snowcat' | 'icefall' | 'station' | 'sawmill' | 'crane' | 'screen';
+  x: number;
+  z: number;
+  yaw?: number;
+}
+
+/** A great outcrop beside the run, made of scanned boulders. */
+export interface Landmark {
+  x: number;
+  z: number;
+  size: number; // meters tall
 }
 
 /** A rock wall standing along one side of the run. */
 export interface WallSpec {
+  sheer?: boolean; // the uphill end is a rock face and not a snow slope
   from: number;
   to: number;
   side: -1 | 1;
@@ -102,6 +178,15 @@ export type EdgeSpec =
   | { on: 'gap'; index: number; side: -1 | 1; from: number; to: number; natural: Natural }; // from and to are shares of its path
 
 export type Natural = 'rock' | 'ice' | 'tree';
+
+/** The light of a section, as three multipliers for red, green and blue. All ones is plain midday. */
+export interface Mood {
+  z: number; // from here on, blending in from the one before
+  warm: [number, number, number]; // on lit snow
+  cool: [number, number, number]; // in the shade
+  sky: [number, number, number];
+  glow?: [number, number, number, number]; // a color near the horizon, and how much of it
+}
 
 export interface FogZone {
   from: number;
@@ -142,6 +227,18 @@ export interface Course {
   forest: Key[]; // how thick the trees stand on the banks, 1 is normal
   rollers: Key[]; // height of the rolling bumps, in meters
   bankGain: number; // how strongly the snow tilts into a bend
+  tilt?: Key[]; // meters of side slope per meter on top of that, lower toward +x when positive
+  gullies?: Gully[];
+  drifts?: Drift[];
+  markers?: { x: number; z: number }[]; // tall striped masts, to be seen from far up the slope
+  landmarks?: Landmark[];
+  bank?: Key[]; // how the edges lie: 1 they rise, which is normal, below 0 they fall away
+  spines?: Spine[];
+  blocks?: Block[];
+  caves?: Cave[];
+  crowds?: Crowd[];
+  scenery?: Scenery[];
+  moods?: Mood[];
   kickers: Kicker[];
   stands: Stand[];
   rocks: RockSpec[];

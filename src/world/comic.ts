@@ -60,8 +60,14 @@ export function comicUnlit(plain: THREE.MeshBasicMaterial, o: ComicOptions, reac
   return comicShade(m, o);
 }
 
+/** A scan is an open shell. Seen from behind, its outline would be one big black wall, so it goes. */
+const SHELL = `#ifdef USE_INSTANCING
+        vec3 inkAt = (modelMatrix * instanceMatrix[3]).xyz;
+        if (dot(mat3(modelMatrix) * instanceMatrix[2].xyz, cameraPosition - inkAt) < 0.0) transformed = vec3(0.0);
+      #endif`;
+
 /** An outline like a loaded brush: heavy, and never the same width for long. */
-export function comicInk(thick: number): THREE.Material {
+export function comicInk(thick: number, shell = false): THREE.Material {
   const m = new THREE.MeshBasicMaterial({ color: INK_COLOR, side: THREE.BackSide });
   const t = thick.toFixed(4);
   m.onBeforeCompile = (s) => {
@@ -72,10 +78,11 @@ export function comicInk(thick: number): THREE.Material {
         brushAt += instanceMatrix[3].xyz;
       #endif
       float brush = sin(brushAt.x * 2.3 + brushAt.y * 3.1) * sin(brushAt.z * 2.7 - brushAt.y * 1.9);
-      vec3 transformed = position + normalize(normal) * ${t} * (2.0 + 1.3 * brush);`,
+      vec3 transformed = position + normalize(normal) * ${t} * (2.0 + 1.3 * brush);
+      ${shell ? SHELL : ''}`,
     );
   };
-  m.customProgramCacheKey = () => `brush${t}`;
+  m.customProgramCacheKey = () => `brush${t}${shell}`;
   return m;
 }
 

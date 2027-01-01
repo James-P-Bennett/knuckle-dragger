@@ -9,8 +9,8 @@
 
 import type { CastMember } from '../art/cast';
 import { addMeter, crashScore } from '../sim/combo';
-import { Input, NO_INPUT, Rider, TUNE, createRider, setDown, stepRider } from '../sim/rider';
-import { START_SLOTS, TERRAIN, height, rescueAt, rng, surfaceAt } from '../sim/terrain';
+import { Input, NO_INPUT, Rider, TUNE, createRider, hitSolid, setDown, stepRider } from '../sim/rider';
+import { START_SLOTS, Solid, TERRAIN, height, rescueAt, rng, surfaceAt, treesNear } from '../sim/terrain';
 import { newAirTrick } from '../sim/tricks';
 import { clamp, smooth } from '../sim/vec';
 import { Brain } from './brain';
@@ -29,6 +29,17 @@ export interface RaceSetup {
   countdown?: number; // seconds
 }
 
+/** What put a rider down: one entry for every crash. */
+export type Injury = 'tree' | 'rock' | 'tower' | 'wall' | 'landing' | 'rail' | 'crevasse' | 'knockdown';
+
+/** A landed trick or a finished grind, with its points before the chain multiplies them. */
+export interface BestTrick {
+  name: string;
+  points: number;
+}
+
+export const TEETH = 32;
+
 export interface Racer {
   index: number; // place in racers, which is not the place in the roster
   entrant: number; // place in the roster the race was given
@@ -43,6 +54,9 @@ export interface Racer {
   splits: number[]; // time at each checkpoint
   finishTime: number | null;
   crashes: number;
+  injuries: Injury[]; // the cause of each crash, in order, always as many as crashes
+  bestTrick: BestTrick | null;
+  teeth: number;
   partner: number | null; // who they are locked together with
   spark: number; // seconds before another bump with anyone counts
 }
@@ -66,6 +80,9 @@ export interface Result {
   time: number | null; // null when the rider never made it down
   score: number;
   crashes: number;
+  bestTrick: BestTrick | null; // null when nothing was landed
+  injuries: Injury[]; // the cause of each crash, in order
+  teeth: number; // left at the end, out of TEETH
 }
 
 const BODY = 0.55; // radius of a rider in a bump, in meters
@@ -83,6 +100,22 @@ function pickField(roster: CastMember[], player: number | null, room: number, se
   const draw = roster.map((_, i) => ({ i, luck: i === player ? -1 : roll() }));
   const keep = new Set(draw.sort((a, b) => a.luck - b.luck).slice(0, room).map((d) => d.i));
   return roster.filter((_, i) => keep.has(i));
+}
+
+/** Why this rider went down on the step that just ran. */
+function causeOf(s: Rider): Injury {
+  if (s.events.includes('fell')) return 'crevasse';
+  if (s.struck) {
+    const hit = hitSolid(s) ?? nearestSolid(s);
+    if (!hit) return 'wall';
+    return TERRAIN.rocks.includes(hit) ? 'rock' : TERRAIN.towers.includes(hit) ? 'tower' : 'tree';
+  }
+  return s.events.includes('railEnd') ? 'rail' : 'landing';
+}
+
+/** The solid thing a rider was just pushed clear of, which leaves them right at its edge. */
+function nearestSolid(s: Rider): Solid | null {
+  return treesNear(s.pos.z).find((t) => Math.abs(Math.hypot(s.pos.x - t.x, s.pos.z - t.z) - t.radius - TUNE.bodyRadius) < 0.05) ?? null;
 }
 
 export class Race {
@@ -130,6 +163,9 @@ export class Race {
         splits: [],
         finishTime: null,
         crashes: 0,
+        injuries: [],
+        bestTrick: null,
+        teeth: TEETH,
         partner: null,
         spark: 0,
       };
@@ -187,8 +223,11 @@ export class Race {
     stepRider(s, r.lastInput, dt);
     if (s.events.includes('crash') || s.events.includes('fell')) {
       r.crashes++;
+      r.injuries.push(causeOf(s));
       if (r.partner !== null) this.part(r, 'crash');
     }
+    const trick = s.events.includes('trick') ? s.score.last : null;
+    if (trick && trick.points > (r.bestTrick?.points ?? 0)) r.bestTrick = { name: trick.name, points: trick.points };
     const mark = Math.floor(s.pos.z / GRID);
     const marks = this.marks[r.index];
     while (marks.length <= mark) marks.push(this.time);
@@ -393,7 +432,14 @@ export class Race {
     s.air = newAirTrick();
     crashScore(s.score, { push: () => 0 });
     r.crashes++;
+    r.injuries.push('knockdown');
     this.events.push({ type: 'down', who });
+  }
+
+  /** A blow to the mouth. Fights call this, nothing else costs teeth. */
+  loseTeeth(who: number, count = 1): void {
+    const r = this.racers[who];
+    r.teeth = Math.max(0, r.teeth - count);
   }
 
   /** A burst of speed along the direction of travel, and some meter. */
@@ -451,6 +497,9 @@ export class Race {
       time: r.finishTime,
       score: r.sim.score.total,
       crashes: r.crashes,
+      bestTrick: r.bestTrick,
+      injuries: [...r.injuries],
+      teeth: r.teeth,
     }));
   }
 }

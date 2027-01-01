@@ -15,8 +15,20 @@ describe('race display', () => {
     const race = new Race({ entrants: CAST, player: 0, mode: 'race', skill: 0.5, closeness: 0.6, seed: 1, countdown: 0 });
     for (let i = 0; i < 120 * 10; i++) race.step(NO_INPUT, 1 / 120);
     const [first, second, third] = race.standings;
-    expect(gapLine(race.standings, third)).toBe(`${(third.gap - second.gap).toFixed(1)} s behind ${second.member.name.split(' ')[0]}`);
-    expect(gapLine(race.standings, first)).toBe(`${second.gap.toFixed(1)} s ahead of ${second.member.name.split(' ')[0]}`);
+    expect([first.place, second.place, third.place]).toEqual([1, 2, 3]);
+    Object.assign(second, { gap: 1.2 });
+    Object.assign(third, { gap: 1.6 });
+    expect(gapLine(race.standings, third)).toBe(`0.4 s behind ${second.member.name.split(' ')[0]}`);
+    expect(gapLine(race.standings, first)).toBe(`1.2 s ahead of ${second.member.name.split(' ')[0]}`);
+  });
+
+  it('calls a dead heat what it is', () => {
+    const race = new Race({ entrants: CAST, player: 0, mode: 'race', skill: 0.5, closeness: 0.6, seed: 1, countdown: 0 });
+    const [first, second] = race.standings;
+    first.gap = 0;
+    second.gap = 0.04;
+    first.place = 1;
+    expect(gapLine(race.standings, first)).toBe(`Neck and neck with ${second.member.name.split(' ')[0]}`);
   });
 
   it('a trick event shows the gap in points', () => {

@@ -1,5 +1,6 @@
 # Turns a raw scanned model into one small file for the web: fewer triangles, 1k WebP textures,
 # compressed geometry. Only color and normal maps are kept, since the comic shading ignores the rest.
+# With 0 pixels only the shape is kept, for drawing the same rock far away with the near one's textures.
 # Usage: blender -b --factory-startup --python tools/assets/pack.py -- in.gltf out.glb [triangles] [pixels]
 import bmesh
 import bpy
@@ -40,11 +41,11 @@ for material in bpy.data.materials:
             node.inputs['Metallic'].default_value = 0
             node.inputs['Roughness'].default_value = 1
 for image in bpy.data.images:
-    if image.size[0] > pixels:
+    if 0 < pixels < image.size[0]:
         image.scale(pixels, pixels)
 
 bpy.ops.export_scene.gltf(
-    filepath=out, export_apply=True, export_image_format='WEBP', export_image_quality=80,
+    filepath=out, export_apply=True, export_image_format='WEBP' if pixels else 'NONE', export_image_quality=80,
     export_draco_mesh_compression_enable=True, export_animations=False, export_cameras=False, export_lights=False,
 )
 print(f'PACKED {before} triangles down to about {min(before, triangles)}')
