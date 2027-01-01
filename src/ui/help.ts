@@ -27,10 +27,12 @@ export interface Lesson {
   when: (s: Scene) => boolean;
 }
 
+const START = 0.9; // seconds after the gate opens, when the big Go is off the snow
 const flying = (s: Scene): boolean => !s.grounded && !s.rail && !s.tiny && s.air > 0.12;
-const rolling = (s: Scene): boolean => s.grounded && !s.down;
+const rolling = (s: Scene): boolean => s.grounded && !s.down && s.riding > START;
 
-// First match wins, so the rare and urgent ones come first.
+// The one shown least often wins, and this order settles a tie. So a player who ignores a lesson
+// still gets to see the next one.
 export const LESSONS: Lesson[] = [
   { id: 'balance', keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], text: 'Keep your balance', uses: 2, when: (s) => s.rail },
   { id: 'super', keys: ['I'], codes: ['KeyI'], text: 'Super move, in the air', uses: 1, when: (s) => s.lit && !s.rail && !s.down },
@@ -38,9 +40,9 @@ export const LESSONS: Lesson[] = [
   { id: 'flip', keys: ['W', 'S'], codes: ['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'], text: 'Flip', uses: 1, when: flying },
   { id: 'grab', keys: ['J', 'K', 'L'], codes: ['KeyJ', 'KeyK', 'KeyL'], text: 'Hold one to grab', uses: 2, when: flying },
   { id: 'spin', keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], text: 'Spin', uses: 1, when: flying },
-  { id: 'item', keys: ['E'], codes: ['KeyE'], text: 'Use what you are holding', uses: 1, when: (s) => s.item && rolling(s) },
   { id: 'steer', keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], text: 'Steer', uses: 2, when: rolling },
   { id: 'jump', keys: ['Space'], codes: ['Space'], text: 'Hold, then let go to jump', uses: 1, when: (s) => rolling(s) && s.riding > 3 },
+  { id: 'item', keys: ['E'], codes: ['KeyE'], text: 'Use what you are holding', uses: 1, when: (s) => s.item && rolling(s) },
   { id: 'tuck', keys: ['W'], codes: ['KeyW', 'ArrowUp'], text: 'Tuck for speed', uses: 1, when: (s) => rolling(s) && s.riding > 9 },
   { id: 'back', keys: ['R'], codes: ['KeyR'], text: 'Back to the last checkpoint', uses: 1, when: (s) => rolling(s) && s.riding > 9 && s.speed < 1.5 },
 ];
@@ -94,9 +96,10 @@ export class Coach {
       return;
     }
     if ((this.rest -= dt) > 0) return;
-    const l = LESSONS.find((q) => !this.known.has(q.id) && (this.tries.get(q.id) ?? 0) < TRIES && q.when(s));
+    const tries = (q: Lesson): number => this.tries.get(q.id) ?? 0;
+    const l = LESSONS.filter((q) => !this.known.has(q.id) && tries(q) < TRIES && q.when(s)).sort((a, b) => tries(a) - tries(b))[0];
     if (!l) return;
-    this.tries.set(l.id, (this.tries.get(l.id) ?? 0) + 1);
+    this.tries.set(l.id, tries(l) + 1);
     this.now = l;
     this.t = 0;
   }
@@ -117,11 +120,12 @@ export class Coach {
   }
 }
 
-/** The strip at the top of the screen that shows the coach's pick. */
+/** The strip that shows the coach's pick: near the rider when there is room, at the top if not. */
 export class HelpStrip {
   readonly el = box('kd-help', paper(300, 46, 77));
   private line = make('span');
   private put: (id: string | null) => void;
+  private sink: (low: boolean) => void;
 
   constructor(readonly coach: Coach) {
     this.el.append(this.line);
@@ -131,12 +135,14 @@ export class HelpStrip {
       if (l) this.line.replaceChildren(...l.keys.map(keyCap), l.text);
     });
     this.put(null);
+    this.sink = onChange<boolean>((low) => void this.el.classList.toggle('low', low));
     window.addEventListener('keydown', (e) => {
       if (!e.repeat) this.coach.press(e.code);
     });
   }
 
-  draw(): void {
+  draw(room: boolean): void {
+    this.sink(room);
     this.put(this.coach.now?.id ?? null);
   }
 }

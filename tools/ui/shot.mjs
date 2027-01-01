@@ -28,7 +28,9 @@ await key('Enter');
 await page.waitForTimeout(1500);
 await shot('1-count');
 await page.waitForFunction("window.kdUi.race().phase === 'running'", null, { timeout: 20000 });
-await page.waitForTimeout(1200);
+await page.waitForTimeout(250);
+await shot('2-go');
+await page.waitForTimeout(1600);
 await shot('2-steer-lesson');
 await page.evaluate('window.kdUi.watch(true)');
 for (const s of [8, 14]) {

@@ -57,6 +57,18 @@ describe('the coach', () => {
     expect(c.now).toBe(null);
   });
 
+  it('moves on to jumping when steering is ignored, and keeps quiet in the gate', () => {
+    const c = new Coach();
+    run(c, { ...SNOW, riding: 0 }, 5);
+    expect(c.now).toBe(null);
+    const seen: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      c.step({ ...SNOW, riding: 4 + i * 0.05, item: true }, 0.05);
+      if (c.now && seen.at(-1) !== c.now.id) seen.push(c.now.id);
+    }
+    expect(seen.slice(0, 3)).toEqual(['steer', 'jump', 'item']);
+  });
+
   it('gives up on a lesson nobody wants', () => {
     const c = new Coach(LESSONS.filter((l) => l.id !== 'steer').map((l) => l.id));
     run(c, SNOW, 60);

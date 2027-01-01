@@ -63,6 +63,11 @@ export class RunScreen {
   private lastPlace = 0;
   /** True when points decide the event, and the corner shows them instead of the time. */
   scoring = true;
+  /** True when the strip above the arm is free, so help can be shown there. */
+  room = false;
+  /** Before the gate opens the arm stays out of the way of the countdown. */
+  readonly waiting = onChange<boolean>((on) => void this.el.classList.toggle('waiting', on));
+  private verdict = onChange<boolean>((on) => void this.el.classList.toggle('verdict', on));
 
   constructor() {
     const corner = make('div', 'kd-corner kd-num');
@@ -136,7 +141,7 @@ export class RunScreen {
       if (n && this.lastPlace && !calm()) {
         // Hit hard on the way up, sag on the way down.
         const won = n < this.lastPlace;
-        this.placeEl.animate(won ? [{ transform: 'scale(1.35) rotate(-4deg)' }, { transform: 'none' }] : [{ transform: 'translateY(.8rem) rotate(3deg)', color: '#e2232e' }, { transform: 'none' }], { duration: won ? 220 : 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+        this.placeEl.animate(won ? [{ transform: 'scale(1.35)' }, { transform: 'none' }] : [{ transform: 'translateY(.8rem) rotate(3deg)', color: '#e2232e' }, { transform: 'none' }], { duration: won ? 220 : 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
       }
       this.lastPlace = n;
     });
@@ -154,7 +159,9 @@ export class RunScreen {
     this.meter(0, false);
     this.callouts.clear();
     this.coach.clear();
-    this.help.draw();
+    this.room = false;
+    this.waiting(false);
+    this.step(0);
   }
 
   /** 0 hides the place. */
@@ -203,7 +210,9 @@ export class RunScreen {
   /** Once per drawn frame, for the things that run on their own clock. */
   step(dt: number): void {
     this.callouts.step(dt);
-    this.help.draw();
+    const { low } = this.callouts;
+    this.verdict(low);
+    this.help.draw(this.room && !low);
   }
 }
 

@@ -35,9 +35,9 @@ export class TrickHud {
         this.name = s.last.name;
         this.note = s.last.repeat > 0 ? 'Seen it. Pays less' : '';
         this.nameTime = 2.4;
-      } else if (e === 'perfect') c.push({ word: 'Perfect', rank: 1, seconds: 0.9 });
-      else if (e === 'sketchy') c.push({ word: 'Sketchy', rank: 1, bad: true, seconds: 0.9 });
-      else if (e === 'pop') c.push({ word: 'Nice pop', rank: 1, seconds: 0.7 });
+      } else if (e === 'perfect') c.push({ word: 'Perfect', rank: 1, low: true, seconds: 0.9 });
+      else if (e === 'sketchy') c.push({ word: 'Sketchy', rank: 1, low: true, bad: true, seconds: 0.9 });
+      else if (e === 'pop') c.push({ word: 'Nice pop', rank: 1, low: true, seconds: 0.7 });
       else if (e === 'banked') c.push({ lead: 'Paid', word: num(s.lastPaid), rank: 2, seconds: 1.4 });
       else if (e === 'crash') c.push({ lead: this.pot > 0 ? `There goes ${num(this.pot)}` : '', word: 'Wipeout', rank: 3, bad: true, seconds: 1.4 });
       else if (e === 'fell') c.push({ lead: this.pot > 0 ? `There goes ${num(this.pot)}` : '', word: 'Mind the gap', rank: 3, bad: true, seconds: 1.4 });
@@ -75,6 +75,7 @@ export class TrickHud {
     ui.meter(s.meter, s.lit > 0);
     ui.balance(r.rail ? r.rail.balance : null);
     ui.item(this.item);
+    ui.room = r.grounded && this.name === '' && points <= 0;
 
     ui.coach.step(
       {

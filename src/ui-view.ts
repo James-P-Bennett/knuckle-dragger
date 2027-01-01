@@ -37,8 +37,8 @@ const trickHud = new TrickHud();
 const card = document.getElementById('card')!;
 
 const SAMPLES: Callout[] = [
-  { word: 'Perfect', rank: 1, seconds: 0.9 },
-  { word: 'Sketchy', rank: 1, bad: true, seconds: 0.9 },
+  { word: 'Perfect', rank: 1, low: true, seconds: 0.9 },
+  { word: 'Sketchy', rank: 1, low: true, bad: true, seconds: 0.9 },
   { lead: 'Paid', word: '86,800', rank: 2, seconds: 1.4 },
   { lead: 'Meter full', word: 'Full send', rank: 3, seconds: 1.4 },
   { lead: 'There goes 86,800', word: 'Wipeout', rank: 3, bad: true, seconds: 1.4 },

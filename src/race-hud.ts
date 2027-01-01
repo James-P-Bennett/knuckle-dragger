@@ -26,6 +26,7 @@ export function gapLine(standings: readonly Racer[], me: Racer, mode: Mode = 'ra
   const near = me.place === 1 ? standings[1] : standings[me.place - 2];
   if (!near) return '';
   const off = Math.abs(me.gap - near.gap);
+  if (mode === 'tricks' ? off < 1 : off < 0.1) return `${mode === 'tricks' ? 'Level' : 'Neck and neck'} with ${firstName(near.member)}`;
   const gap = mode === 'tricks' ? `${points(off)} points` : `${off.toFixed(1)} s`;
   return `${gap} ${me.place === 1 ? 'ahead of' : 'behind'} ${firstName(near.member)}`;
 }
@@ -43,12 +44,13 @@ export class RaceHud {
   private results = get('results');
   private ui = runScreen();
   private racing = false;
+  private counting = false; // from the gate until the first frame of riding
   private wait = 0;
 
   /** Clear everything, for a ride without a race. */
   hide(): void {
     for (const e of [this.gate, this.results]) e.hidden = true;
-    this.racing = false;
+    this.racing = this.counting = false;
     this.ui.reset();
     this.ui.scoring = true;
     document.body.classList.remove('menu');
@@ -79,12 +81,13 @@ export class RaceHud {
 
   start(): void {
     this.hide();
-    this.racing = true;
+    this.racing = this.counting = true;
+    this.ui.waiting(true);
     this.wait = 0;
   }
 
   shout(text: string, seconds: number): void {
-    this.ui.callouts.push({ word: text, rank: 4, seconds });
+    this.ui.callouts.push({ word: text, rank: 4, low: this.counting, seconds });
   }
 
   showResults(race: Race): void {
@@ -111,15 +114,19 @@ export class RaceHud {
     const tricks = race.setup.mode === 'tricks';
     ui.scoring = tricks;
     if (!this.racing) return;
+    if (this.counting && race.phase !== 'countdown') {
+      this.counting = false;
+      ui.waiting(false);
+    }
     if (!tricks) ui.corner(clock(me.finishTime ?? race.time));
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = 0.1;
     // Nobody leads anything until the gate opens.
     if (race.phase === 'countdown') return;
-    const spread = race.time > 2; // before that the order is only noise from the gate
+    if (race.time < 2) return; // until then the order is only noise from the gate
     ui.place(me.place, race.racers.length);
-    ui.gap(spread ? gapLine(race.standings, me, race.setup.mode) : '');
+    ui.gap(gapLine(race.standings, me, race.setup.mode));
     ui.order(race.standings.map((r) => r.member.id), me.member.id);
   }
 }

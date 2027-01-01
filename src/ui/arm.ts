@@ -71,6 +71,8 @@ export class ArmMeter {
   wear(skin: number, jacket: number): void {
     this.el.style.setProperty('--skin', hex(skin));
     this.el.style.setProperty('--skin-light', shade(skin, 1.1));
-    this.el.style.setProperty('--sleeve', hex(jacket));
+    // A black suit would swallow its own ink lines, so dark cloth is drawn a little lighter.
+    const light = Math.max((jacket >> 16) & 255, (jacket >> 8) & 255, jacket & 255);
+    this.el.style.setProperty('--sleeve', light < 110 ? shade(jacket, 110 / Math.max(1, light)) : hex(jacket));
   }
 }

@@ -13,16 +13,16 @@ const browser = await chromium.launch({
 });
 const errors = [];
 const must = (ok, what) => ok || errors.push(`CHECK FAILED: ${what}`);
-async function ride(name, { tricks, calm }) {
+async function ride(name, { tricks, calm, left = 1 }) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: calm ? 'reduce' : 'no-preference' });
   page.on('pageerror', (e) => errors.push(e.stack));
   await page.goto(url);
   await page.waitForFunction('window.kdUi && window.kdUi.frames() > 5', null, { timeout: 60000 });
-  await page.keyboard.press('KeyA');
+  for (let i = 0; i < left; i++) await page.keyboard.press('KeyA');
   if (tricks) await page.keyboard.press('KeyE');
   await page.keyboard.press('Enter');
   await page.evaluate('window.kdUi.watch(true), window.kdUi.skip(25)');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1200); // the arm has slid in by then
   await page.evaluate('window.kdUi.ui.callouts.clear()');
   await page.keyboard.press('Digit4');
   await page.waitForTimeout(200);
@@ -36,7 +36,7 @@ async function ride(name, { tricks, calm }) {
   must((await page.evaluate('window.kdUi.race().player.finishTime')) !== null, 'the run reaches the finish');
   await page.close();
 }
-await ride('race', { tricks: false, calm: false });
+await ride('race', { tricks: false, calm: false, left: 7 });
 await ride('tricks-calm', { tricks: true, calm: true });
 await browser.close();
 if (errors.length) {

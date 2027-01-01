@@ -12,6 +12,7 @@ export interface Callout {
   lead?: string; // a short line above the word
   rank: Rank;
   bad?: boolean; // red, for bad news only
+  low?: boolean; // down by the rider, where the eyes are, and not up in the sky
   seconds: number;
 }
 
@@ -76,6 +77,11 @@ export class Callouts {
     this.el.replaceChildren();
   }
 
+  /** True while a callout sits in the trick name's place. */
+  get low(): boolean {
+    return this.queue.now?.low === true;
+  }
+
   private show(): void {
     const old = this.live;
     const c = this.queue.now;
@@ -103,6 +109,6 @@ export class Callouts {
     };
     const right = half('right');
     right.setAttribute('aria-hidden', 'true');
-    return box(`kd-call rank${c.rank}${c.bad ? ' bad' : ''}`, half('left'), right);
+    return box(`kd-call rank${c.rank}${c.bad ? ' bad' : ''}${c.low ? ' low' : ''}`, half('left'), right);
   }
 }
