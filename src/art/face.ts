@@ -33,6 +33,8 @@ export interface FaceSpec {
   teeth?: string;
   squareJaw?: string; // chin line
   tan?: string; // goggle tan
+  comic?: string; // pen and ink face with smaller eyes. The color is the painted skin shadow.
+  tired?: string; // red eyes
 }
 
 // Every number eases from one expression to the next.
@@ -73,6 +75,8 @@ export const EXPRESSIONS = {
   scream: mood({ browTilt: 1, browY: -0.4, lid: 0.08, lidTilt: 0.7, eye: 1.1, pupil: 0.55, open: 1.2, wide: 1.2, smile: -0.35, tongue: 1 }),
   dizzy: mood({ browY: 0.5, browTilt: -0.6, lid: 0.35, low: 0.1, eye: 1.05, pupil: 0.6, open: 0.35, wide: 0.9, smile: -0.35, tongue: 1, sweat: 1 }),
   eager: mood({ browTilt: 0.75, browY: 0.05, browArch: 0.5, lid: 0.12, lidTilt: 0.5, low: 0.22, open: 0.52, wide: 1.25, smile: 0.85 }),
+  stoned: mood({ browY: 0.55, browTilt: -0.45, browArch: 0.7, lid: 0.58, low: 0.14, smile: 0.5, smirk: 0.45, wide: 1.05 }),
+  paranoid: mood({ browY: 0.95, browTilt: -0.55, browArch: 0.9, browSkew: 0.25, lid: 0, eye: 1.22, pupil: 0.45, teeth: 1, open: 0.22, wide: 0.95, smile: -0.45, sweat: 1 }),
   sleep: mood({ browY: 0.3, lid: 1, low: 0, open: 0.16, wide: 0.5, smile: 0.1 }),
   sweet: mood({ browY: 0.45, browTilt: -0.35, browArch: 0.8, lid: 0.15, low: 0.4, smile: 0.9, wide: 1, blush: 1 }),
 } satisfies Record<string, Mood>;
@@ -199,6 +203,7 @@ export class Face {
       ctx.fillStyle = f.stubble;
       ctx.fill();
     }
+    if (f.comic) this.pen(ctx, f.comic, ex, ey, my);
     for (const k of [1, -1]) {
       const pink = f.cheeks ?? 'rgba(240,80,90,0.35)';
       if (f.cheeks || m.blush > 0.05) {
@@ -237,12 +242,37 @@ export class Face {
     }
   }
 
+  // Painted shadows and pen hatching that follow a sculpted face.
+  private pen(ctx: CanvasRenderingContext2D, shadow: string, ex: number, ey: number, my: number): void {
+    for (const k of [1, -1]) {
+      this.blob(ctx, k * ex, ey + 0.05, 0.25, 0.15, shadow);
+      // Hollow of the cheek, one solid shape and a few strokes that thin out.
+      ctx.beginPath();
+      ctx.moveTo(k * 1.05, -0.22);
+      ctx.quadraticCurveTo(k * 0.72, -0.4, k * 0.56, -0.62);
+      ctx.quadraticCurveTo(k * 0.84, -0.66, k * 1.1, -0.56);
+      ctx.fillStyle = shadow;
+      ctx.fill();
+      // Under the eye, beside the nose, the nostril and the smile line.
+      this.line(ctx, [k * (ex - 0.13), ey - 0.15, k * ex, ey - 0.215, k * (ex + 0.16), ey - 0.14], INK, 0.013);
+      for (let i = 0; i < 2; i++) this.line(ctx, [k * (ex + 0.02 + i * 0.05), ey - 0.215 + i * 0.012, k * (ex + 0.045 + i * 0.05), ey - 0.26 + i * 0.012], INK, 0.009);
+      this.line(ctx, [k * 0.04, -0.285, k * 0.085, -0.25, k * 0.12, -0.285], INK, 0.018);
+      this.line(ctx, [k * 0.15, -0.17, k * 0.215, -0.23, k * 0.16, -0.3], INK, 0.018);
+    }
+    // One side of the nose bridge, as if the light came from the other.
+    this.line(ctx, [-0.1, ey + 0.09, -0.06, -0.02, -0.085, -0.13], INK, 0.016);
+    for (let i = 0; i < 3; i++) this.line(ctx, [-0.09, -0.02 - i * 0.04, -0.14, -0.05 - i * 0.04], INK, 0.009);
+    // Below the lip.
+    this.line(ctx, [-0.09, my - 0.15, 0, my - 0.175, 0.1, my - 0.145], INK, 0.014);
+  }
+
   private eye(ctx: CanvasRenderingContext2D, m: Mood, k: number): void {
     const f = this.spec;
     const x0 = k * (f.eyeX ?? 0.34);
     const y0 = f.eyeY ?? 0.05;
     const w = (f.eyeW ?? 0.235) * (0.5 + 0.5 * m.eye);
     const h = (f.eyeH ?? 0.285) * m.eye;
+    const z = f.comic ? 0.5 : 1; // a comic eye is smaller, so every detail in it shrinks too
     const bruised = this.damage >= 1 && k === 1;
     if (bruised) {
       this.blob(ctx, x0 + 0.01, y0 - 0.05, w * 1.5, h * 1.35, 'rgba(96,48,140,0.62)');
@@ -253,8 +283,8 @@ export class Face {
     const lid = Math.min(1, Math.max(m.lid + (bruised ? 0.34 : 0), this.blink));
     const low = Math.min(0.9, m.low + (bruised ? 0.12 : 0)) * (1 - this.blink * 0.5);
     // The open part of the eye: an oval cut by the two lids. Skin shows where the lids are.
-    const topAt = (u: number) => h * (1 - 2 * lid) + m.lidTilt * 0.14 * u * k + (1 - u * u) * 0.15 * Math.min(1, lid * 3) - 0.04;
-    const lowAt = (u: number) => -h * (1 - 1.1 * low) + (u * u - 0.35) * Math.min(1, low * 4) * 0.07 - (low > 0.02 ? 0 : 1);
+    const topAt = (u: number) => h * (1 - 2 * lid) + z * (m.lidTilt * 0.14 * u * k + (1 - u * u) * 0.15 * Math.min(1, lid * 3) - 0.04);
+    const lowAt = (u: number) => -h * (1 - 1.1 * low) + (u * u - 0.35) * Math.min(1, low * 4) * 0.07 * z - (low > 0.02 ? 0 : 1);
     const upper: [number, number][] = [];
     const lower: [number, number][] = [];
     for (let i = 0; i <= 28; i++) {
@@ -277,33 +307,36 @@ export class Face {
     shape.closePath();
     ctx.save();
     ctx.clip(shape);
-    ctx.fillStyle = bruised ? '#ffe3de' : '#ffffff';
+    ctx.fillStyle = f.tired ?? (bruised ? '#ffe3de' : '#ffffff');
     ctx.fillRect(x0 - 1, y0 - 1, 2, 2);
+    if (f.tired) for (const [a, b, c] of [[-0.95, 0.15, -0.5], [-0.9, -0.3, -0.55], [0.95, 0.1, 0.52], [0.9, -0.35, 0.5]]) this.line(ctx, [x0 + a * w, y0 + b * h, x0 + (a + c) * 0.5 * w, y0 + b * h * 0.4, x0 + c * w, y0 + b * h * 0.9], '#d2605a', 0.009);
     const px = x0 - k * 0.025 + this.look.x * w * 0.5;
     const py = y0 - 0.01 + this.look.y * h * 0.45;
-    const pr = 0.118 * (0.45 + 0.55 * m.pupil);
+    const pr = (f.comic ? 0.085 : 0.118) * (0.45 + 0.55 * m.pupil);
     if (f.iris) {
-      this.blob(ctx, px, py, 0.15, 0.17, INK);
-      this.blob(ctx, px, py, 0.125, 0.145, f.iris);
+      const r = f.comic ? 0.56 : 1;
+      this.blob(ctx, px, py, 0.15 * r, 0.17 * r, INK);
+      this.blob(ctx, px, py, 0.125 * r, 0.145 * r, f.iris);
       this.blob(ctx, px, py, pr * 0.68, pr * 0.78, INK);
     } else {
       this.blob(ctx, px, py, pr, pr * 1.15, INK);
     }
-    this.blob(ctx, px + 0.045, py + 0.06, 0.034, 0.04, '#ffffff');
+    this.blob(ctx, px + 0.045 * z, py + 0.06 * z, 0.034 * z, 0.04 * z, '#ffffff');
     // The lid casts a thin shadow on the eye.
     ctx.beginPath();
     upper.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - 0.012) : ctx.moveTo(x, y - 0.012)));
     ctx.strokeStyle = 'rgba(60,70,120,0.35)';
-    ctx.lineWidth = 0.075;
+    ctx.lineWidth = 0.075 * z;
     ctx.stroke();
     ctx.restore();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 0.026;
+    ctx.lineWidth = f.comic ? 0.011 : 0.026;
     ctx.stroke(shape);
     ctx.beginPath();
     upper.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.lineWidth = f.lashes ? 0.062 : 0.048;
+    ctx.lineWidth = f.comic ? 0.036 : f.lashes ? 0.062 : 0.048;
     ctx.stroke();
+    if (f.comic) this.line(ctx, [x0 - w * 0.85, y0 + h * 0.75, x0, y0 + h * 1.65, x0 + w * 0.9, y0 + h * 0.7], INK, 0.014);
     if (f.lashes) {
       const n = f.lashes === 2 ? [0, 3, 6] : [0, 3];
       for (const i of n) {
@@ -334,12 +367,18 @@ export class Face {
         ctx.quadraticCurveTo(inner[0] - k * (t * 0.5 + grow), inner[1], inner[0], inner[1] + t * 0.6 + grow);
         ctx.closePath();
       };
-      path(0.022);
+      path(f.comic ? 0.01 : 0.022);
       ctx.fillStyle = INK;
       ctx.fill();
       path(0);
       ctx.fillStyle = f.brow;
       ctx.fill();
+      if (f.comic) for (let i = 0; i < 7; i++) {
+        const u = i / 6;
+        const x = inner[0] + (outer[0] - inner[0]) * u;
+        const yb = inner[1] + (outer[1] - inner[1]) * u + (mid[1] - (inner[1] + outer[1]) / 2) * 2 * u * (1 - u);
+        this.line(ctx, [x, yb - t * 0.35, x + k * 0.035, yb + t * 0.5], INK, 0.009);
+      }
     }
   }
 
@@ -363,7 +402,7 @@ export class Face {
         ctx.fillStyle = f.lips;
         ctx.fill();
       }
-      this.line(ctx, [L[0], L[1], 0, cy - lift * 1.6, R[0], R[1]], INK, 0.05);
+      this.line(ctx, [L[0], L[1], 0, cy - lift * 1.6, R[0], R[1]], INK, f.comic ? 0.026 : 0.05);
       // Small creases at the corners.
       this.line(ctx, [L[0] - 0.02, L[1] + 0.035, L[0] + 0.012, L[1] - 0.03], INK, 0.036);
       this.line(ctx, [R[0] + 0.02, R[1] + 0.045, R[0] - 0.012, R[1] - 0.04], INK, 0.036);
@@ -415,7 +454,7 @@ export class Face {
     }
     ctx.restore();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 0.044;
+    ctx.lineWidth = f.comic ? 0.026 : 0.044;
     ctx.stroke(shape);
   }
 

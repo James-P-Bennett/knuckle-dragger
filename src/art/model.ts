@@ -28,7 +28,28 @@ export interface HeadShape {
   chin: number; // chin pushed forward
   cheek: number;
   square: number; // 0 round, 1 blocky lower face
+  real?: number; // 1 sculpts a believable face into the head
   angle?: number; // 1 gives a hard jaw corner that runs straight down to a narrow chin
+}
+const bump = (x: number, at: number, wide: number) => Math.exp(-(((x - at) / wide) ** 2));
+// A believable face: brow, eye sockets, nose, cheekbones, lips and chin, in head radius units.
+function features(az: number, y: number, k: number): number {
+  const a = Math.abs(az);
+  const nose = smooth(0.2, -0.24, y) * (1 - smooth(-0.27, -0.36, y));
+  return (
+    k *
+    (0.045 * bump(y, 0.24, 0.1) * bump(a, 0.32, 0.3) -
+      0.085 * bump(y, 0.05, 0.13) * bump(a, 0.37, 0.2) +
+      (0.04 + 0.2 * nose) * bump(az, 0, 0.085 + 0.05 * nose) * smooth(0.26, 0.1, y) * (1 - smooth(-0.27, -0.36, y)) +
+      0.05 * nose * smooth(-0.1, -0.24, y) * bump(a, 0.15, 0.07) +
+      0.05 * bump(y, -0.14, 0.12) * bump(a, 0.78, 0.25) -
+      0.05 * bump(y, -0.48, 0.16) * bump(a, 0.8, 0.25) +
+      0.05 * bump(y, -0.53, 0.14) * bump(az, 0, 0.3) +
+      0.035 * bump(y, -0.47, 0.035) * bump(az, 0, 0.2) +
+      0.045 * bump(y, -0.585, 0.04) * bump(az, 0, 0.17) -
+      0.035 * bump(y, -0.68, 0.05) * bump(az, 0, 0.22) +
+      0.075 * bump(y, -0.84, 0.1) * bump(az, 0, 0.3))
+  );
 }
 // Half width of an angular face by height, from the chin up to the cheekbones.
 const JAW = table([[-1, 0.02], [-0.985, 0.3], [-0.9, 0.42], [-0.6, 0.8], [-0.46, 0.9], [0, 1]]);
@@ -94,20 +115,23 @@ export class Model {
     const chin = s.chin * Math.exp(-Math.pow((y + 0.8) / 0.22, 2)) * Math.max(0, Math.cos(az)) ** 2;
     const p = V(x * s.w * full, y * s.h, z * s.d * (1 + low * 0.04) + chin);
     const len = p.length();
-    p.multiplyScalar((len + cheek + push) / len);
+    p.multiplyScalar((len + cheek + (s.real ? features(az, y, s.real) : 0) + push) / len);
     return p.multiplyScalar(this.R).add(this.headAt);
   }
 
   skull(): void {
-    const rows = coarse(26, 14);
-    const cols = coarse(36, 20);
+    const real = (this.headShape.real ?? 0) > 0;
+    const rows = real ? coarse(72, 21) : coarse(26, 14);
+    const cols = real ? coarse(88, 24) : coarse(36, 20);
     const w: Weights = [[B.head, 1]];
     this.sc.grid(
       rows,
       cols,
       (r, c) => {
         const el = -Math.PI / 2 + (r / rows) * Math.PI;
-        const az = -Math.PI + (c / cols) * Math.PI * 2;
+        const q = (c / cols) * 2 - 1;
+        // A sculpted face gets most of its columns at the front.
+        const az = Math.PI * (real ? Math.sign(q) * Math.pow(Math.abs(q), 1.5) : q);
         const u = 0.5 + (az * Math.cos(el)) / (2 * FACE_SPAN);
         const v = 0.5 + el / (2 * FACE_SPAN);
         const back = Math.abs(az) > 2.1;
@@ -118,7 +142,7 @@ export class Model {
         };
       },
       this.look.skin,
-      { wrap: true, skin: true },
+      { wrap: true, skin: true, ink: real ? 0.5 : 1 },
     );
   }
 
@@ -160,10 +184,10 @@ export class Model {
   }
 
   // A lock of hair or a strap on the head. Points are in head radius units from the middle of the head.
-  lock(pts: readonly (readonly [number, number, number])[], r0: number, r1: number, color: Color, o: PieceOptions & { flat?: number; mid?: number; rows?: number; cols?: number } = {}): void {
+  lock(pts: readonly (readonly [number, number, number])[], r0: number, r1: number, color: Color, o: PieceOptions & { flat?: number; mid?: number; rows?: number; cols?: number; front?: THREE.Vector3 } = {}): Loft {
     const R = this.R;
     const size = table([[0, r0], [0.45, o.mid ?? mix(r0, r1, 0.35)], [1, r1]]);
-    strand(
+    return strand(
       this.sc,
       pts.map((p) => V(...p).multiplyScalar(R).add(this.headAt)),
       (u) => [size(u)[0] * R, size(u)[0] * R * (o.flat ?? 1)],
@@ -210,7 +234,7 @@ export class Model {
     const c = smooth(0.2, 0.36, t);
     return [[B.hips, 1 - s], [B.spine, s * (1 - c)], [B.chest, s * c]];
   }
-  torso(rows: readonly (readonly number[])[], o: { square?: number; weights?: (t: number) => Weights } = {}): Loft {
+  torso(rows: readonly (readonly number[])[], o: { square?: number; weights?: (t: number) => Weights; relief?: (t: number, a: number) => number } = {}): Loft {
     return new Loft({
       path: (t) => V(0, this.torsoY(t), 0),
       size: table(rows),
@@ -219,6 +243,7 @@ export class Model {
       t0: rows[0][0],
       t1: rows[rows.length - 1][0],
       square: o.square ?? 2.5,
+      relief: o.relief,
     });
   }
   // The rider's own shape plus cloth. Rows can then be changed by an outfit.
@@ -250,7 +275,7 @@ export class Model {
 
   // ---------- limbs ----------
   // Along an arm: 0 is the shoulder, 1 the elbow, 2 the wrist.
-  sleeve(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number; square?: number } = {}): Loft {
+  sleeve(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number; square?: number; relief?: (t: number, a: number) => number } = {}): Loft {
     const r = this.rest.at;
     const [a, e, w] = [r[`arm${s}`], r[`fore${s}`], r[`hand${s}`]];
     const l = new Loft({
@@ -265,12 +290,13 @@ export class Model {
       t0: rows[0][0],
       t1: rows[rows.length - 1][0],
       square: o.square,
+      relief: o.relief,
     });
     l.emit(this.sc, color, { rows: 22, cols: 14, ...o });
     return l;
   }
   // Along a leg: 0 is the hip, 1 the knee, 2 the ankle.
-  trouser(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number } = {}): Loft {
+  trouser(s: Side, rows: readonly (readonly number[])[], color: Color | ((t: number, a: number) => Color), o: PieceOptions & { stops?: number[]; cap0?: number; cap1?: number; rows?: number; cols?: number; relief?: (t: number, a: number) => number } = {}): Loft {
     const r = this.rest.at;
     const [a, e, w] = [r[`thigh${s}`], r[`shin${s}`], r[`foot${s}`]];
     const l = new Loft({
@@ -284,6 +310,7 @@ export class Model {
       front: FRONT,
       t0: rows[0][0],
       t1: rows[rows.length - 1][0],
+      relief: o.relief,
     });
     l.emit(this.sc, color, { rows: 22, cols: 16, ...o });
     return l;
@@ -378,7 +405,7 @@ export class Model {
   }
 
   // ---------- what they ride ----------
-  board(o: { top: Color; base: Color; len?: number; wide?: number; paint?: (t: number, across: number) => Color | null; fish?: boolean }): Loft {
+  board(o: { top: Color; base: Color; len?: number; wide?: number; paint?: (t: number, across: number) => Color | null; fish?: boolean; fine?: boolean }): Loft {
     const len = o.len ?? 0.8; // half length
     const wide = (o.wide ?? 0.135) * 1;
     const size = (t: number) => {
@@ -399,7 +426,7 @@ export class Model {
         if (c < 0.3) return c < -0.3 ? o.base : 0x3a3d48;
         return o.paint?.(t, Math.sin(a)) ?? o.top;
       },
-      { rows: 44, cols: 28, cap0: 0.004, cap1: 0.004, ink: 1.1 },
+      { rows: o.fine && coarse(100, 0) === 100 ? 130 : 44, cols: o.fine && coarse(100, 0) === 100 ? 72 : 28, cap0: 0.004, cap1: 0.004, ink: 1.1 },
     );
     for (const s of SIDES) {
       const z = sgn(s) * this.b.stance;

@@ -403,23 +403,24 @@ const PALMS: PoseSpec = both({ x: -0.2, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 
 
 // What each rider does while waiting. This is where their personality shows first.
 const IDLES: Record<OutfitId, Clip> = {
-  // Cannot stand still: bounces, throws jabs at nobody, points at himself.
+  // Slow nod, slow sway. Then a noise. Checks one side, checks the other, pulls the beanie down tight.
   brayden: {
     loop: true,
     keys: [
-      [0, {}],
-      [0.2, { hipY: -0.13, hipPitch: 12, chestYaw: 26, ...GUARD_L, ...GUARD_R, headPitch: -12 }],
-      [0.32, { hipY: -0.05, hipPitch: 10, spineYaw: 0, chestYaw: -12, headYaw: 50, ...GUARD_R, ...arm('L', { ...FIST, x: 0.05, y: 0.12, z: 0.98, px: 0.9, py: -0.3, pz: 0, twist: 50 }) }, 'snap'],
-      [0.48, { hipY: -0.13, hipPitch: 12, chestYaw: 16, ...GUARD_L, ...GUARD_R, headPitch: -12 }],
-      [0.6, { hipY: -0.05, hipPitch: 10, spineYaw: 36, chestYaw: 40, headYaw: -14, ...GUARD_L, ...arm('R', { ...FIST, x: 0.0, y: 0.14, z: 0.98, px: 0.9, py: -0.3, pz: 0, twist: 50 }) }, 'snap'],
-      [0.8, { hipY: -0.13, hipPitch: 12, chestYaw: 20, ...GUARD_L, ...GUARD_R, headPitch: -12 }],
-      [1.1, { hipY: -0.02, hipPitch: -4, spinePitch: -8, chestPitch: -10, headPitch: -8, headRoll: 8, ...both({ x: -0.3, y: -0.2, z: 0.3, px: 1, py: 0.1, pz: -0.2, index: 0.9, rest: 1, thumb: 0, twist: -70 }) }, 'both'],
-      [1.35, { hipY: -0.05, hipPitch: 0, spinePitch: -8, chestPitch: -10, headPitch: -2, headRoll: -6, ...both({ x: -0.36, y: -0.14, z: 0.2, px: 1, py: 0.2, pz: -0.2, index: 0.9, rest: 1, thumb: 0, twist: -70 }) }],
-      [1.55, { hipY: -0.02, hipPitch: -4, spinePitch: -8, chestPitch: -10, headPitch: -8, headRoll: 8, ...both({ x: -0.3, y: -0.2, z: 0.3, px: 1, py: 0.1, pz: -0.2, index: 0.9, rest: 1, thumb: 0, twist: -70 }) }],
-      [2.5, { hipY: -0.03, hipPitch: -3, spinePitch: -8, chestPitch: -9, headPitch: -6, headRoll: 6, ...both({ x: -0.32, y: -0.18, z: 0.28, px: 1, py: 0.1, pz: -0.2, index: 0.9, rest: 1, thumb: 0, twist: -70 }) }],
-      [2.9, {}],
+      [0, { hipX: 0.03, hipRoll: 4, hipPitch: -5, spinePitch: 6, headPitch: -6, headRoll: 8, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }],
+      [0.8, { hipX: -0.03, hipRoll: -4, hipPitch: -5, spinePitch: 8, headPitch: 9, headRoll: -6, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }, 'both'],
+      [1.6, { hipX: 0.03, hipRoll: 4, hipPitch: -5, spinePitch: 6, headPitch: -6, headRoll: 8, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }, 'both'],
+      [2.3, { hipX: -0.02, hipRoll: -3, hipPitch: -5, spinePitch: 8, headPitch: 8, headRoll: -5, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }, 'both'],
+      [2.42, { hipY: -0.07, hipPitch: 8, chestYaw: 22, headYaw: 58, headPitch: -4, shrugL: 14, shrugR: 14, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }, 'snap'],
+      [3.1, { hipY: -0.08, hipPitch: 9, chestYaw: 24, headYaw: 62, headPitch: -2, shrugL: 14, shrugR: 14, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }],
+      [3.24, { hipY: -0.1, hipPitch: 10, chestYaw: -26, headYaw: -60, headPitch: -2, shrugL: 16, shrugR: 16, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }, 'snap'],
+      [3.8, { hipY: -0.1, hipPitch: 10, chestYaw: -26, headYaw: -62, headPitch: 2, shrugL: 16, shrugR: 16, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }],
+      [4.15, { hipY: -0.12, hipPitch: 12, spinePitch: 14, headPitch: 6, ...both({ x: -0.02, y: 0.62, z: 0.14, px: 1, py: -0.3, pz: 0.2, index: 0.75, rest: 0.85, thumb: 0.5, shrug: 12 }) }, 'both'],
+      [4.35, { hipY: -0.15, hipPitch: 13, spinePitch: 17, headPitch: 14, ...both({ x: -0.02, y: 0.62, z: 0.14, px: 1, py: -0.3, pz: 0.2, index: 0.75, rest: 0.85, thumb: 0.5, shrug: 12 }) }, 'snap'],
+      [4.9, { hipY: -0.15, hipPitch: 13, spinePitch: 17, headPitch: 10, ...both({ x: -0.02, y: 0.62, z: 0.14, px: 1, py: -0.3, pz: 0.2, index: 0.75, rest: 0.85, thumb: 0.5, shrug: 12 }) }],
+      [5.6, { hipX: 0.03, hipRoll: 4, hipPitch: -5, spinePitch: 6, headPitch: -6, headRoll: 8, ...both({ x: 0.16, y: -0.84, z: 0.1, px: 0.3, py: 0, pz: -0.6, index: 0.35, rest: 0.45, thumb: 0.2 }) }, 'both'],
     ],
-    face: [[0, 'angry'], [0.9, 'smug']],
+    face: [[0, 'stoned'], [2.36, 'paranoid'], [5.1, 'stoned']],
   },
   // On the phone. Yes dear. At bingo. Yes.
   mabel: {
