@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRider, stepRider } from '../sim/rider';
-import { KICKERS, TERRAIN } from '../sim/terrain';
+import { KICKERS, TERRAIN, treesNear } from '../sim/terrain';
 import { pilot } from './pilot';
 
 const DT = 1 / 120;
@@ -30,6 +30,19 @@ function launch(i: number, speed: number, jump: boolean): { land: number; air: n
 }
 
 describe('jumps on First Chair', () => {
+  it('has nothing solid where riders come down', () => {
+    for (const k of KICKERS) {
+      for (let z = k.z + k.length; z < k.z + k.length + 105; z += 20) {
+        for (const s of treesNear(z)) {
+          const d = s.z - k.z - k.length;
+          if (d < 0 || d > 105) continue;
+          const gap = Math.abs(s.x - TERRAIN.centerX(s.z) - k.x) - k.halfWidth - s.radius;
+          expect(gap, `ramp ${k.z} has something solid at ${Math.round(s.z)}`).toBeGreaterThan(1);
+        }
+      }
+    }
+  });
+
   KICKERS.forEach((k, i) => {
     it(`the ramp at ${k.z} lands clean, with room before the next one`, () => {
       const lip = k.z + k.length;

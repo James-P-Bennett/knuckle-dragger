@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knuckle Dragger: The Race</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe1ff; font-family: system-ui, sans-serif; color: #15151d; }
+      canvas { display: block; }
+      .panel { background: #fff; border: 4px solid #15151d; border-radius: 14px; box-shadow: 6px 6px 0 #15151d; }
+      #place { position: fixed; left: 26px; top: 16px; font-size: 84px; font-weight: 900; line-height: 1; color: #fff;
+               -webkit-text-stroke: 10px #15151d; paint-order: stroke fill; }
+      #place small { font-size: 36px; }
+      #info { position: fixed; left: 30px; top: 108px; font-size: 20px; font-weight: 800; line-height: 1.4; text-shadow: 0 2px 0 #fff; }
+      #board { position: fixed; right: 22px; top: 18px; width: 250px; padding: 8px 12px; font-size: 15px; font-weight: 700; }
+      #board div { display: flex; justify-content: space-between; padding: 2px 6px; border-radius: 6px; }
+      #board .me, #table .me { background: #ffc928; }
+      #big { position: fixed; left: 0; right: 0; top: 24%; text-align: center; font-size: 150px; font-weight: 900; color: #ffc928;
+             -webkit-text-stroke: 16px #15151d; paint-order: stroke fill; pointer-events: none; }
+      #note { position: fixed; left: 0; right: 0; top: 62%; text-align: center; font-size: 32px; font-weight: 900; color: #fff;
+              -webkit-text-stroke: 8px #15151d; paint-order: stroke fill; pointer-events: none; }
+      #menu, #results { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 22px 30px; min-width: 520px; }
+      #menu h1, #results h1 { margin: 0 0 10px; font-size: 34px; font-weight: 900; }
+      #menu p { margin: 9px 0; font-size: 17px; font-weight: 700; line-height: 1.5; }
+      #menu b { background: #ffc928; border: 2px solid #15151d; border-radius: 6px; padding: 0 9px; }
+      #menu .keys { font-size: 14px; color: #47506a; }
+      #menu { left: 24px; top: auto; bottom: 24px; transform: none; max-width: 540px; }
+      #table { border-collapse: collapse; width: 100%; font-size: 17px; font-weight: 700; }
+      #table td, #table th { padding: 5px 12px; text-align: left; }
+      #results p { margin: 14px 0 0; font-size: 15px; font-weight: 700; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div id="place"></div>
+    <div id="info"></div>
+    <div id="board" class="panel" hidden></div>
+    <div id="big"></div>
+    <div id="note"></div>
+    <div id="menu" class="panel"></div>
+    <div id="results" class="panel" hidden></div>
+    <script type="module" src="/src/race-view.ts"></script>
+  </body>
+</html>
