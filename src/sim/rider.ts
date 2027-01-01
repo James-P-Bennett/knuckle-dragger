@@ -27,6 +27,7 @@ export type RiderEvent =
   | 'perfect' // comes with land
   | 'sketchy' // comes with land
   | 'crash'
+  | 'tree' // comes with crash: hit something solid
   | 'grab' // a hand reached the board
   | 'super' // a super move started scoring
   | 'rail' // locked onto a rail
@@ -50,6 +51,7 @@ export interface Rider {
   lastSpin: number;
   charge: number; // 0..1 crouch charge
   crashed: number; // seconds left on the snow after a crash
+  ghost: number; // seconds after getting up in which trees are ignored, so one crash stays one crash
   lean: number; // -1..1, for the renderer
   finished: boolean;
   time: number;
@@ -95,6 +97,8 @@ export const TUNE = {
   landImpact: 0.12, // speed lost per m/s of hard impact
   crashTime: 1.25,
   crashKeep: 0.35,
+  ghostTime: 1.5,
+  getUpSpeed: 8, // the least speed a rider gets going again with
   bodyRadius: 0.45,
 };
 
@@ -112,6 +116,7 @@ export function createRider(): Rider {
     lastSpin: 0,
     charge: 0,
     crashed: 0,
+    ghost: 0,
     lean: 0,
     finished: false,
     time: 0,
@@ -147,6 +152,14 @@ function airAhead(r: Rider): number {
     if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t)) return t;
   }
   return TRICK.tinyAir;
+}
+
+/** Back on the board: pointed along the course and already rolling. */
+function getUp(r: Rider): void {
+  const ahead = 20;
+  r.yaw = Math.atan2(centerX(r.pos.z + ahead) - r.pos.x, ahead);
+  const f = norm(reject(forward(r), normal(r.pos.x, r.pos.z)));
+  r.vel = scale(f, Math.max(TUNE.getUpSpeed, len(r.vel)));
 }
 
 /** Leave the snow or a rail. Keys held through a jump are a windup. Otherwise they must be pressed again. */
@@ -450,7 +463,7 @@ function stepRail(r: Rider, inp: Input, dt: number): void {
 
 function collide(r: Rider): void {
   // Trees.
-  if (r.crashed <= 0) {
+  if (r.crashed <= 0 && r.ghost <= 0) {
     for (const t of treesNear(r.pos.z)) {
       const dx = r.pos.x - t.x;
       const dz = r.pos.z - t.z;
@@ -464,6 +477,7 @@ function collide(r: Rider): void {
         if (speed > 5) {
           r.vel = scale(v3(dx / d, 0, dz / d), speed * 0.25);
           crash(r, 1);
+          r.events.push('tree');
         }
         break;
       }
@@ -486,9 +500,14 @@ export function stepRider(r: Rider, input: Input, dt: number): void {
   let inp = input;
   if (r.crashed > 0) {
     r.crashed -= dt;
+    if (r.crashed <= 0) {
+      r.ghost = TUNE.ghostTime;
+      if (r.grounded) getUp(r);
+    }
     inp = r.grounded ? { ...NO_INPUT, brake: true } : NO_INPUT;
   }
   r.flipHeld = inp.tuck || inp.brake ? r.flipHeld + dt : 0;
+  r.ghost = Math.max(0, r.ghost - dt);
   r.railWait = Math.max(0, r.railWait - dt);
   const where = r.rail ? 'rail' : r.grounded ? 'ground' : 'air';
   if (r.rail) stepRail(r, inp, dt);

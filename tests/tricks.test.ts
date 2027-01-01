@@ -2,7 +2,7 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { COMBO, addMeter, addTrick, bank, crashScore, newScore, stepScore } from '../src/sim/combo';
 import { getRails, nearestRail, railAt, railLength, setRails } from '../src/sim/rails';
 import { Input, NO_INPUT, Rider, RiderEvent, createRider, stepRider } from '../src/sim/rider';
-import { centerX, height } from '../src/sim/terrain';
+import { TREES, centerX, height } from '../src/sim/terrain';
 import { KEY_J, KEY_K, KEY_L, TrickResult } from '../src/sim/tricks';
 import { V3, v3 } from '../src/sim/vec';
 
@@ -287,6 +287,20 @@ describe('rails', () => {
 });
 
 describe('ride', () => {
+  it('a tree is one crash, not a string of them', () => {
+    const tree = TREES.find((t) => t.z > 800 && Math.abs(t.x - centerX(t.z)) < 20)!;
+    const r = createRider();
+    r.pos = v3(tree.x, height(tree.x, tree.z - 12), tree.z - 12);
+    r.vel = v3(0, 0, 20);
+    let crashes = 0;
+    for (let i = 0; i < 120 * 5; i++) {
+      stepRider(r, { ...NO_INPUT, tuck: true }, DT);
+      if (r.events.includes('tree')) crashes++;
+    }
+    expect(crashes).toBe(1);
+    expect(r.pos.z).toBeGreaterThan(tree.z + 20);
+  });
+
   it('comes back from the bank after a short carve', () => {
     for (const steer of [-1, 1]) {
       const r = createRider();

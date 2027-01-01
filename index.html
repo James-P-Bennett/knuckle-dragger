@@ -15,6 +15,10 @@
              font: 800 44px/1 system-ui, sans-serif; text-shadow: 0 3px 0 #000; pointer-events: none; }
       #help { position: fixed; right: 24px; bottom: 20px; color: #fff; font: 600 14px/1.5 system-ui, sans-serif;
               text-shadow: 0 1px 0 #000; text-align: right; opacity: .9; pointer-events: none; }
+      /* Dark ink around the letters, so they read on white snow. */
+      #hud, #msg, #score, #trick { paint-order: stroke fill; -webkit-text-stroke: 6px #10131c; }
+      #hud small { -webkit-text-stroke: 4px #10131c; }
+      #help { background: rgba(16,19,28,.55); padding: 8px 12px; border-radius: 10px; }
       #score { position: fixed; right: 24px; top: 18px; color: #fff; font: 800 40px/1 system-ui, sans-serif;
                font-variant-numeric: tabular-nums; text-align: right; text-shadow: 0 3px 0 #000; pointer-events: none; }
       #trick { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(900px, 60vw); color: #fff;
@@ -43,7 +47,7 @@
     <div id="balance"><i></i></div>
     <div id="trick"><div id="grade"></div><div id="name"></div><div id="chain"></div><div id="clock"><i></i></div></div>
     <div id="meter"><i></i><span></span></div>
-    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />R restart &nbsp; 1 to 8 change rider</div>
+    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; W S flip &nbsp; J K L grab<br />Let go of everything before you land<br />On a rail: A D balance &nbsp; J K L change grind<br />Full meter, in the air: I super move, add W or S<br />R last checkpoint &nbsp; T start over<br />1 to 8 change rider &nbsp; M sound</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
