@@ -48,12 +48,10 @@ let bigTime = 0;
 
 function build(): void {
   for (const f of figures) {
-    scene.remove(f.root);
     f.dispose();
   }
   race = new Race({ entrants: CAST, player: who, mode, skill: LEVELS[level].skill, closeness: 0.6, seed: seed++ });
-  figures = race.racers.map((r) => new Figure(r));
-  for (const f of figures) scene.add(f.root);
+  figures = race.racers.map((r) => new Figure(scene, r));
   camReady = false;
 }
 
