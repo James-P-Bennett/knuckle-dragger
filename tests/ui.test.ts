@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Callout, CalloutQueue } from '../src/ui/callouts';
 import { Coach, LESSONS, type Scene } from '../src/ui/help';
 import { cutEdge } from '../src/ui/paper';
+import { lettering } from '../src/ui/select';
 
 const call = (word: string, rank: Callout['rank'], seconds = 1): Callout => ({ word, rank, seconds });
 const SNOW: Scene = { grounded: true, air: 0, tiny: false, rail: false, lit: false, holding: false, speed: 15, down: false, riding: 1, item: false };
@@ -80,5 +81,13 @@ describe('paper', () => {
   it('cuts the same edge for the same seed and stays inside the box', () => {
     expect(cutEdge(200, 40, 3)).toBe(cutEdge(200, 40, 3));
     for (const n of cutEdge(200, 40, 3).match(/[\d.-]+/g)!) expect(Number(n) >= 0 && Number(n) <= 100).toBe(true);
+  });
+});
+
+describe('rider select', () => {
+  it('sets the The of a nickname apart from the part that matters', () => {
+    expect(lettering('The Ankle Biter')).toEqual(['The', 'Ankle Biter']);
+    expect(lettering('Gran')).toEqual(['', 'Gran']);
+    expect(lettering('Theo')).toEqual(['', 'Theo']);
   });
 });

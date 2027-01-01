@@ -1,22 +1,21 @@
-// The interface demo: a real race with the run screen, the callouts, the help and the pause sheet.
-// The number keys fire each callout by hand. The gate card here is only a stand in, and so is the
-// Rocket Wax handed out at the first checkpoint, until the game has items.
+// The interface demo: a real race with the rider select, the run screen, the callouts, the help and the pause sheet.
+// The number keys fire each callout by hand. The Rocket Wax handed out at the first checkpoint is
+// only a stand in, until the game has items.
 
 import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { pilot } from './course/pilot';
 import { TrickHud } from './hud';
 import { Figure } from './race/figure';
-import { RaceHud } from './race-hud';
+import { LEVELS, RaceHud } from './race-hud';
 import { type Mode, Race } from './race/race';
 import { type Input, NO_INPUT } from './sim/rider';
 import { setRails } from './sim/rails';
 import { COURSES, RAILS, TERRAIN, height, loadCourse } from './sim/terrain';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import type { Callout } from './ui/callouts';
-import { box, make } from './ui/dom';
-import { keyCap, paper } from './ui/paper';
 import { ordinal, runScreen } from './ui/run-screen';
+import { throughWindow } from './ui/select';
 import { buildWorld } from './world/world';
 
 const STEP = 1 / 120;
@@ -29,12 +28,11 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // ui.html?course=first-chair rides the other course.
 loadCourse(COURSES[new URLSearchParams(location.search).get('course') ?? 'big-mountain'] ?? COURSES['big-mountain']);
 setRails(RAILS);
-const world = buildWorld(scene, TERRAIN);
+let world = buildWorld(scene, TERRAIN);
 
 const ui = runScreen();
 const raceHud = new RaceHud();
 const trickHud = new TrickHud();
-const card = document.getElementById('card')!;
 
 const SAMPLES: Callout[] = [
   { word: 'Perfect', rank: 1, low: true, seconds: 0.9 },
@@ -46,6 +44,7 @@ const SAMPLES: Callout[] = [
 ];
 
 let who = 0;
+let level = 1;
 let mode: Mode = 'race';
 let seed = 7;
 let waiting = true;
@@ -56,7 +55,7 @@ let figures: Figure[] = [];
 
 function build(): void {
   for (const f of figures) f.dispose();
-  race = new Race({ entrants: CAST, player: who, mode, skill: 0.45, closeness: 0.7, seed });
+  race = new Race({ entrants: CAST, player: who, mode, skill: LEVELS[level].skill, closeness: 0.7, seed });
   figures = race.racers.map((r) => new Figure(scene, r));
   camReady = false;
   raceHud.hide();
@@ -65,33 +64,23 @@ function build(): void {
   ui.wear(CAST[who]);
 }
 
+function nextCourse(): void {
+  const all = Object.values(COURSES);
+  loadCourse(all[(all.indexOf(TERRAIN.course) + 1) % all.length]);
+  setRails(RAILS);
+  world.dispose();
+  world = buildWorld(scene, TERRAIN);
+}
+
 function openGate(): void {
   waiting = true;
   build();
-  const line = (keys: string[], text: string): HTMLElement => {
-    const p = make('p');
-    p.append(...keys.map(keyCap), text);
-    return p;
-  };
-  card.replaceChildren(
-    paper(460, 420, 12),
-    make('h1', '', 'Interface test'),
-    line(['A', 'D'], CAST[who].name),
-    line(['E'], mode === 'race' ? 'Race against the clock' : 'Trick event, points decide'),
-    line(['Enter'], 'Drop in'),
-    line(['Esc'], 'Pause, with every key'),
-    line(['1', '6'], 'Fire each callout by hand'),
-    line(['T'], 'Back here'),
-  );
-  card.hidden = false;
-  document.body.classList.add('menu');
+  raceHud.showGate(CAST[who], level, mode);
 }
 
 function start(): void {
   waiting = false;
   seed++;
-  card.hidden = true;
-  document.body.classList.remove('menu');
   raceHud.start();
 }
 
@@ -104,8 +93,11 @@ window.addEventListener('keydown', (e) => {
   if (waiting) {
     const by = e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : 0;
     if (e.code === 'Enter') return start();
+    const harder = e.code === 'KeyW' || e.code === 'ArrowUp' ? 1 : e.code === 'KeyS' || e.code === 'ArrowDown' ? -1 : 0;
     if (by) who = (who + by + CAST.length) % CAST.length;
     else if (e.code === 'KeyE') mode = mode === 'race' ? 'tricks' : 'race';
+    else if (harder) level = Math.max(0, Math.min(LEVELS.length - 1, level + harder));
+    else if (e.code === 'KeyQ') nextCourse();
     else return;
     return openGate();
   }
@@ -177,10 +169,7 @@ function draw(dt: number): number {
   if (!camReady) camDir.copy(want);
   camDir.lerp(want, 1 - Math.exp(-4 * dt)).normalize();
   look.set(s.pos.x, s.pos.y + 1.2, s.pos.z);
-  if (waiting) {
-    camera.position.set(s.pos.x + 1, height(s.pos.x, s.pos.z + 21) + 3.6, s.pos.z + 21);
-    camera.lookAt(s.pos.x + 4, s.pos.y + 1.2, s.pos.z);
-  } else if (!held) {
+  if (!waiting && !held) {
     want.copy(look).addScaledVector(camDir, -(7.5 + speed * 0.06));
     want.y = Math.max(want.y + 2.6, height(want.x, want.z) + 1.2);
     if (camReady) camPos.lerp(want, 1 - Math.exp(-9 * dt));
@@ -189,6 +178,7 @@ function draw(dt: number): number {
     camera.position.copy(camPos);
     camera.lookAt(look.addScaledVector(camDir, 6));
   }
+  throughWindow(camera, waiting ? s.pos : null);
   const fov = waiting ? 50 : 62 + Math.min(24, speed * 0.42);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
