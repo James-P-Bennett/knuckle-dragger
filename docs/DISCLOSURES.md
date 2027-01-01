@@ -16,6 +16,7 @@ General tools, none made for this game.
 * **TypeScript** (Apache 2.0): language
 * **Vitest** (MIT): tests
 * **Playwright** (Apache 2.0): automated browser checks
+* **FFmpeg** with libopus: compresses sound files during the build. It does not ship with the game. Added January 1.
 
 ## Third party assets
 
