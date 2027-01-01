@@ -1,0 +1,110 @@
+{
+ "carve-a-glide": {
+  "loop": [
+   0.1,
+   13.74
+  ]
+ },
+ "carve-a-edge": {
+  "loop": [
+   0.1,
+   9
+  ]
+ },
+ "carve-a-turn": {
+  "takes": 6
+ },
+ "carve-b-glide": {
+  "loop": [
+   0.1,
+   10.52
+  ]
+ },
+ "carve-b-edge": {
+  "loop": [
+   0.1,
+   10.34
+  ]
+ },
+ "carve-b-turn": {
+  "takes": 2
+ },
+ "carve-c-glide": {
+  "loop": [
+   0.1,
+   13.74
+  ]
+ },
+ "carve-c-edge": {
+  "loop": [
+   0.1,
+   9
+  ]
+ },
+ "carve-c-turn": {
+  "takes": 6
+ },
+ "land-a": {
+  "takes": 4
+ },
+ "land-b": {
+  "takes": 4
+ },
+ "land-c": {
+  "takes": 4
+ },
+ "rail-a-on": {
+  "takes": 3
+ },
+ "rail-a-slide": {
+  "loop": [
+   0.1,
+   2.7875833333333335
+  ]
+ },
+ "rail-a-off": {
+  "takes": 2
+ },
+ "rail-b-on": {
+  "takes": 3
+ },
+ "rail-b-slide": {
+  "loop": [
+   0.1,
+   3.1
+  ]
+ },
+ "rail-b-off": {
+  "takes": 2
+ },
+ "rail-c-on": {
+  "takes": 3
+ },
+ "rail-c-slide": {
+  "loop": [
+   0.1,
+   2.7875833333333335
+  ]
+ },
+ "rail-c-off": {
+  "takes": 2
+ },
+ "punch-a": {
+  "takes": 5
+ },
+ "punch-b": {
+  "takes": 5
+ },
+ "punch-c": {
+  "takes": 5
+ },
+ "crowd-a": {
+  "takes": 3
+ },
+ "crowd-b": {
+  "takes": 3
+ },
+ "crowd-c": {
+  "takes": 3
+ }
+}
