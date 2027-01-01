@@ -10,7 +10,7 @@ Read this whole page and your own brief before you do anything.
 | --- | --- | --- | --- |
 | Manager | Plans, merges, answers questions, talks to Hazmad | `main` | 5199 |
 | KD Tricks | [tricks.md](tricks.md) | `session/tricks` | 5201 |
-| KD Course | [course.md](course.md) | `session/course` | 5202 |
+| KD Course | [course.md](course.md), then [race.md](race.md) | `session/course` | 5202 |
 | KD Cast | [cast.md](cast.md) | `session/cast` | 5203 |
 | KD Voice | [voice.md](voice.md) | `session/voice` | 5204 |
 | KD Sound | [sound.md](sound.md) | `session/sound` | 5205 |
