@@ -2,18 +2,42 @@
 // One fixed step at a time, no renderer, no randomness, so it can be tested and replayed.
 
 import { COURSE_LENGTH, HALF_WIDTH, RUNOUT, centerX, height, normal, treesNear } from './terrain';
+import { Score, addTrick, bank, crashScore, newScore, stepScore } from './combo';
+import { GRIND, Grind, grindRail, scoreGrind, startGrind, stepGrind } from './grind';
+import { getRails, nearestRail, railAt } from './rails';
+import { AirTrick, Landing, MOVES, TRICK, judge, newAirTrick, offBy, scoreAir, stepAirTrick } from './tricks';
 import { V3, add, clamp, cross, dot, len, norm, reject, scale, sub, v3 } from './vec';
 
 export interface Input {
   steer: number; // -1 left, +1 right
-  tuck: boolean;
-  brake: boolean;
+  tuck: boolean; // on the snow, and a front flip in the air
+  brake: boolean; // on the snow, and a backflip in the air
   jump: boolean; // held to crouch, released to jump
+  trick: number; // J, K and L as bits, see tricks.ts
+  super: boolean; // super move, needs a lit meter
 }
 
-export const NO_INPUT: Input = { steer: 0, tuck: false, brake: false, jump: false };
+export const NO_INPUT: Input = { steer: 0, tuck: false, brake: false, jump: false, trick: 0, super: false };
 
-export type RiderEvent = 'jump' | 'air' | 'land' | 'crash' | 'finish';
+export type RiderEvent =
+  | 'jump' // a jump from the snow or a rail
+  | 'pop' // the jump was timed right at a lip
+  | 'air' // left the snow without jumping
+  | 'land'
+  | 'perfect' // comes with land
+  | 'sketchy' // comes with land
+  | 'crash'
+  | 'grab' // a hand reached the board
+  | 'super' // a super move started scoring
+  | 'rail' // locked onto a rail
+  | 'swap' // changed the grind on a rail
+  | 'railEnd'
+  | 'trick' // points went into the pot
+  | 'banked' // the pot was paid
+  | 'lost' // the pot was lost
+  | 'lit' // the meter is full
+  | 'unlit'
+  | 'finish';
 
 export interface Rider {
   pos: V3;
@@ -30,6 +54,13 @@ export interface Rider {
   finished: boolean;
   time: number;
   events: RiderEvent[];
+  air: AirTrick;
+  rail: Grind | null; // set while grinding, grounded is false then
+  railWait: number; // seconds before another rail can catch
+  snowTime: number; // seconds since touchdown
+  flipHeld: number; // seconds the current flip key has been down
+  late: number; // seconds left in which a jump just past the lip still counts
+  score: Score;
 }
 
 /** Every number that shapes the feel lives here, so tuning is one place. */
@@ -49,9 +80,18 @@ export const TUNE = {
   jumpMin: 5,
   jumpMax: 11,
   chargeTime: 0.55,
-  spinRate: 6.2, // radians per second in the air
   airSteer: 2.5, // sideways drift in the air, m/s per second
-  landAngle: 0.5, // cosine of the worst board angle that still lands
+  fallLine: 1.1, // how firmly an idle board swings back downhill
+  popWindow: 0.11, // seconds before the lip that count as a timed jump
+  popBonus: 1.25,
+  lateJump: 0.1, // seconds past the lip that still allow a jump
+  earlyPress: 0.2, // seconds before takeoff in which a flip key already counts
+  hopRest: 0.5, // seconds on the snow before a jump is back to full strength
+  hopWeak: 0.6, // jump strength right after a landing
+  sketchyKeep: 0.8, // speed kept in a sketchy landing
+  trickKick: 0.0025, // m/s of speed for each landed trick point
+  trickKickMax: 5,
+  litDrag: 0.8, // share of air drag left while the meter is lit
   landImpact: 0.12, // speed lost per m/s of hard impact
   crashTime: 1.25,
   crashKeep: 0.35,
@@ -76,6 +116,13 @@ export function createRider(): Rider {
     finished: false,
     time: 0,
     events: [],
+    air: newAirTrick(),
+    rail: null,
+    railWait: 0,
+    snowTime: 9,
+    flipHeld: 0,
+    late: 0,
+    score: newScore(),
   };
 }
 
@@ -87,7 +134,44 @@ function crash(r: Rider, keep: number): void {
   r.vel = scale(r.vel, keep);
   r.crashed = TUNE.crashTime;
   r.charge = 0;
+  r.late = 0;
+  r.air = newAirTrick();
   r.events.push('crash');
+  crashScore(r.score, r.events);
+}
+
+/** Seconds until touchdown on the current path, looking no further than needed. */
+function airAhead(r: Rider): number {
+  for (let t = 0.1; t < TRICK.tinyAir; t += 0.1) {
+    const y = r.pos.y + r.vel.y * t - 0.5 * TUNE.gravity * t * t;
+    if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t)) return t;
+  }
+  return TRICK.tinyAir;
+}
+
+/** Leave the snow or a rail. Keys held through a jump are a windup. Otherwise they must be pressed again. */
+function takeOff(r: Rider, jumped: boolean, charge: number): void {
+  r.grounded = false;
+  r.airTime = 0;
+  r.spin = 0;
+  const armed = r.air.flipArmed || r.flipHeld < TUNE.earlyPress;
+  r.air = newAirTrick();
+  r.air.spinArmed = jumped;
+  r.air.flipArmed = jumped ? armed : r.flipHeld < TUNE.earlyPress;
+  r.air.tiny = !jumped && airAhead(r) < TRICK.tinyAir;
+  if (jumped) r.air.boost = 1 + TRICK.windup * charge;
+}
+
+function jumpPower(r: Rider): number {
+  const fresh = TUNE.hopWeak + (1 - TUNE.hopWeak) * clamp(r.snowTime / TUNE.hopRest, 0, 1);
+  return (TUNE.jumpMin + (TUNE.jumpMax - TUNE.jumpMin) * r.charge) * fresh;
+}
+
+/** Is the snow about to drop away under the board? */
+function atLip(r: Rider): boolean {
+  const t = TUNE.popWindow;
+  const p = add(r.pos, scale(r.vel, t));
+  return p.y - 0.5 * TUNE.gravity * t * t > height(p.x, p.z) + 0.35;
 }
 
 function stepGround(r: Rider, inp: Input, dt: number): void {
@@ -98,6 +182,15 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
   const turn = TUNE.turnRate / (1 + speed / TUNE.turnSpeedRef);
   // Looking downhill (+z), screen right is -x, so steering right lowers the yaw.
   r.yaw -= inp.steer * turn * (inp.brake ? 1.35 : 1) * dt;
+  const speedFlat = Math.hypot(r.vel.x, r.vel.z);
+  const slope = normal(r.pos.x, r.pos.z);
+  if (inp.steer === 0 && speedFlat > 3 && r.crashed <= 0) {
+    // With no steering the board drifts back down the fall line, whichever end leads. On a bank
+    // that points back into the course.
+    const downhill = Math.atan2(slope.x, slope.z);
+    const tilt = clamp(Math.hypot(slope.x, slope.z) / 0.28, 0, 1.5);
+    r.yaw -= Math.sin(offBy(r.yaw - downhill, Math.PI)) * TUNE.fallLine * tilt * dt;
+  }
   r.lean += (inp.steer * clamp(speed / 12, 0, 1) - r.lean) * Math.min(1, dt * 10);
 
   const f = norm(reject(forward(r), n));
@@ -114,7 +207,7 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
     const grip = inp.brake ? TUNE.brakeGrip : TUNE.grip;
     const a = 1 - Math.exp(-grip * dt);
     dir = norm(add(dir, scale(sub(fd, dir), a)));
-    let loss = TUNE.friction + TUNE.airDrag * speed * speed * (inp.tuck ? TUNE.tuckDrag : 1);
+    let loss = TUNE.friction + TUNE.airDrag * speed * speed * (inp.tuck ? TUNE.tuckDrag : 1) * (r.score.lit > 0 ? TUNE.litDrag : 1);
     loss += TUNE.scrub * slip * speed;
     if (inp.brake) loss += TUNE.brake;
     speed = Math.max(0, speed - loss * dt);
@@ -124,15 +217,20 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
     r.vel = add(r.vel, scale(f, TUNE.push * dt));
   }
 
+  // A flip key held since before the crouch is only a tuck or a brake.
+  if (!inp.tuck && !inp.brake) r.air.flipArmed = true;
+  else if (!inp.jump && r.charge === 0) r.air.flipArmed = false;
+
   // Crouch and jump.
   if (inp.jump) {
     r.charge = Math.min(1, r.charge + dt / TUNE.chargeTime);
   } else if (r.charge > 0) {
-    const pop = TUNE.jumpMin + (TUNE.jumpMax - TUNE.jumpMin) * r.charge;
-    r.vel = add(r.vel, scale(n, pop));
+    const timed = atLip(r);
+    r.vel = add(r.vel, scale(n, jumpPower(r) * (timed ? TUNE.popBonus : 1)));
+    takeOff(r, true, r.charge);
     r.charge = 0;
-    r.grounded = false;
     r.events.push('jump');
+    if (timed) r.events.push('pop');
     r.pos = add(r.pos, scale(r.vel, dt));
     return;
   }
@@ -141,7 +239,9 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
   const vb = add(r.vel, v3(0, -TUNE.gravity * TUNE.stick * dt, 0));
   const pb = add(r.pos, scale(vb, dt));
   if (speed > 7 && pb.y > height(pb.x, pb.z) + 0.004) {
-    r.grounded = false;
+    const charge = r.charge;
+    takeOff(r, false, 0);
+    r.late = charge > 0 ? TUNE.lateJump : 0;
     r.events.push('air');
     r.pos = add(r.pos, scale(r.vel, dt));
     return;
@@ -157,10 +257,40 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
 }
 
 function stepAir(r: Rider, inp: Input, dt: number): void {
+  // Let go of the crouch a hair past the lip: still a jump.
+  if (r.late > 0) {
+    r.late -= dt;
+    if (!inp.jump) {
+      const flip = r.air.flipArmed;
+      r.vel.y += jumpPower(r);
+      takeOff(r, true, r.charge);
+      r.air.flipArmed = flip;
+      r.charge = 0;
+      r.late = 0;
+      r.events.push('jump', 'pop');
+    }
+  } else if (!inp.jump) {
+    r.charge = 0;
+  }
+
   r.vel.y -= TUNE.gravity * dt;
-  const spin = -inp.steer * TUNE.spinRate * dt;
-  r.yaw += spin;
-  r.spin += spin;
+  const heading = Math.atan2(r.vel.x, r.vel.z);
+  const out = stepAirTrick(
+    r.air,
+    {
+      steer: inp.steer,
+      flip: (inp.tuck ? 1 : 0) - (inp.brake ? 1 : 0),
+      keys: inp.trick,
+      superKey: inp.super,
+      lit: r.score.lit > 0,
+    },
+    r.yaw,
+    heading,
+    dt,
+  );
+  r.yaw += out.turn;
+  r.spin = r.air.spin;
+  if (out.started) r.events.push(MOVES[out.started].isSuper ? 'super' : 'grab');
   r.lean += (0 - r.lean) * Math.min(1, dt * 6);
   // A little sideways control in the air, relative to the direction of travel.
   const flat = norm(v3(r.vel.x, 0, r.vel.z));
@@ -169,6 +299,7 @@ function stepAir(r: Rider, inp: Input, dt: number): void {
   r.pos = add(r.pos, scale(r.vel, dt));
   r.airTime += dt;
 
+  if (catchRail(r, inp)) return;
   const h = height(r.pos.x, r.pos.z);
   if (r.pos.y > h) return;
 
@@ -179,23 +310,142 @@ function stepAir(r: Rider, inp: Input, dt: number): void {
   const along = sub(r.vel, scale(n, vn));
   let speed = len(along);
   const dir = speed > 1e-6 ? scale(along, 1 / speed) : forward(r);
-  const f = norm(reject(forward(r), n));
-  const align = Math.abs(dot(dir, f));
+  const yawOff = offBy(r.yaw - Math.atan2(dir.x, dir.z), Math.PI);
   r.grounded = true;
-  r.lastAir = r.airTime;
-  r.lastSpin = r.spin;
-  r.airTime = 0;
-  r.spin = 0;
-  if (speed > 6 && align < TUNE.landAngle) {
+  r.snowTime = 0;
+  r.late = 0;
+  const landing = finishAir(r, speed > 6 ? yawOff : 0);
+  if (landing === 'crash') {
     r.vel = along;
     crash(r, TUNE.crashKeep);
     r.yaw = Math.atan2(dir.x, dir.z);
     return;
   }
   const impact = Math.max(0, -vn - 9);
-  speed = Math.max(0, speed * (0.9 + 0.1 * align) - impact * TUNE.landImpact * speed * 0.05);
+  speed = Math.max(0, speed * (0.9 + 0.1 * Math.cos(yawOff)) - impact * TUNE.landImpact * speed * 0.05);
+  if (landing === 'sketchy') speed *= TUNE.sketchyKeep;
+  else speed += Math.min(TUNE.trickKickMax, landedPoints(r) * TUNE.trickKick);
   r.vel = scale(dir, speed);
+}
+
+const landedPoints = (r: Rider): number => (r.events.includes('trick') ? (r.score.last?.points ?? 0) : 0);
+
+/** Judge the air that just ended and pay for it. */
+function finishAir(r: Rider, yawOff: number): Landing {
+  const a = r.air;
+  const landing: Landing = r.crashed > 0 ? 'clean' : judge(a, yawOff);
+  const airTime = r.airTime;
+  r.lastAir = airTime;
+  r.lastSpin = a.spin;
+  r.airTime = 0;
+  r.spin = 0;
+  r.air = newAirTrick();
+  r.air.lastLanding = landing;
+  if (landing === 'crash') return landing;
   r.events.push('land');
+  const result = r.crashed > 0 ? null : scoreAir(a, airTime);
+  if (result) {
+    addTrick(r.score, result, landing, r.events);
+    r.events.push('trick');
+    if (landing === 'perfect') r.events.push('perfect');
+  }
+  if (landing === 'sketchy') r.events.push('sketchy');
+  return landing;
+}
+
+/** Lock onto a rail if one is close enough and roughly in line. */
+function catchRail(r: Rider, inp: Input): boolean {
+  if (r.railWait > 0 || r.crashed > 0) return false;
+  const hit = nearestRail(r.pos, GRIND.catchSide);
+  if (!hit || hit.past) return false;
+  if (r.grounded ? -hit.drop > GRIND.rideOnLift : hit.drop > GRIND.catchAbove || -hit.drop > GRIND.catchBelow) return false;
+  const at = railAt(getRails()[hit.index], hit.s);
+  const speed = len(r.vel);
+  const along = dot(r.vel, at.dir);
+  if (speed < 4 || Math.abs(along) < speed * GRIND.catchAngle) return false;
+  const up = r.vel.y - (along * at.dir.y);
+  if (!r.grounded && up > 1) return false; // still rising through it
+
+  const dir = Math.sign(along);
+  const heading = Math.atan2(at.dir.x * dir, at.dir.z * dir);
+  const turned = Math.abs(offBy(r.yaw - heading, Math.PI));
+  if (!r.grounded) {
+    // Any board angle can take a rail. Being upside down or still holding a grab cannot.
+    if (finishAir(r, 0) === 'crash') {
+      r.railWait = 1;
+      crash(r, TUNE.crashKeep);
+      return true;
+    }
+  }
+  const offset = sub(r.pos, at.pos);
+  const right = norm(cross(scale(at.dir, dir), v3(0, 1, 0)));
+  const across = turned > Math.PI / 4;
+  r.rail = startGrind(hit.index, hit.s, dir, Math.abs(along), offset, (dot(offset, right) / GRIND.catchSide) * 0.45, across, inp.trick);
+  r.yaw = heading + (across ? Math.PI / 2 : Math.round((r.yaw - heading) / Math.PI) * Math.PI);
+  r.grounded = false;
+  r.late = 0;
+  r.air = newAirTrick();
+  r.events.push('rail');
+  return true;
+}
+
+function leaveRail(r: Rider): void {
+  const g = r.rail!;
+  const result = scoreGrind(g);
+  r.rail = null;
+  r.railWait = GRIND.again;
+  r.events.push('railEnd');
+  if (result) {
+    addTrick(r.score, result, 'clean', r.events);
+    r.events.push('trick');
+  }
+}
+
+function stepRail(r: Rider, inp: Input, dt: number): void {
+  const g = r.rail!;
+  const before = g.stance;
+  const ended = stepGrind(g, inp.steer, inp.trick, TUNE.gravity, dt);
+  const at = railAt(grindRail(g), g.s);
+  const dir = scale(at.dir, g.dir);
+  r.pos = add(at.pos, g.offset);
+  r.vel = scale(dir, g.speed);
+  r.lean += (g.balance - r.lean) * Math.min(1, dt * 12);
+  if (g.stance !== before) {
+    if (g.stance === 'across') r.yaw += Math.PI / 2;
+    else if (before === 'across') r.yaw -= Math.PI / 2;
+    r.events.push('swap');
+  }
+  if (!inp.tuck && !inp.brake) r.air.flipArmed = true;
+  else if (!inp.jump && r.charge === 0) r.air.flipArmed = false;
+
+  const right = norm(cross(dir, v3(0, 1, 0)));
+  if (ended === 'fall') {
+    // No result for a fall: the crash takes the pot with it.
+    const side = Math.sign(g.balance);
+    r.rail = null;
+    r.railWait = 1;
+    r.events.push('railEnd');
+    r.vel = add(r.vel, scale(right, side * 3));
+    crash(r, 0.6);
+    return;
+  }
+  if (inp.jump) r.charge = Math.min(1, r.charge + dt / TUNE.chargeTime);
+  const hop = !inp.jump && r.charge > 0;
+  if (!hop && !ended) return;
+  leaveRail(r);
+  r.snowTime = TUNE.hopRest;
+  if (hop) {
+    r.vel.y += jumpPower(r);
+    r.vel = add(r.vel, scale(right, inp.steer * GRIND.sideHop));
+    takeOff(r, true, r.charge);
+    r.charge = 0;
+    r.events.push('jump');
+  } else {
+    r.vel.y += GRIND.endPop;
+    takeOff(r, false, 0);
+    r.late = r.charge > 0 ? TUNE.lateJump : 0;
+    r.events.push('air');
+  }
 }
 
 function collide(r: Rider): void {
@@ -236,13 +486,22 @@ export function stepRider(r: Rider, input: Input, dt: number): void {
   let inp = input;
   if (r.crashed > 0) {
     r.crashed -= dt;
-    inp = { steer: 0, tuck: false, brake: true, jump: false };
+    inp = r.grounded ? { ...NO_INPUT, brake: true } : NO_INPUT;
   }
-  if (r.grounded) stepGround(r, inp, dt);
-  else stepAir(r, inp, dt);
-  collide(r);
+  r.flipHeld = inp.tuck || inp.brake ? r.flipHeld + dt : 0;
+  r.railWait = Math.max(0, r.railWait - dt);
+  const where = r.rail ? 'rail' : r.grounded ? 'ground' : 'air';
+  if (r.rail) stepRail(r, inp, dt);
+  else if (r.grounded) {
+    r.snowTime += dt;
+    stepGround(r, inp, dt);
+    if (r.grounded) catchRail(r, inp);
+  } else stepAir(r, inp, dt);
+  stepScore(r.score, where, dt, r.events);
+  if (!r.rail) collide(r);
   if (!r.finished && r.pos.z > COURSE_LENGTH + RUNOUT * 0.5) {
     r.finished = true;
+    bank(r.score, r.events);
     r.events.push('finish');
   }
 }
