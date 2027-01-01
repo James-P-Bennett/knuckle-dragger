@@ -50,7 +50,47 @@ export interface RailSpec {
   endX?: number; // offset at the far end, same as x if left out
   endHeight?: number;
   rideOn?: boolean; // starts low, so no jump is needed to get on
+  natural?: Natural; // an ice ridge or a fallen tree, not something built
 }
+
+/** A sheer drop. Everything past the edge is lower from there on. */
+export interface Cliff {
+  edge: { x: number; z: number }[]; // the lip, from the lowest x to the highest, and it can slant
+  drop: number;
+  around: number; // meters of slope that make the same drop on either side of the cliff
+  ragged?: number; // meters the lip wanders
+}
+
+/** A crevasse: a path with a width at each point, so it can run any way and close at its ends. */
+export interface Gap {
+  path: { x: number; z: number; width: number }[];
+  depth: number;
+  ragged?: number;
+}
+
+/** A second surface above the snow: a snow bridge, the top of an arch, the roof of a tunnel. */
+export interface Deck {
+  x: number;
+  z: number;
+  halfWidth: number;
+  length: number;
+  rise: number; // above the snow as it would be without any crevasse
+}
+
+/** A patch of ice, a box lined up with the course. */
+export interface IcePatch {
+  x: number;
+  z: number;
+  halfWidth: number;
+  length: number;
+}
+
+/** A natural edge to grind: the lip of a cliff or the rim of a crevasse. */
+export type EdgeSpec =
+  | { on: 'cliff'; index: number; fromX: number; toX: number; natural: Natural }
+  | { on: 'gap'; index: number; side: -1 | 1; from: number; to: number; natural: Natural }; // from and to are shares of its path
+
+export type Natural = 'rock' | 'ice' | 'tree';
 
 export interface FogZone {
   from: number;
@@ -95,6 +135,11 @@ export interface Course {
   stands: Stand[];
   rocks: RockSpec[];
   rails: RailSpec[];
+  cliffs?: Cliff[];
+  gaps?: Gap[];
+  decks?: Deck[];
+  ice?: IcePatch[];
+  edges?: EdgeSpec[];
   fog: FogZone[];
   sections: Section[];
   fences: FenceSpec[];
