@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { SKY_COLOR } from './sky';
-import { LOW_SUN } from './mountain-snow';
+import { LOW_SUN, MOOD } from './mountain-snow';
 
 const AROUND = 420;
 const OUT = 44;
@@ -54,7 +54,7 @@ function heightAt(x: number, z: number): number {
   return -300 + foot + rise * (190 + big * 620);
 }
 
-export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, top: number): void } {
+export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, top: number, haze: number): void } {
   const pos: number[] = [];
   const nor: number[] = [];
   const idx: number[] = [];
@@ -79,12 +79,13 @@ export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, 
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setIndex(idx);
+  const fog = { value: 0 };
   const mat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { uSun: { value: LOW_SUN }, uSky: { value: SKY_COLOR } },
+    uniforms: { uSun: { value: LOW_SUN }, uSky: { value: SKY_COLOR }, uTint: MOOD.sky, uWarm: MOOD.warm, uCool: MOOD.cool, uFog: fog },
     vertexShader: 'varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */ `
-      uniform vec3 uSun; uniform vec3 uSky; varying vec3 vP; varying vec3 vN;
+      uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uTint; uniform vec3 uWarm; uniform vec3 uCool; uniform float uFog; varying vec3 vP; varying vec3 vN;
       float h2(vec2 p) { p = fract(p * vec2(0.3183, 0.3679) + 0.1); p += dot(p, p.yx + 19.19); return fract(p.x * p.y * 95.43); }
       float n2(vec2 x) { vec2 i = floor(x); vec2 f = fract(x); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -123,7 +124,8 @@ export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, 
         float r = length(vP.xz);
         float haze = smoothstep(500.0, 1500.0, r) * 0.42 + (1.0 - smoothstep(-330.0, 40.0, vP.y)) * 0.20;
         vec3 sky = pow(uSky, vec3(1.0 / 2.2));
-        gl_FragColor = vec4(pow(mix(c, sky, haze), vec3(2.2)), 1.0);
+        c = min(mix(c * mix(uCool, uWarm, lit), sky * uTint * mix(vec3(1.0), uWarm, 0.5), haze), vec3(1.0));
+        gl_FragColor = vec4(pow(mix(c, vec3(0.87, 0.91, 0.96) * uTint, uFog), vec3(2.2)), 1.0);
         #include <colorspace_fragment>
       }`,
   });
@@ -135,7 +137,8 @@ export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, 
   return {
     mesh,
     // It sits in a group that moves with the camera. Lag a little, so ridges slide past each other.
-    follow(camera, top) {
+    follow(camera, top, haze) {
+      fog.value = haze;
       const down = 1 - Math.max(0, Math.min(1, camera.position.y / Math.max(1, top)));
       mesh.position.set(-camera.position.x * 0.12, down * 130 - 30, -camera.position.z * 0.06);
     },

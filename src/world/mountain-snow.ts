@@ -3,10 +3,20 @@
 
 import * as THREE from 'three';
 import type { Terrain } from '../course/build';
+import type { Cave } from '../course/format';
 import { COLUMNS } from './snow';
 
 /** Low in the sky and off to one side, so cliffs throw shade right across the run. */
 export const LOW_SUN = new THREE.Vector3(-0.72, 0.78, -0.34).normalize();
+
+/** The light where the camera is now. Every paint that follows the time of day looks here. */
+export const MOOD = {
+  warm: { value: new THREE.Color(1, 1, 1) }, // on lit snow
+  cool: { value: new THREE.Color(1, 1, 1) }, // in the shade
+  sky: { value: new THREE.Color(1, 1, 1) },
+  glow: { value: new THREE.Color(1, 1, 1) }, // what the sky turns to near the horizon
+  glowing: { value: 0 },
+};
 
 const STRIP = 120;
 const ROW = 2;
@@ -17,6 +27,12 @@ export interface Shade {
   texture: THREE.DataTexture;
   /** x0, z0, 1 / width, 1 / length: turns a spot on the course into a spot on the picture. */
   area: THREE.Vector4;
+}
+
+/** Where the roof of a cave has fallen in. */
+export function skylights(c: Cave): number[] {
+  const n = Math.max(1, Math.round((c.to - c.from) / 85));
+  return Array.from({ length: n }, (_, i) => c.from + ((c.to - c.from) * (i + 0.6)) / n);
 }
 
 /** Follow the sun from every square meter and see whether rock or trees stand in the way. */
@@ -85,6 +101,20 @@ export function bakeShade(t: Terrain): Shade {
       }
     }
   }
+  // Under a roof it is dark, apart from a patch of day below each hole.
+  for (const c of t.course.caves ?? []) {
+    const holes = skylights(c);
+    for (let j = Math.floor(c.from - z0); j < c.to - z0; j++) {
+      const z = z0 + j;
+      const half = t.halfWidth(z) + 8;
+      const mid = t.centerX(z) - x0;
+      for (let i = Math.max(0, Math.floor(mid - half)); i < Math.min(w, mid + half); i++) {
+        let m = 2;
+        for (const q of holes) m = Math.min(m, (Math.hypot((z - q - 5) / 11, (i - mid - 5) / 8) - 1) * 7);
+        dark[j * w + i] = m;
+      }
+    }
+  }
   const data = new Uint8Array(w * n);
   for (let i = 0; i < data.length; i++) data[i] = Math.round(Math.max(0, Math.min(1, 0.5 + dark[i] / (2 * REACH))) * 255);
   const texture = new THREE.DataTexture(data, w, n, THREE.RedFormat);
@@ -104,13 +134,15 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: !!o.offset, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uSun = { value: LOW_SUN };
+    s.uniforms.uWarm = MOOD.warm;
+    s.uniforms.uCool = MOOD.cool;
     s.uniforms.uShade = { value: shade.texture };
     s.uniforms.uArea = { value: shade.area };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 lane;\nattribute vec2 ground;\nvarying vec2 vLane;\nvarying vec2 vGround;\nvarying vec3 vN;\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane = lane; vGround = ground; vN = normal; vW = (modelMatrix * vec4(position, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uSun;\nuniform sampler2D uShade;\nuniform vec4 uArea;\nvarying vec2 vLane;\nvarying vec2 vGround;\nvarying vec3 vN;\nvarying vec3 vW;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uSun;\nuniform sampler2D uShade;\nuniform vec4 uArea;\nuniform vec3 uWarm;\nuniform vec3 uCool;\nvarying vec2 vLane;\nvarying vec2 vGround;\nvarying vec3 vN;\nvarying vec3 vW;\n${NOISE}`)
       .replace(
         '#include <color_fragment>',
         /* glsl */ `
@@ -135,7 +167,7 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
         // Corduroy, and old tracks that wander across it.
         float fine = fwidth(vLane.x / 0.9) + 0.003;
         float cord = smoothstep(0.42 - fine, 0.42 + fine, abs(fract(vLane.x / 0.9) - 0.5)) * (1.0 - smoothstep(0.1, 0.4, fine));
-        snow *= mix(vec3(1.0), vec3(0.88, 0.93, 1.0), cord * groomed);
+        snow *= mix(vec3(1.0), vec3(0.94, 0.965, 1.0), cord * groomed);
         float track = 0.0;
         for (int i = 0; i < 3; i++) {
           float k = float(i);
@@ -162,29 +194,35 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
         // Glare ice: blue, with long white scratches.
         float icy = smoothstep(0.45, 0.55, vGround.y + (mNoise(vW.xz * 0.5) - 0.5) * 0.5);
         float scratch = smoothstep(0.72, 0.76, mNoise(vec2(vW.x * 2.6, vW.z * 0.16)));
-        snow = mix(snow, mix(vec3(0.50, 0.80, 0.97), vec3(0.92, 0.98, 1.0), scratch) * mix(1.0, 0.72, shaded), icy);
+        snow = mix(snow, mix(vec3(0.50, 0.80, 0.97), vec3(0.92, 0.98, 1.0), scratch) * mix(vec3(1.0), vec3(0.66, 0.82, 0.98), shaded), icy);
 
         // Bare walls. Inside a crevasse they are ice, getting deeper blue on the way down.
         float steep = 1.0 - smoothstep(0.50, 0.58, face.y);
         float below = vGround.x;
         float along = vW.x * 0.72 + vW.z;
-        float layer = vW.y * 0.55 + mNoise(vec2(along * 0.10, vW.y * 0.2)) * 2.4;
-        float lw = fwidth(layer);
-        float seam = (1.0 - smoothstep(0.03, 0.03 + lw, abs(fract(layer) - 0.5))) * (1.0 - smoothstep(0.2, 0.6, lw));
-        float split = (1.0 - smoothstep(0.03, 0.08 + fwidth(along) * 0.2, abs(mNoise(vec2(along * 0.35, vW.y * 0.05)) - 0.5)));
-        float facing = step(0.15, dot(face, uSun));
-        vec3 rock = mix(vec3(0.30, 0.31, 0.38), vec3(0.42, 0.43, 0.50), step(0.5, mNoise(vec2(along * 0.9, vW.y * 0.4)) * 0.7 + facing * 0.25));
-        rock = mix(rock, vec3(0.10, 0.09, 0.16), max(seam * 0.25, split * 0.5));
-        float chunk = step(0.5, mNoise(vec2(along * 0.45, vW.y * 0.22 + 3.0)));
-        vec3 ice = mix(vec3(0.66, 0.90, 1.0), vec3(0.45, 0.76, 0.98), chunk);
-        ice = mix(ice, mix(vec3(0.16, 0.45, 0.86), vec3(0.11, 0.35, 0.76), chunk), smoothstep(3.0, 14.0, below));
-        ice = mix(ice, vec3(0.03, 0.09, 0.30), smoothstep(12.0, 32.0, below));
-        ice = mix(ice, ice * vec3(0.35, 0.45, 0.72), max(seam, split) * 0.8);
-        float inside = smoothstep(0.05, 0.5, below);
-        vec3 wall = mix(rock, ice, inside);
+        float aw = fwidth(along);
+        float lw = fwidth(vW.y) * 0.55 + aw * 0.2;
         snow = mix(snow, vec3(0.05, 0.13, 0.36), smoothstep(6.0, 20.0, below));
-        vec3 c = mix(snow, wall, steep);
-        diffuseColor.rgb = pow(c, vec3(2.2));`,
+        vec3 c = snow;
+        // Most of the screen is snow, so the walls are only worked out where there are any.
+        if (steep > 0.0) {
+          float layer = vW.y * 0.55 + mNoise(vec2(along * 0.10, vW.y * 0.2)) * 2.4;
+          float seam = (1.0 - smoothstep(0.03, 0.03 + lw, abs(fract(layer) - 0.5))) * (1.0 - smoothstep(0.2, 0.6, lw));
+          float split = (1.0 - smoothstep(0.03, 0.08 + aw * 0.2, abs(mNoise(vec2(along * 0.35, vW.y * 0.05)) - 0.5)));
+          float facing = step(0.15, dot(face, uSun));
+          vec3 rock = mix(vec3(0.30, 0.31, 0.38), vec3(0.42, 0.43, 0.50), step(0.5, mNoise(vec2(along * 0.9, vW.y * 0.4)) * 0.7 + facing * 0.25));
+          rock = mix(rock, vec3(0.10, 0.09, 0.16), max(seam * 0.25, split * 0.5));
+          float chunk = step(0.5, mNoise(vec2(along * 0.45, vW.y * 0.22 + 3.0)));
+          vec3 ice = mix(vec3(0.66, 0.90, 1.0), vec3(0.45, 0.76, 0.98), chunk);
+          ice = mix(ice, mix(vec3(0.16, 0.45, 0.86), vec3(0.11, 0.35, 0.76), chunk), smoothstep(3.0, 14.0, below));
+          ice = mix(ice, vec3(0.03, 0.09, 0.30), smoothstep(12.0, 32.0, below));
+          ice = mix(ice, ice * vec3(0.35, 0.45, 0.72), max(seam, split) * 0.8);
+          float inside = smoothstep(0.05, 0.5, below);
+          vec3 wall = mix(rock, ice, inside);
+          c = mix(snow, wall, steep);
+        }
+        c *= mix(uWarm, uCool, max(shaded, 1.0 - smoothstep(0.64, 0.68, light)));
+        diffuseColor.rgb = pow(min(c, vec3(1.0)), vec3(2.2));`,
       );
   };
   m.customProgramCacheKey = () => `mountain${o.offset ? 1 : 0}`;
@@ -225,14 +263,19 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
   const end = t.course.length + t.course.runout + 380;
   const n = new THREE.Vector3();
   const nc = COLUMNS.length;
+  const gorges = (t.course.gaps ?? []).filter((g) => g.rock).map((g) => ({ from: Math.min(...g.path.map((p) => p.z)) - 60, to: Math.max(...g.path.map((p) => p.z)) + 60, floor: g.depth * 0.9 }));
   const corner = (sheet: Sheet, x: number, z: number, y = t.baseHeight(x, z)): number => {
-    const e = 1;
-    n.set(t.baseHeight(x - e, z) - t.baseHeight(x + e, z), 2 * e, t.baseHeight(x, z - e) - t.baseHeight(x, z + e));
+    // One step each way is enough, and there are a great many corners.
+    n.set(y - t.baseHeight(x + 1, z), 1, y - t.baseHeight(x, z + 1));
     // Right beside a drop the slope across it means nothing.
     if (n.y / n.length() < 0.55) n.set(0, 1, 0);
     n.normalize();
-    const half = z < -14 || z > t.course.length + t.course.runout + 120 ? -10 : t.halfWidth(z);
-    return sheet.add([x, y, z], n, x - t.centerX(z), half, t.gapDepth(x, z), t.surfaceAt(x, z) === 'ice' ? 1 : 0);
+    const half = z < -14 || z > t.course.length + t.course.runout + 30 ? -10 : t.halfWidth(z);
+    const below = t.gapDepth(x, z);
+    const gorge = gorges.find((g) => z > g.from && z < g.to);
+    // A gorge is rock all the way down, with a frozen river along the bottom.
+    if (gorge) return sheet.add([x, y, z], n, x - t.centerX(z), half, 0, below > gorge.floor ? 1 : 0);
+    return sheet.add([x, y, z], n, x - t.centerX(z), half, below, t.surfaceAt(x, z) === 'ice' ? 1 : 0);
   };
   for (let from = -200; from < end; from += STRIP) {
     const sheet = new Sheet();
@@ -277,7 +320,7 @@ export function buildMountainSnow(t: Terrain, mat: THREE.Material): THREE.Group 
 export function buildBridges(t: Terrain, mat: THREE.Material): THREE.Group {
   const group = new THREE.Group();
   const up = new THREE.Vector3(0, 1, 0);
-  for (const d of t.course.decks ?? []) {
+  for (const d of (t.course.decks ?? []).filter((q) => !q.built)) {
     const sheet = new Sheet();
     const nz = Math.ceil(d.length);
     const nx = Math.ceil(d.halfWidth * 2);
