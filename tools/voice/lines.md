@@ -73,7 +73,7 @@ Events: **gate** waiting at the start, **passing** going by someone, **passed** 
 * 0.2 weak, bitter: Unsubscribe.
 ### win
 * 0.3 glowing, smug: I didn't win. The universe won. Through me. Because I'm better.
-* 0.6 triumphant, losing her calm: Yes! Yes! Suck it! I mean, gratitude.
+* 0.6 triumphant, losing her calm: Yes! Yes! Eat my powder! I mean, gratitude.
 ### loss
 * 0.3 tight, pretending to be fine: I'm not angry. This is my peaceful face.
 * 1.0 screaming: Who do I talk to about this {freaking} timer?

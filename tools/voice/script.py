@@ -14,7 +14,7 @@ def read(path=Path(__file__).parent / "lines.md"):
             event = m[1]
             assert event in EVENTS, f"line {n}: unknown event {event}"
         elif rider and row.startswith("* "):
-            m = re.fullmatch(r"\* ([01]\.\d) ([^:]+): (.+)", row)
+            m = re.fullmatch(r"\* ([01]\.\d+) ([^:]+): (.+)", row)
             assert m, f"line {n} does not read as effort, acting, words: {row}"
             text = m[3]
             assert not re.search(r"[-\u2013\u2014]", text), f"line {n} has a hyphen or dash"
