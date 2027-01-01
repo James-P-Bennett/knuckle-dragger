@@ -1,7 +1,7 @@
 // The rider: how a board (or skis) moves on snow and through the air.
 // One fixed step at a time, no renderer, no randomness, so it can be tested and replayed.
 
-import { COURSE_LENGTH, HALF_WIDTH, RUNOUT, Solid, centerX, height, normal, treesNear } from './terrain';
+import { COURSE_LENGTH, HALF_WIDTH, RUNOUT, Solid, centerX, height, normal, rescueAt, surfaceAt, treesNear } from './terrain';
 import { Score, addTrick, bank, crashScore, newScore, stepScore } from './combo';
 import { GRIND, Grind, grindRail, scoreGrind, startGrind, stepGrind } from './grind';
 import { getRails, nearestRail, railAt } from './rails';
@@ -37,6 +37,7 @@ export type RiderEvent =
   | 'lost' // the pot was lost
   | 'lit' // the meter is full
   | 'unlit'
+  | 'fell' // dropped into a crevasse, comes without a crash
   | 'finish';
 
 export interface Rider {
@@ -51,6 +52,7 @@ export interface Rider {
   charge: number; // 0..1 crouch charge
   crashed: number; // seconds left on the snow after a crash
   struck: boolean; // the latest crash was into something solid
+  pit: { x: number; z: number } | null; // falling into a crevasse, and where they will be put down after
   ghost: number; // seconds after getting up in which trees are ignored, so one crash stays one crash
   lean: number; // -1..1, for the renderer
   finished: boolean;
@@ -100,6 +102,11 @@ export const TUNE = {
   ghostTime: 1.5,
   getUpSpeed: 8, // the least speed a rider gets going again with
   bodyRadius: 0.45,
+  wall: 1.2, // a step up taller than this stops a rider, anything lower is ridden over
+  wallSlope: 2, // and it has to be this steep, rise over run
+  wallReach: 0.6, // meters ahead that are checked
+  fallDepth: 3, // meters below the rim at which a crevasse has won
+  fallTime: 1.1, // seconds of falling before being put down on the far side
 };
 
 export function createRider(): Rider {
@@ -117,6 +124,7 @@ export function createRider(): Rider {
     charge: 0,
     crashed: 0,
     struck: false,
+    pit: null,
     ghost: 0,
     lean: 0,
     finished: false,
@@ -168,11 +176,121 @@ function crash(r: Rider, keep: number): void {
   crashScore(r.score, r.events);
 }
 
+// ---------- walls and crevasses ----------
+
+/** Is there a wall between here and there, for a rider at this height? */
+function wallAhead(from: V3, to: V3, y: number): boolean {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 1e-6) return false;
+  const base = height(from.x, from.z, y);
+  const k = TUNE.wallReach / d;
+  const near = height(to.x, to.z, y);
+  const far = height(to.x + dx * k, to.z + dz * k, y);
+  const steep = (h: number, run: number): boolean => h - y > TUNE.wall && h - base > TUNE.wallSlope * run;
+  return steep(near, d) || steep(far, d + TUNE.wallReach);
+}
+
+/** Stop a rider whose next step runs into a wall. True when it did. */
+function hitWall(r: Rider, from: V3, to: V3, y: number): boolean {
+  if (!wallAhead(from, to, y)) return false;
+  // Away from the wall is where the ground drops.
+  const e = TUNE.wallReach;
+  const gx = height(to.x - e, to.z, y) - height(to.x + e, to.z, y);
+  const gz = height(to.x, to.z - e, y) - height(to.x, to.z + e, y);
+  const flat = Math.hypot(r.vel.x, r.vel.z);
+  const n = Math.hypot(gx, gz) > 0.01 ? norm(v3(gx, 0, gz)) : v3(-r.vel.x / flat, 0, -r.vel.z / flat);
+  const into = -(r.vel.x * n.x + r.vel.z * n.z);
+  r.pos = v3(from.x, r.grounded ? from.y : y, from.z);
+  if (surfaceAt(from.x, from.z, y) === 'gap') {
+    // Short of the far side. Nobody climbs out of there.
+    fall(r);
+    r.struck = true;
+    return true;
+  }
+  if (into > 5 && r.crashed <= 0 && r.ghost <= 0) {
+    const fallSpeed = r.grounded ? 0 : Math.min(0, r.vel.y);
+    r.vel = v3(n.x * into * 0.2, fallSpeed, n.z * into * 0.2);
+    crash(r, 1);
+    r.struck = true;
+    return true;
+  }
+  // Too slow to hurt, or only just back up: slide along it.
+  r.vel = v3(r.vel.x + n.x * Math.max(0, into), r.vel.y, r.vel.z + n.z * Math.max(0, into));
+  return true;
+}
+
+/** How far down a rider inside a crevasse is, measured from the lowest edge nearby. */
+function belowRim(r: Rider): number {
+  let rim = Infinity;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (let d = 1; d <= 40; d++) {
+      const x = r.pos.x + dx * d;
+      const z = r.pos.z + dz * d;
+      if (surfaceAt(x, z) === 'gap') continue;
+      rim = Math.min(rim, height(x, z));
+      break;
+    }
+  }
+  return rim === Infinity ? 0 : rim - r.pos.y;
+}
+
+function fall(r: Rider): void {
+  r.pit = rescueAt(r.pos.x, r.pos.z);
+  r.crashed = TUNE.fallTime;
+  r.struck = false;
+  r.grounded = false;
+  r.charge = 0;
+  r.late = 0;
+  r.spin = 0;
+  r.vel = v3(r.vel.x * 0.3, Math.min(0, r.vel.y), r.vel.z * 0.3);
+  r.air = newAirTrick();
+  r.events.push('fell');
+  crashScore(r.score, r.events);
+}
+
+/** Down, down, and then back on the snow past the crevasse. */
+function stepFall(r: Rider, dt: number): void {
+  r.crashed -= dt;
+  if (r.crashed <= 0) {
+    const { x, z } = r.pit!;
+    return setDown(r, x, z, TUNE.getUpSpeed);
+  }
+  r.vel.y -= TUNE.gravity * dt;
+  const to = add(r.pos, scale(r.vel, dt));
+  if (wallAhead(r.pos, to, to.y)) {
+    r.vel.x = r.vel.z = 0;
+    to.x = r.pos.x;
+    to.z = r.pos.z;
+  }
+  to.y = Math.max(to.y, height(to.x, to.z, to.y));
+  r.pos = to;
+}
+
+/** Put a rider on the snow here, pointed along the course and rolling at this speed. */
+export function setDown(r: Rider, x: number, z: number, speed: number): void {
+  r.pos = v3(x, height(x, z), z);
+  r.grounded = true;
+  r.rail = null;
+  r.pit = null;
+  r.crashed = 0;
+  r.charge = 0;
+  r.late = 0;
+  r.airTime = 0;
+  r.spin = 0;
+  r.air = newAirTrick();
+  r.ghost = TUNE.ghostTime;
+  r.snowTime = TUNE.hopRest;
+  r.yaw = Math.atan2(centerX(z + 20) - centerX(z), 20);
+  r.vel = scale(norm(reject(forward(r), normal(x, z))), speed);
+}
+
 /** Seconds until touchdown on the current path, looking no further than needed. */
 function airAhead(r: Rider): number {
   for (let t = 0.1; t < TRICK.tinyAir; t += 0.1) {
     const y = r.pos.y + r.vel.y * t - 0.5 * TUNE.gravity * t * t;
-    if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t)) return t;
+    if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t, r.pos.y)) return t;
   }
   return TRICK.tinyAir;
 }
@@ -181,7 +299,7 @@ function airAhead(r: Rider): number {
 function getUp(r: Rider): void {
   const ahead = 20;
   r.yaw = Math.atan2(centerX(r.pos.z + ahead) - r.pos.x, ahead);
-  const f = norm(reject(forward(r), normal(r.pos.x, r.pos.z)));
+  const f = norm(reject(forward(r), normal(r.pos.x, r.pos.z, r.pos.y)));
   r.vel = scale(f, Math.max(TUNE.getUpSpeed, len(r.vel)));
 }
 
@@ -207,11 +325,12 @@ function jumpPower(r: Rider): number {
 function atLip(r: Rider): boolean {
   const t = TUNE.popWindow;
   const p = add(r.pos, scale(r.vel, t));
-  return p.y - 0.5 * TUNE.gravity * t * t > height(p.x, p.z) + 0.35;
+  return p.y - 0.5 * TUNE.gravity * t * t > height(p.x, p.z, r.pos.y) + 0.35;
 }
 
 function stepGround(r: Rider, inp: Input, dt: number): void {
-  const n = normal(r.pos.x, r.pos.z);
+  const from = r.pos;
+  const n = normal(r.pos.x, r.pos.z, r.pos.y);
   const g = v3(0, -TUNE.gravity, 0);
 
   let speed = len(r.vel);
@@ -219,7 +338,7 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
   // Looking downhill (+z), screen right is -x, so steering right lowers the yaw.
   r.yaw -= inp.steer * turn * (inp.brake ? 1.35 : 1) * dt;
   const speedFlat = Math.hypot(r.vel.x, r.vel.z);
-  const slope = normal(r.pos.x, r.pos.z);
+  const slope = n;
   if (inp.steer === 0 && speedFlat > 3 && r.crashed <= 0) {
     // With no steering the board drifts back down the fall line, whichever end leads. On a bank
     // that points back into the course.
@@ -274,7 +393,9 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
   // Does the snow fall away faster than the board can follow? Then we are in the air.
   const vb = add(r.vel, v3(0, -TUNE.gravity * TUNE.stick * dt, 0));
   const pb = add(r.pos, scale(vb, dt));
-  if (speed > 7 && pb.y > height(pb.x, pb.z) + 0.004) {
+  const drop = pb.y - height(pb.x, pb.z, r.pos.y);
+  // Even at a crawl nobody rides down a cliff face.
+  if ((speed > 7 && drop > 0.004) || drop > 0.1) {
     const charge = r.charge;
     takeOff(r, false, 0);
     r.late = charge > 0 ? TUNE.lateJump : 0;
@@ -284,9 +405,11 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
   }
 
   // Stay on the snow and keep the speed through dips and ramps.
-  r.pos = add(r.pos, scale(r.vel, dt));
-  r.pos.y = height(r.pos.x, r.pos.z);
-  const n2 = normal(r.pos.x, r.pos.z);
+  const to = add(from, scale(r.vel, dt));
+  if (hitWall(r, from, to, from.y)) return;
+  r.pos = to;
+  r.pos.y = height(to.x, to.z, from.y);
+  const n2 = normal(r.pos.x, r.pos.z, r.pos.y);
   const along = reject(r.vel, n2);
   const l = len(along);
   if (l > 1e-6) r.vel = scale(along, speed / l);
@@ -332,16 +455,18 @@ function stepAir(r: Rider, inp: Input, dt: number): void {
   const flat = norm(v3(r.vel.x, 0, r.vel.z));
   const right = cross(flat, v3(0, 1, 0));
   r.vel = add(r.vel, scale(right, inp.steer * TUNE.airSteer * dt));
-  r.pos = add(r.pos, scale(r.vel, dt));
+  const from = r.pos;
+  r.pos = add(from, scale(r.vel, dt));
   r.airTime += dt;
 
   if (catchRail(r, inp)) return;
-  const h = height(r.pos.x, r.pos.z);
+  if (hitWall(r, from, r.pos, r.pos.y)) return;
+  const h = height(r.pos.x, r.pos.z, from.y);
   if (r.pos.y > h) return;
 
   // Touchdown.
   r.pos.y = h;
-  const n = normal(r.pos.x, r.pos.z);
+  const n = normal(r.pos.x, r.pos.z, h);
   const vn = dot(r.vel, n);
   const along = sub(r.vel, scale(n, vn));
   let speed = len(along);
@@ -517,6 +642,7 @@ function collide(r: Rider): void {
 export function stepRider(r: Rider, input: Input, dt: number): void {
   r.events.length = 0;
   r.time += dt;
+  if (r.pit) return stepFall(r, dt);
   let inp = input;
   if (r.crashed > 0) {
     r.crashed -= dt;
@@ -538,6 +664,7 @@ export function stepRider(r: Rider, input: Input, dt: number): void {
   } else stepAir(r, inp, dt);
   stepScore(r.score, where, dt, r.events);
   if (!r.rail) collide(r);
+  if (!r.rail && !r.pit && surfaceAt(r.pos.x, r.pos.z, r.pos.y) === 'gap' && belowRim(r) > TUNE.fallDepth) fall(r);
   if (!r.finished && r.pos.z > COURSE_LENGTH + RUNOUT * 0.5) {
     r.finished = true;
     bank(r.score, r.events);

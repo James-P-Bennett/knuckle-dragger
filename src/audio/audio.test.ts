@@ -134,8 +134,8 @@ describe('events, world and music rules', () => {
 
 describe('simulation events', () => {
   const rider = (...events: RiderEvent[]): Rider => ({ ...createRider(), events });
-  it('gives every event a sound, except leaving the snow', () => {
-    for (const e of RIDER_EVENTS) expect(soundsFor(rider(e)).length, e).toBe(e === 'air' ? 0 : 1);
+  it('gives every event a sound, except leaving the snow and falling in, which is silent for now', () => {
+    for (const e of RIDER_EVENTS) expect(soundsFor(rider(e)).length, e).toBe(e === 'air' || e === 'fell' ? 0 : 1);
   });
   it('raises the tick with the multiplier', () => {
     const r = rider('trick');

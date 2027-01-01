@@ -9,8 +9,8 @@
 
 import type { CastMember } from '../art/cast';
 import { addMeter, crashScore } from '../sim/combo';
-import { Input, NO_INPUT, Rider, TUNE, createRider, stepRider } from '../sim/rider';
-import { START_SLOTS, TERRAIN, height, rng } from '../sim/terrain';
+import { Input, NO_INPUT, Rider, TUNE, createRider, setDown, stepRider } from '../sim/rider';
+import { START_SLOTS, TERRAIN, height, rescueAt, rng, surfaceAt } from '../sim/terrain';
 import { newAirTrick } from '../sim/tricks';
 import { clamp, smooth } from '../sim/vec';
 import { Brain } from './brain';
@@ -185,7 +185,7 @@ export class Race {
     const s = r.sim;
     r.lastInput = this.inputFor(r, input, dt);
     stepRider(s, r.lastInput, dt);
-    if (s.events.includes('crash')) {
+    if (s.events.includes('crash') || s.events.includes('fell')) {
       r.crashes++;
       if (r.partner !== null) this.part(r, 'crash');
     }
@@ -256,14 +256,8 @@ export class Race {
     const s = this.racers[index].sim;
     const z = s.pos.z;
     const x = TERRAIN.centerX(z);
-    s.pos = { x, y: height(x, z), z };
-    s.vel = { x: 0, y: 0, z: 0 };
-    s.yaw = Math.atan2(TERRAIN.centerSlope(z), 1);
-    s.grounded = true;
-    s.rail = null;
-    s.crashed = 0;
-    s.charge = 0;
-    s.air = newAirTrick();
+    const at = surfaceAt(x, z) === 'gap' ? rescueAt(x, z) : { x, z };
+    setDown(s, at.x, at.z, 0);
   }
 
   // ---------- contact ----------

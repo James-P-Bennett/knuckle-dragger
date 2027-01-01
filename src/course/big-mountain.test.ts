@@ -42,7 +42,7 @@ function ride(jump: boolean, offset = 0, tuck = true): { airs: Air[]; time: numb
       if (open.time > 0.6) airs.push(open);
       open = null;
     }
-    if (r.grounded && surfaceAt(r.pos.x, r.pos.z, r.pos.y) === 'gap') fell++;
+    if (r.events.includes('fell') || (r.grounded && surfaceAt(r.pos.x, r.pos.z, r.pos.y) === 'gap')) fell++;
   }
   if (REPORT) {
     console.log(`jump ${jump} offset ${offset} tuck ${tuck}: ${r.time.toFixed(1)} s, top ${top.toFixed(0)} m/s, air ${airs.reduce((a, b) => a + b.time, 0).toFixed(1)} s, steps in a gap ${fell}`);

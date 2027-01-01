@@ -6,7 +6,8 @@ import { pilot } from './course/pilot';
 import { Figure } from './race/figure';
 import { Mode, Race } from './race/race';
 import type { Input } from './sim/rider';
-import { TERRAIN, height } from './sim/terrain';
+import { COURSES, RAILS, TERRAIN, height, loadCourse } from './sim/terrain';
+import { setRails } from './sim/rails';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { buildWorld } from './world/world';
 
@@ -17,6 +18,12 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1600);
+// race.html?course=big-mountain races on another course than the first.
+const wanted = COURSES[new URLSearchParams(location.search).get('course') ?? ''];
+if (wanted) {
+  loadCourse(wanted);
+  setRails(RAILS);
+}
 const world = buildWorld(scene, TERRAIN);
 
 const el = (id: string): HTMLElement => document.getElementById(id)!;
