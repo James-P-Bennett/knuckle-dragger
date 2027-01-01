@@ -11,6 +11,7 @@ import { MOVES, MoveId } from './sim/tricks';
 
 // Flips and super moves turn the rider around the middle of the body, not the feet.
 const PIVOT = 0.95;
+const EDGE = { skis: 0.2, board: 0.14 };
 const FLAT = new THREE.Vector3(0, 0, 1);
 
 /** A name floating over a rider's head. */
@@ -50,6 +51,7 @@ export class RiderView {
   private basis = new THREE.Matrix4();
   private flipQ = new THREE.Quaternion();
   private rootInv = new THREE.Quaternion();
+  private halfWidth = 0; // from the middle of the rider to the outer edge of a board or ski
   private show = 0; // extra body rotation in a super move, eased out when it ends
   private laid = 0; // how far a super move has tipped the rider over
   private laidKind: MoveId = 'helicopter';
@@ -71,6 +73,7 @@ export class RiderView {
     this.ch?.dispose();
     this.lean.clear();
     this.ch = buildCharacter(c.look, c.ride);
+    this.halfWidth = EDGE[c.ride] * c.look.height;
     this.poser = new RiderPoser(this.ch);
     this.lean.add(this.ch.root);
   }
@@ -119,6 +122,8 @@ export class RiderView {
     root.quaternion.setFromRotationMatrix(this.basis.makeBasis(right, up, fwd));
     root.position.set(r.pos.x, r.pos.y, r.pos.z);
     this.lean.rotation.z = r.lean * 0.5;
+    // Tipping over pushes the inside edge down, so lift until that edge rests on the snow.
+    this.lean.position.y = -PIVOT + (r.grounded ? this.halfWidth * Math.abs(Math.sin(this.lean.rotation.z)) : 0);
 
     const move = r.air.move && r.air.move.phase !== 'recover' ? r.air.move.id : null;
     if (move !== null && MOVES[move].isSuper) {

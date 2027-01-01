@@ -13,11 +13,10 @@ import { RiderView } from './rider-view';
 import { Dir, Fight, FightInput, locked, newFight, stepPair } from './sim/fight';
 import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
-import { lineup } from './lineup';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { PlayerSound } from './game-audio';
-import { START_SLOTS, TERRAIN, height } from './sim/terrain';
+import { TERRAIN, height } from './sim/terrain';
 import { buildWorld } from './world/world';
 
 const STEP = 1 / 120;
@@ -40,8 +39,6 @@ sound.start();
 const field = CAST.map((c) => new RiderView(scene, c));
 let castIndex = 0;
 let view = field[castIndex];
-/** Riders are found by id, since a place in the race is not a place in the cast. */
-const viewOf = new Map(CAST.map((c, i) => [c.id, field[i]]));
 
 // Snow spray.
 const SPRAY = 240;
@@ -182,14 +179,13 @@ function clearRide(): void {
 /** A fresh field in the gate. With go set the countdown starts right away. */
 function openGate(go = false): void {
   if (rival) removeRival();
-  const today = lineup(CAST.length, castIndex, START_SLOTS.length, seed);
-  race = new Race({ entrants: today.map((i) => CAST[i]), player: today.indexOf(castIndex), mode, skill: LEVELS[level].skill, closeness: 0.6, seed });
+  race = new Race({ entrants: CAST, player: castIndex, mode, skill: LEVELS[level].skill, closeness: 0.6, seed });
   rider = race.player!.sim;
   view = field[castIndex];
-  const here = new Set(race.racers.map((q) => viewOf.get(q.member.id)));
-  field.forEach((v) => {
+  const today = race;
+  field.forEach((v, i) => {
     v.reset();
-    v.show3d(here.has(v));
+    v.show3d(today.racerFor(i) !== null);
     v.label('', camera, false);
     v.ch.hold('gate', true);
   });
@@ -445,13 +441,12 @@ const mid = new THREE.Vector3();
 const back = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Every rider in the race. The race keeps the rivals' inputs to itself, so the tuck is a guess. */
+/** Every rider in the race, posed by what they pressed on the last step. */
 function drawField(r: Race, dt: number): void {
   for (const q of r.racers) {
     const s = q.sim;
-    const v = viewOf.get(q.member.id)!;
-    const fast = Math.hypot(s.vel.x, s.vel.z) > 9;
-    v.update(s, q.isPlayer && !s.finished ? readInput() : { tuck: fast && Math.abs(s.lean) < 0.35 && !s.finished, brake: s.finished && fast }, dt);
+    const v = field[q.entrant];
+    v.update(s, q.lastInput, dt);
     v.label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
   }
 }
