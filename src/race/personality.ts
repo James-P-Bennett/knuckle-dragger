@@ -3,7 +3,7 @@
 import type { CastMember } from '../art/cast';
 
 // How heavy each rider is built. The look no longer carries it, so it lives here.
-const BUILD: Record<string, number> = { brayden: 0.86, serenity: 0.9, vadim: 1.42, bex: 0.86, duke: 1.08, mabel: 0.98, tori: 1.26, joe: 1.16 };
+const BUILD: Record<string, number> = { moss: 0.95, brayden: 0.86, serenity: 0.9, vadim: 1.42, bex: 0.86, duke: 1.08, mabel: 0.98, tori: 1.26, joe: 1.16 };
 
 export interface Personality {
   pace: number; // added to the effort the event asks for
