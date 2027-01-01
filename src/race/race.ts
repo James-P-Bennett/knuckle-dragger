@@ -30,7 +30,8 @@ export interface RaceSetup {
 }
 
 export interface Racer {
-  index: number;
+  index: number; // place in racers, which is not the place in the roster
+  entrant: number; // place in the roster the race was given
   member: CastMember;
   who: Personality;
   sim: Rider;
@@ -117,6 +118,7 @@ export class Race {
       const who = personalityOf(member);
       return {
         index,
+        entrant: setup.entrants.indexOf(member),
         member,
         who,
         sim,
@@ -137,6 +139,11 @@ export class Race {
     this.progress = this.racers.map((r) => ({ z: r.sim.pos.z, time: 0 }));
     this.ease = this.racers.map(() => 0);
     this.sims = this.racers.map((r) => r.sim);
+  }
+
+  /** The racer for someone on the roster, or null if they sit this one out. */
+  racerFor(entrant: number): Racer | null {
+    return this.racers.find((r) => r.entrant === entrant) ?? null;
   }
 
   get player(): Racer | null {

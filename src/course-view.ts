@@ -21,11 +21,12 @@ const t0 = performance.now();
 const world = buildWorld(scene, TERRAIN);
 const buildMs = performance.now() - t0;
 
-// The comic book look is on trial for one section. C goes around: new, old, then old on the left and new on the right.
+// The comic book look is on trial for one section. Hazmad turned it down, so it is off until asked for.
+// C goes around: old, old on the left and new on the right, then new.
 type LookMode = 'old' | 'new' | 'split';
 const TRIAL = TERRAIN.course.sections.findIndex((s) => s.name === 'Air Mail');
 const setComic = world.comic(TERRAIN.course.sections[TRIAL].z - 40, TERRAIN.course.sections[TRIAL + 1].z);
-let lookMode: LookMode = 'new';
+let lookMode: LookMode = 'old';
 
 interface Racer {
   sim: Rider;
@@ -35,7 +36,7 @@ interface Racer {
   input: Input;
 }
 
-const racers: Racer[] = CAST.slice(0, 8).map((c, i) => {
+const racers: Racer[] = CAST.map((c, i) => {
   const root = new THREE.Group();
   const ch = buildCharacter(c.look, c.ride);
   root.add(ch.root);
@@ -53,7 +54,7 @@ let camReady = false;
 function goTo(z: number): void {
   racers.forEach((r, i) => {
     r.sim = createRider();
-    const lane = crowd || i > 0 ? (i - 3.5) * TERRAIN.course.slotSpacing : 0;
+    const lane = crowd || i > 0 ? (i - (racers.length - 1) / 2) * TERRAIN.course.slotSpacing : 0;
     const at = z <= 6 ? 6 : z;
     const x = TERRAIN.centerX(at) + lane;
     r.offset = lane * 0.35;
