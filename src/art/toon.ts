@@ -142,7 +142,8 @@ export function riderMaterials(face: THREE.Texture, comic = false): RiderMateria
         `#include <color_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uTintAmount * vInfo.z);
         vec4 paint = texture2D(uFace, vFace);
-        diffuseColor.rgb = diffuseColor.rgb * (1.0 - paint.a) + paint.rgb;
+        // The canvas stores see through paint already darkened, so lift it back before mixing.
+        diffuseColor.rgb = diffuseColor.rgb * (1.0 - paint.a) + paint.rgb * pow(max(paint.a, 0.02), -1.2);
         float plain = max(vInfo.y, paint.a * 0.7);`,
       )
       .replace(
