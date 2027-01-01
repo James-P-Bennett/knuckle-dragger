@@ -15,6 +15,7 @@ Read this whole page and your own brief before you do anything.
 | KD Voice | [voice.md](voice.md) | `session/voice` | 5204 |
 | KD Sound | [sound.md](sound.md) | `session/sound` | 5205 |
 | KD Research | [research.md](research.md) | `session/research` | none |
+| KD Interface | [interface.md](interface.md) | `session/interface` | 5206 |
 
 The manager session is named `Snowboarding prototype setup`. Reach it with the SendMessage tool, using that exact name.
 
