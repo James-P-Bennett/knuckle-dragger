@@ -10,7 +10,9 @@ const DT = 1 / 120;
 vi.setConfig({ testTimeout: 60000 });
 // Set to true to print a results table for each event.
 const REPORT = false;
-const base: RaceSetup = { entrants: CAST, player: null, mode: 'race', skill: 0.6, closeness: 0.6, seed: 1 };
+// The numbers below were measured with this field, so it stays the same when the cast grows.
+const EIGHT = CAST.slice(0, 8);
+const base: RaceSetup = { entrants: EIGHT, player: null, mode: 'race', skill: 0.6, closeness: 0.6, seed: 1 };
 
 interface Run {
   race: Race;
@@ -23,8 +25,8 @@ interface Run {
 function full(setup: RaceSetup, tuck = 1): Run {
   const race = new Race(setup);
   const seen: RaceEvent[] = [];
-  const tricks = CAST.map(() => 0);
-  const rails = CAST.map(() => 0);
+  const tricks = race.racers.map(() => 0);
+  const rails = race.racers.map(() => 0);
   while (race.phase !== 'done' && race.time < 320) {
     race.step(race.player ? pilot(race.player.sim, 0, (race.time % 4) / 4 < tuck) : NO_INPUT, DT);
     seen.push(...race.events);
@@ -49,7 +51,40 @@ function started(time: number, setup: Partial<RaceSetup> = {}): Race {
   return race;
 }
 
-const index = (id: string): number => CAST.findIndex((c) => c.id === id);
+const index = (id: string): number => EIGHT.findIndex((c) => c.id === id);
+
+describe('a roster larger than the gate', () => {
+  const roster = [...CAST, { ...CAST[0], id: 'ninth' }, { ...CAST[1], id: 'tenth' }];
+  const field = (player: number | null, seed: number): string[] => new Race({ ...base, entrants: roster, player, seed }).racers.map((r) => r.member.id);
+
+  it('always fits the player and fills the rest by seed', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const player of [0, 5, roster.length - 1]) {
+        const race = new Race({ ...base, entrants: roster, player, seed });
+        expect(race.player!.member).toBe(roster[player]);
+        expect(race.racers.filter((r) => r.isPlayer)).toHaveLength(1);
+        expect(new Set(race.racers.map((r) => r.member.id)).size).toBe(8);
+        expect(new Set(race.racers.map((r) => r.sim.pos.x)).size).toBe(8);
+        race.racers.forEach((r, i) => {
+          expect(r.index).toBe(i);
+          expect(roster[r.entrant]).toBe(r.member);
+        });
+        roster.forEach((m, i) => expect(race.racerFor(i)?.member ?? m).toBe(m));
+        expect(roster.filter((_, i) => race.racerFor(i) === null)).toHaveLength(roster.length - 8);
+      }
+      field(0, seed).forEach((id) => seen.add(id));
+    }
+    expect(seen.size).toBe(roster.length);
+    expect(field(0, 4)).toEqual(field(0, 4));
+  });
+
+  it('finishes a race with the last rider on the roster as the player', () => {
+    const { race } = full({ ...base, entrants: roster, player: roster.length - 1 });
+    expect(race.results().filter((r) => r.isPlayer).map((r) => r.member.id)).toEqual(['tenth']);
+    expect(race.results()).toHaveLength(8);
+  });
+});
 
 describe('a race', () => {
   const runs = [1, 2, 3, 4, 5].map((seed) => full({ ...base, seed }));
