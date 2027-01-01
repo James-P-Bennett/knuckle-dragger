@@ -403,7 +403,7 @@ const PALMS: PoseSpec = both({ x: -0.2, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 
 
 // What each rider does while waiting. This is where their personality shows first.
 const IDLES: Record<OutfitId, Clip> = {
-  // Thumbs at himself, a few punches at nobody, then waves somebody twice his size over.
+  // Thumbs at himself, a few punches at nobody, then dares somebody twice his size to come closer.
   brayden: {
     loop: true,
     keys: [
