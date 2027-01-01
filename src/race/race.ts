@@ -35,6 +35,7 @@ export interface Racer {
   who: Personality;
   sim: Rider;
   brain: Brain;
+  input: Input; // what they pressed on the last step, for drawing and sound
   isPlayer: boolean;
   place: number; // 1 is first
   gap: number; // seconds behind the leader, or points behind in a trick event
@@ -109,6 +110,7 @@ export class Race {
         who,
         sim,
         brain: new Brain(who, setup.seed * 101 + index * 17 + 3, slot.x - TERRAIN.centerX(slot.z), hunger),
+        input: NO_INPUT,
         isPlayer: index === setup.player,
         place: index + 1,
         gap: 0,
@@ -163,7 +165,8 @@ export class Race {
 
   private drive(r: Racer, input: Input, dt: number): void {
     const s = r.sim;
-    stepRider(s, this.inputFor(r, input, dt), dt);
+    r.input = this.inputFor(r, input, dt);
+    stepRider(s, r.input, dt);
     if (s.events.includes('crash')) {
       r.crashes++;
       if (r.partner !== null) this.part(r, 'crash');
@@ -368,6 +371,7 @@ export class Race {
     if (r.partner !== null) this.part(r, 'released');
     s.vel = { x: s.vel.x * keep, y: s.vel.y * keep, z: s.vel.z * keep };
     s.crashed = seconds;
+    s.struck = false;
     s.charge = 0;
     s.late = 0;
     if (s.rail) {

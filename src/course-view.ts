@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { buildCharacter } from './art/character';
+import { RiderPoser } from './art/ride-pose';
 import { pilot } from './course/pilot';
-import { Input, Rider, createRider, forward, stepRider } from './sim/rider';
+import { Input, NO_INPUT, Rider, createRider, forward, stepRider } from './sim/rider';
 import { TERRAIN, height, normal } from './sim/terrain';
 import { buildWorld } from './world/world';
 
@@ -24,14 +25,17 @@ interface Racer {
   sim: Rider;
   root: THREE.Group;
   offset: number;
+  poser: RiderPoser;
+  input: Input;
 }
 
 const racers: Racer[] = CAST.slice(0, 8).map((c, i) => {
   const root = new THREE.Group();
-  root.add(buildCharacter(c.look, c.ride).root);
+  const ch = buildCharacter(c.look, c.ride);
+  root.add(ch.root);
   root.visible = i === 0;
   scene.add(root);
-  return { sim: createRider(), root, offset: 0 };
+  return { sim: createRider(), root, offset: 0, poser: new RiderPoser(ch), input: NO_INPUT };
 });
 
 let auto = false;
@@ -102,6 +106,7 @@ function tick(): void {
     if (i > 0 && !crowd) return;
     const input = i === 0 && !auto ? readInput() : pilot(r.sim, r.offset);
     if (r.sim.finished) Object.assign(input, { tuck: false, brake: true });
+    r.input = input;
     stepRider(r.sim, input, STEP);
   });
   const next = TERRAIN.checkpoints[checkpoint + 1];
@@ -131,8 +136,7 @@ function draw(dt: number): void {
     right.crossVectors(up, fwd).normalize();
     r.root.quaternion.setFromRotationMatrix(basis.makeBasis(right, up, fwd));
     r.root.position.set(s.pos.x, s.pos.y, s.pos.z);
-    r.root.rotateZ(s.lean * 0.5);
-    if (s.crashed > 0) r.root.rotateX(-1.2);
+    r.poser.update(s, r.input, dt);
   }
 
   const s = racers[0].sim;

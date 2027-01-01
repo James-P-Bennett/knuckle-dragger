@@ -14,6 +14,9 @@ export interface Personality {
   leadPace: number; // extra effort while in first
 }
 
+/** How hard each rider is to push around, where 1 is average. Small to large, as they are drawn. */
+const WEIGHT: Record<string, number> = { brayden: 0.62, bex: 0.79, mabel: 0.83, serenity: 0.95, duke: 1.17, joe: 1.28, tori: 1.41, vadim: 1.62 };
+
 export function personalityOf(c: CastMember): Personality {
   const p: Personality = {
     pace: (c.speed - 3) * 0.012,
@@ -23,7 +26,7 @@ export function personalityOf(c: CastMember): Personality {
     flair: (c.tricks - 1) / 4,
     slips: 0.1 - c.tricks * 0.014,
     elbows: c.fight / 5,
-    weight: c.look.bulk * c.look.height,
+    weight: WEIGHT[c.id] ?? 1,
     leadPace: 0,
   };
   // The few things a cast card says about riding that the numbers do not.

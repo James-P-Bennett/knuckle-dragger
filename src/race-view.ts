@@ -245,7 +245,7 @@ function draw(dt: number): void {
   const fov = inMenu ? 50 : 62 + Math.min(20, speed * 0.4);
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
-  for (const f of figures) f.update(camera);
+  for (const f of figures) f.update(camera, dt, race.phase === 'countdown');
   world.update(camera, dt);
   drawHud(dt);
   renderer.render(scene, camera);
