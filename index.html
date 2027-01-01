@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knuckle Dragger</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1220; }
+      canvas { display: block; }
+      #hud { position: fixed; left: 24px; bottom: 20px; color: #fff; font: 700 28px/1.1 system-ui, sans-serif;
+             text-shadow: 0 2px 0 #000, 0 0 8px rgba(0,0,0,.6); user-select: none; pointer-events: none; }
+      #hud small { display: block; font-size: 14px; font-weight: 600; opacity: .85; margin-top: 6px; }
+      #msg { position: fixed; left: 0; right: 0; top: 18%; text-align: center; color: #fff;
+             font: 800 44px/1 system-ui, sans-serif; text-shadow: 0 3px 0 #000; pointer-events: none; }
+      #help { position: fixed; right: 24px; bottom: 20px; color: #fff; font: 600 14px/1.5 system-ui, sans-serif;
+              text-shadow: 0 1px 0 #000; text-align: right; opacity: .9; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="hud"></div>
+    <div id="msg"></div>
+    <div id="help">A D steer &nbsp; W tuck &nbsp; S brake<br />Space: hold to crouch, release to jump<br />In the air: A D spin &nbsp; R restart</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

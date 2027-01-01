@@ -4,7 +4,17 @@ The jam requires every entry to list its AI tools, third party assets and reused
 
 ## AI tools
 
-* **Claude Code** by Anthropic: research, tool tests and documentation so far. It will also write code once the jam starts.
+* **Claude Code** by Anthropic: research, tool tests and documentation before the start. From January 1 it writes the code, directed and reviewed by me. It runs on Claude Opus and Claude Mythos models.
+
+## Open source libraries and tools
+
+General tools, none made for this game.
+
+* **Three.js** (MIT): rendering
+* **Vite** (MIT): build and dev server
+* **TypeScript** (Apache 2.0): language
+* **Vitest** (MIT): tests
+* **Playwright** (Apache 2.0): automated browser checks
 
 ## Third party assets
 

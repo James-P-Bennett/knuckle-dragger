@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { Input, NO_INPUT, Rider, createRider, stepRider } from '../src/sim/rider';
+import { COURSE_LENGTH, KICKERS, centerX, height } from '../src/sim/terrain';
+
+const DT = 1 / 120;
+
+function run(r: Rider, seconds: number, input: (r: Rider) => Input): string[] {
+  const seen: string[] = [];
+  for (let i = 0; i < seconds / DT; i++) {
+    stepRider(r, input(r), DT);
+    seen.push(...r.events);
+    if (![r.pos.x, r.pos.y, r.pos.z, r.vel.x, r.vel.y, r.vel.z, r.yaw].every(Number.isFinite)) {
+      throw new Error(`state went bad at ${r.time.toFixed(2)} s`);
+    }
+  }
+  return seen;
+}
+
+/** A simple pilot that steers back toward the middle of the course. */
+function pilot(offset = 0): (r: Rider) => Input {
+  return (r) => {
+    const target = centerX(r.pos.z + 25) + offset;
+    const wantYaw = Math.atan2(target - r.pos.x, 25);
+    const err = wantYaw - r.yaw;
+    return { steer: r.grounded ? Math.max(-1, Math.min(1, -err * 3)) : 0, tuck: true, brake: false, jump: false };
+  };
+}
+
+describe('rider', () => {
+  it('picks up speed downhill from a standstill and stays on the snow', () => {
+    const r = createRider();
+    run(r, 5, () => NO_INPUT);
+    const speed = Math.hypot(r.vel.x, r.vel.y, r.vel.z);
+    expect(speed).toBeGreaterThan(8);
+    expect(r.pos.z).toBeGreaterThan(20);
+    if (r.grounded) expect(Math.abs(r.pos.y - height(r.pos.x, r.pos.z))).toBeLessThan(0.01);
+  });
+
+  it('jumps when the crouch is released, and lands clean', () => {
+    const r = createRider();
+    run(r, 3, () => NO_INPUT);
+    run(r, 0.5, () => ({ ...NO_INPUT, jump: true }));
+    const seen = run(r, 3, () => NO_INPUT);
+    expect(seen).toContain('jump');
+    expect(seen).toContain('land');
+    expect(seen).not.toContain('crash');
+    expect(r.lastAir).toBeGreaterThan(0.4);
+  });
+
+  it('never exceeds a sane top speed', () => {
+    const r = createRider();
+    let top = 0;
+    run(r, 40, (rr) => {
+      top = Math.max(top, Math.hypot(rr.vel.x, rr.vel.y, rr.vel.z));
+      return pilot()(rr);
+    });
+    expect(top).toBeGreaterThan(22);
+    expect(top).toBeLessThan(60);
+  });
+
+  it('gets real air off a kicker', () => {
+    const k = KICKERS[0];
+    const r = createRider();
+    let best = 0;
+    run(r, 30, (rr) => {
+      best = Math.max(best, rr.lastAir);
+      return pilot(k.x)(rr);
+    });
+    expect(r.pos.z).toBeGreaterThan(k.z + k.length);
+    expect(best).toBeGreaterThan(0.8);
+  });
+
+  it('can ride the whole course to the finish', () => {
+    const r = createRider();
+    const seen = run(r, 200, pilot());
+    expect(r.pos.z).toBeGreaterThan(COURSE_LENGTH);
+    expect(seen).toContain('finish');
+  });
+
+  it('crashes when it lands sideways', () => {
+    const r = createRider();
+    run(r, 4, () => NO_INPUT);
+    run(r, 0.55, () => ({ ...NO_INPUT, jump: true }));
+    stepRider(r, NO_INPUT, DT); // release: now in the air
+    r.yaw += Math.PI / 2; // turn the board across the direction of travel
+    const seen = run(r, 3, () => NO_INPUT);
+    expect(seen).toContain('crash');
+  });
+});

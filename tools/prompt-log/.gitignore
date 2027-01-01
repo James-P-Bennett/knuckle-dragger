@@ -1,0 +1,2 @@
+# This list holds the very strings that must stay private, so it never goes in the public repo.
+redactions.json
