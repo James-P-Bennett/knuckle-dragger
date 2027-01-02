@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Callout, CalloutQueue } from '../src/ui/callouts';
 import { Coach, LESSONS, type Scene } from '../src/ui/help';
 import { ITEM_NAMES, ROLL, rollAt } from '../src/ui/items';
+import { balloon } from '../src/ui/panel';
 import { cutEdge } from '../src/ui/paper';
 import { lettering } from '../src/ui/select';
 
@@ -118,5 +119,14 @@ describe('item card', () => {
       expect(rollAt(ROLL, item)).toBe(item);
       expect(rollAt(9, item)).toBe(item);
     }
+  });
+});
+
+describe('speech balloon', () => {
+  it('points its tail at the mouth and stops short of it', () => {
+    const tip = balloon(300, 150, [-300, 200]).slice(0, -1).split('L').at(-1)!.split(' ').map(Number);
+    expect(tip[0]).toBeGreaterThan(-300);
+    expect(tip[1]).toBeLessThan(200);
+    expect(Math.atan2(tip[1], tip[0])).toBeCloseTo(Math.atan2(200, -300), 2);
   });
 });

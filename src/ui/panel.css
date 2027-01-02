@@ -1,0 +1,26 @@
+/* A page from the comic, with the game in the hole. */
+.kd-panel, .kd-logo { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; user-select: none; color: var(--ink); }
+.kd-panel svg, .kd-logo svg { overflow: visible; }
+.kd-panel .stage { position: absolute; left: 50%; top: 50%; width: 128rem; height: 72rem; margin: -36rem 0 0 -64rem; }
+.kd-panel .page { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kd-panel .name { position: absolute; bottom: 1.6rem; display: flex; flex-direction: column; align-items: flex-start; }
+.kd-panel .name.left { left: 1.4rem; }
+.kd-panel .name.right { right: 2.4rem; align-items: flex-end; }
+.kd-panel .name b { font: 400 13rem/1.05 Knewave; color: var(--yellow); transform: rotate(-4deg); transform-origin: 0 100%; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: 1.5rem var(--ink); stroke-linejoin: round; }
+.kd-panel .name .kd-tag { position: relative; margin: -.6rem 0 0 1.6rem; padding: .7rem 1.5rem .8rem; font: 800 3.2rem/1 'Barlow Condensed', sans-serif; --edge: .35rem; }
+.kd-panel .talk { position: absolute; width: 0; height: 0; }
+.kd-panel .talk svg { position: absolute; left: 0; top: 0; width: 1rem; height: 1rem; }
+.kd-panel .talk p { position: absolute; width: max-content; margin: 0; transform: translate(-50%, -50%); text-align: center; text-wrap: balance; font: 400 4.6rem/.98 'Patrick Hand SC'; -webkit-text-stroke: .1rem var(--ink); }
+
+/* The name of the game. */
+.kd-logo { display: flex; align-items: center; justify-content: center; }
+.kd-logo .sheet { position: relative; text-align: center; }
+.kd-logo .word { position: relative; white-space: nowrap; line-height: .92; font-family: Knewave; }
+.kd-logo .word span { display: inline-block; margin: 0 -.012em; }
+.kd-logo .top { font-size: 17rem; margin-left: -9rem; }
+.kd-logo .low { font-size: 21rem; margin-top: -2.2rem; }
+.kd-logo .ink { color: var(--ink); -webkit-text-stroke: 4.4rem var(--ink); paint-order: stroke fill; stroke-linejoin: round; text-shadow: .9rem 1.2rem 0 var(--ink); }
+.kd-logo .color { position: absolute; inset: 0; color: var(--yellow); }
+.kd-logo .low .color { color: #fff; }
+.kd-logo .scrape { position: relative; z-index: -1; display: block; width: 98rem; height: 12.1rem; margin: 1.4rem 0 0 1rem; }
+.kd-logo .under { position: relative; display: inline-block; margin-top: 1rem; padding: 1rem 2.4rem 1.1rem; font: 800 4rem/1 'Barlow Condensed', sans-serif; --edge: .45rem; }
