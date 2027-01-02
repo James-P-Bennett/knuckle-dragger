@@ -23,7 +23,7 @@ export interface Character {
   setRage(on: boolean): void; // face goes red
   update(dt: number, state?: RideState): void; // call once per frame, after placing root
   hold(pose: PoseName | null, instant?: boolean): void; // stay in a pose, null returns to riding
-  play(move: MoveName, speed?: number): void; // one move on top of everything else
+  play(move: MoveName, speed?: number, instant?: boolean): void; // one move on top of everything else
   stop(): void; // end the current move early
   express(e: Expression | null): void; // fix the face, null lets the action decide
   talk(open: number): void; // mouth opening while a voice line plays, 0 to 1
@@ -137,7 +137,7 @@ export function buildCharacter(look: Look, ride: Ride, quality: 'race' | 'close'
       rig.swing(dt);
     },
     hold: (p, instant) => anim.hold(p, instant),
-    play: (m, speed) => anim.play(m, speed),
+    play: (m, speed, instant) => anim.play(m, speed, instant),
     stop: () => anim.stop(),
     express: (e) => anim.express(e),
     talk(open) {

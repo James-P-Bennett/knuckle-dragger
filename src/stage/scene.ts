@@ -10,9 +10,10 @@ import type { Input } from '../sim/rider';
 
 export interface StageRider {
   who: OutfitId;
-  z: number;
-  x: number;
+  z?: number; // 0 if left out, like x
+  x?: number;
   up?: number; // over the snow, for a start in the air
+  place?: 1 | 2 | 3; // on the podium, facing up the hill, instead of at z and x
   speed?: number; // meters per second down the course
   damage?: number; // 0 clean to 4 missing teeth
   meter?: number; // 0 to 1. A full one is lit
@@ -44,6 +45,8 @@ export interface Cue {
   for?: number; // seconds the keys stay down, 0.1 if left out
   pose?: PoseName | null; // stays until the next pose, null goes back to riding
   move?: MoveName; // plays once
+  /** The move and the head start on a camera cut, so nothing blends into them. */
+  cut?: boolean;
   face?: Expression | null; // stays until the next face, null lets the action decide
   /** Degrees the head turns on top of the pose, above zero is to their left and up. Stays until the next one. */
   head?: [yaw: number, pitch: number];
@@ -72,8 +75,8 @@ export interface Shot {
   at: number; // the cut to this camera
   name: string;
   from: Spot | Beside;
-  /** One rider, the middle between two, or a fixed place. */
-  look: OutfitId | [OutfitId, OutfitId] | Spot;
+  /** One rider, the middle between two, a fixed place, or a place beside a rider. */
+  look: OutfitId | [OutfitId, OutfitId] | Spot | Beside;
   lookUp?: number; // meters over their feet, 1.1 if left out
   lens: number; // degrees from the bottom of the picture to the top
   roll?: number; // degrees

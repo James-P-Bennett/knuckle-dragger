@@ -1,7 +1,9 @@
 // Staged scenes run on the game's own rules, so these catch a scene that a rule change has broken.
+import { PerspectiveCamera } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setRails } from '../src/sim/rails';
 import { COURSES, RAILS, TERRAIN, loadCourse } from '../src/sim/terrain';
+import { aimCamera, printShot, shotAt } from '../src/stage/camera';
 import { Play } from '../src/stage/play';
 import { SCENES } from '../src/stage/scenes';
 import { COLD_OPEN } from '../src/stage/scenes/cold-open';
@@ -23,6 +25,14 @@ describe('every staged scene', () => {
       expect(end()).toBe(end());
       expect(s.shots[0].at).toBe(0);
       expect(s.shots.map((q) => q.at)).toEqual(s.shots.map((q) => q.at).sort((a, b) => a - b));
+      const camera = new PerspectiveCamera();
+      const p = new Play(s);
+      while (!p.done) {
+        aimCamera(camera, shotAt(s.shots, p.time), p);
+        expect([...camera.position, ...camera.quaternion].every(Number.isFinite)).toBe(true);
+        for (let i = 0; i < 30; i++) p.step();
+      }
+      for (const q of s.shots) expect(printShot(q)).not.toMatch(/undefined|NaN/);
       for (const c of s.cues ?? []) expect(s.riders.some((r) => r.who === c.who)).toBe(true);
     });
   }

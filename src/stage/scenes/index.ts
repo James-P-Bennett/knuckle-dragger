@@ -1,5 +1,7 @@
 import type { StageScene } from '../scene';
 import { COLD_OPEN } from './cold-open';
+import { GATE } from './gate';
+import { PODIUM_SCENE } from './podium';
 
 /** Every staged scene, by id. */
-export const SCENES: Record<string, StageScene> = { [COLD_OPEN.id]: COLD_OPEN };
+export const SCENES: Record<string, StageScene> = Object.fromEntries([COLD_OPEN, GATE, PODIUM_SCENE].map((s) => [s.id, s]));
