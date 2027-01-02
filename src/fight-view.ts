@@ -109,7 +109,7 @@ export class FightView {
       const defending = f.attacker !== side;
       const guarding = (f.phase === 'windup' && defending && f.guess !== null) || (f.phase === 'block' && !defending);
       v.ch.aim(way * (Math.PI / 2 - SQUARE));
-      v.ch.hold(guarding ? 'block' : 'grapple');
+      v.ch.hold(guarding ? 'block' : f.off > 0.12 ? 'grappleAir' : 'grapple');
       this.aiming.add(v);
     } else if (this.aiming.delete(v)) {
       v.ch.aim(null);
@@ -144,7 +144,7 @@ export class FightView {
     });
     this.word.textContent =
       close ? 'SHIFT TO LET GO!'
-      : f.phase === 'grab' ? (mine ? `GOT ${them}` : 'GRABBED! SHIFT TO SHAKE LOOSE')
+      : f.phase === 'grab' ? (mine ? `GOT ${them}` : f.loose > FIGHT.grabTime ? 'SAW THAT COMING! SHIFT TO SHAKE LOOSE' : 'GRABBED! SHIFT TO SHAKE LOOSE')
       : f.phase === 'ready' ? (mine ? 'SWING: W A S D' : 'GET READY')
       : swing ? (mine ? '' : f.guess === null ? 'BLOCK!' : f.guess === f.dir ? 'GOOD' : 'WRONG WAY')
       : this.note;

@@ -1,5 +1,5 @@
 // Headless check of a fight that goes over the cornice still locked, in a real race: first held
-// all the way down, then let go with the real Shift key, then the same for the 20 m cliff.
+// all the way down, then let go with the real Shift key, then with a punch on the way down the 20 m cliff.
 // Usage: on-amd node tools/air-fight-shot.mjs [url] [outDir]
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -22,18 +22,18 @@ await page.waitForFunction('window.kd && window.kd.frames() > 5', null, { timeou
 await page.waitForTimeout(1500);
 await page.keyboard.press('Digit6');
 
-for (const [name, drop, lane, letGo] of [['held', 12, -40, false], ['bailed', 12, -40, true], ['high', 20, -27, false]]) {
+for (const [name, drop, lane, letGo, back = 42] of [['held', 12, -40, false], ['bailed', 12, -40, true], ['punch', 20, -27, false, 20]]) {
   if ((await page.evaluate('kd.stage()')) !== 'gate') await page.keyboard.press('KeyT');
   await page.waitForTimeout(300);
   await page.keyboard.press('Enter');
   await page.waitForFunction("kd.race().phase === 'running'", null, { timeout: 30000 });
-  const started = await page.evaluate(({ drop, lane }) => {
+  const started = await page.evaluate(({ drop, lane, back }) => {
     kd.auto(true);
     kd.skip(6);
     kd.auto(false);
     const race = kd.race();
     const T = kd.land();
-    const z = kd.course().cliffs.filter((c) => c.drop === drop)[0].edge[0].z - 42;
+    const z = kd.course().cliffs.filter((c) => c.drop === drop)[0].edge[0].z - back;
     const me = race.player;
     const it = race.racers.find((r) => !r.isPlayer);
     window.it = it.index;
@@ -53,7 +53,7 @@ for (const [name, drop, lane, letGo] of [['held', 12, -40, false], ['bailed', 12
     });
     window.crashes = me.crashes;
     return race.startFight(me.index, it.index);
-  }, { drop, lane });
+  }, { drop, lane, back });
   must(started, `${name}: the grab starts`);
   let n = 0;
   let swung = false;

@@ -22,6 +22,8 @@ export const FIGHT = {
   reach: 1.5, // meters between riders that count as a bump
   apart: 1.15, // meters between them while locked
   grabTime: 0.6, // the grab itself, in which the other rider can still shake it off for free
+  waryTime: 1.5, // the same for a wary rider who is grabbed from behind
+  behind: 0.5, // how far back that is: 0 is square to the side, 1 is right behind
   choose: 1.8, // seconds the attacker has to swing before losing the turn
   windup: 0.72, // seconds from the press to the blow
   windupQuicker: 0.05, // and how much less after each hit landed so far
@@ -58,6 +60,7 @@ export interface Fight {
   guess: Dir | null; // the defender's one answer to this blow
   hits: [number, number]; // landed by each rider
   rest: number;
+  loose: number; // seconds the grab lasts this time
   off: number; // seconds both have been off the snow
   hang: number; // seconds the second rider has dangled over an edge
   side: number; // +1 when the second rider is to the right of the first
@@ -66,7 +69,7 @@ export interface Fight {
 }
 
 export const newFight = (): Fight => ({
-  phase: 'apart', t: 0, attacker: 0, dir: 'up', windup: 0, guess: null, hits: [0, 0], rest: 0, off: 0, hang: 0, side: 1, loser: 0, events: [],
+  phase: 'apart', t: 0, attacker: 0, dir: 'up', windup: 0, guess: null, hits: [0, 0], rest: 0, loose: FIGHT.grabTime, off: 0, hang: 0, side: 1, loser: 0, events: [],
 });
 
 export const locked = (f: Fight): boolean => f.phase !== 'apart';
@@ -102,6 +105,16 @@ function sideOf([a, b]: [Rider, Rider]): 1 | -1 {
   return dot(v3(b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z), rightOf(a)) >= 0 ? 1 : -1;
 }
 
+/** Who in the cast is always looking over their shoulder. Sets wary on their rider. */
+export const isWary = (id: string): boolean => id === 'moss';
+
+/** Is the first rider coming at the second from behind, seen along the way the second one is going? */
+export function fromBehind(from: Rider, at: Rider): boolean {
+  const to = v3(from.pos.x - at.pos.x, 0, from.pos.z - at.pos.z);
+  const ahead = len(v3(at.vel.x, 0, at.vel.z)) > 0.5 ? norm(v3(at.vel.x, 0, at.vel.z)) : v3(Math.sin(at.yaw), 0, Math.cos(at.yaw));
+  return dot(to, ahead) < -FIGHT.behind * len(to);
+}
+
 /** Lock the two together, with nothing asked about reach or steering. False when either cannot fight now. */
 export function startGrab(f: Fight, riders: [Rider, Rider], attacker: Side): boolean {
   if (f.phase !== 'apart' || !canFight(riders[0]) || !canFight(riders[1])) return false;
@@ -110,6 +123,8 @@ export function startGrab(f: Fight, riders: [Rider, Rider], attacker: Side): boo
   f.attacker = attacker;
   f.hits = [0, 0];
   f.off = f.hang = 0;
+  const held = riders[other(attacker)];
+  f.loose = held.wary && fromBehind(riders[attacker], held) ? FIGHT.waryTime : FIGHT.grabTime;
   go(f, 'grab');
   f.events.push('grab');
   return true;
@@ -128,8 +143,10 @@ export function tryGrab(f: Fight, riders: [Rider, Rider], inputs: [Input, Input]
 function bump(f: Fight, [a, b]: [Rider, Rider]): void {
   const right = rightOf(a);
   const s = sideOf([a, b]);
-  a.vel = v3(a.vel.x - right.x * s * 2, a.vel.y, a.vel.z - right.z * s * 2);
-  b.vel = v3(b.vel.x + right.x * s * 2, b.vel.y, b.vel.z + right.z * s * 2);
+  const hard = (r: Rider, by: Rider): number => (r.wary && fromBehind(by, r) ? 1 : 2);
+  const [ka, kb] = [hard(a, b), hard(b, a)];
+  a.vel = v3(a.vel.x - right.x * s * ka, a.vel.y, a.vel.z - right.z * s * ka);
+  b.vel = v3(b.vel.x + right.x * s * kb, b.vel.y, b.vel.z + right.z * s * kb);
   f.rest = 0.6;
   f.events.push('bump');
 }
@@ -247,7 +264,7 @@ export function stepLocked(f: Fight, riders: [Rider, Rider], fists: [FightInput,
   }
 
   if (f.phase === 'grab') {
-    if (f.t >= FIGHT.grabTime) go(f, 'ready');
+    if (f.t >= f.loose) go(f, 'ready');
   } else if (f.phase === 'ready') {
     const dir = fists[att].press;
     if (dir) {

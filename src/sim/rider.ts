@@ -70,6 +70,7 @@ export interface Rider {
   wax: number; // pushed along
   airbag: number; // puffed up, and the next crash only pops it
   snowed: number; // snow on the face, for show
+  wary: boolean; // hard to sneak up on: a grab from behind is easy to shake off
   popped: boolean; // the airbag just took a crash. stepItems reports it and clears this
 }
 
@@ -148,6 +149,7 @@ export function createRider(): Rider {
     wax: 0,
     airbag: 0,
     snowed: 0,
+    wary: false,
     popped: false,
   };
 }
