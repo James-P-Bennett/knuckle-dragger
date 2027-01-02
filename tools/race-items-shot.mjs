@@ -24,12 +24,12 @@ await page.waitForFunction('window.kd && window.kd.frames() > 5', null, { timeou
 await page.waitForTimeout(1500);
 
 /** A new race, 6 s in, with the player holding kind and one rival ahead on open snow. */
-async function setUp(kind, ahead = 18) {
+async function setUp(kind, ahead = 18, z = 1100) {
   if ((await page.evaluate('kd.stage()')) !== 'gate') await page.keyboard.press('KeyT');
   await page.waitForTimeout(300);
   await page.keyboard.press('Enter');
   await page.waitForFunction("kd.race().phase === 'running'", null, { timeout: 30000 });
-  await page.evaluate(async ({ kind, ahead }) => {
+  await page.evaluate(async ({ kind, ahead, z: from }) => {
     const { height } = kd.land();
     const race = kd.race();
     window.got = [];
@@ -56,14 +56,14 @@ async function setUp(kind, ahead = 18) {
       r.item = null;
     };
     // Everyone else goes far ahead, out of the way and out of range.
-    race.racers.forEach((r, i) => r !== me && r !== it && put(r, -12 + i * 3, 2000));
-    put(me, 0, 1100);
-    put(it, 2, 1100 + ahead);
+    race.racers.forEach((r, i) => r !== me && r !== it && put(r, -12 + i * 3, 3000));
+    put(me, 0, from);
+    put(it, 2, from + ahead);
     race.items.balls.length = race.items.ropes.length = 0;
     me.item = kind;
     me.itemWait = 0;
     got.length = 0;
-  }, { kind, ahead });
+  }, { kind, ahead, z });
   await page.waitForTimeout(250);
   await shot(`${kind}-0-held`);
 }
@@ -71,7 +71,8 @@ const seen = (k) => page.evaluate((k) => got.includes(k.replace(/\bme\b/g, me).r
 const calls = () => page.evaluate(() => [...document.querySelectorAll('.kd-calls .left b')].map((e) => e.textContent).join(', '));
 const until = (k, ms) => page.waitForFunction((k) => got.includes(k.replace(/\bme\b/g, me).replace(/\bit\b/g, it)), k, { timeout: ms, polling: 'raf' }).then(() => true, () => false);
 
-await setUp('snowball');
+// Away from the rolls near z 1100: a low throw can hit the snow there, as it may in the game.
+await setUp('snowball', 18, 1900);
 await page.keyboard.press('KeyE');
 await page.waitForTimeout(150);
 must(await seen('throw me it'), 'E throws the snowball at the rival ahead');
@@ -84,7 +85,7 @@ must(await page.evaluate('kd.race().racers[it].sim.snowed > 0 && kd.race().racer
 
 console.log((await page.evaluate('got')).join(', '));
 
-await setUp('rope');
+await setUp('rope', 18, 1900);
 await page.keyboard.press('KeyE');
 await page.waitForTimeout(250);
 await shot('rope-1-out');
