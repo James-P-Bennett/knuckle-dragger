@@ -99,9 +99,16 @@ describe('what the results say about each rider', () => {
   it('holds together over a whole trick event', () => {
     const race = new Race({ entrants: CAST, player: null, mode: 'tricks', skill: 0.5, closeness: 0, seed: 4 });
     const best = race.racers.map(() => 0);
+    const teeth = race.racers.map(() => TEETH);
     for (let t = 0; t < 300 && race.phase !== 'done'; t += DT) {
       race.step(NO_INPUT, DT);
       for (const r of race.racers) if (r.sim.events.includes('trick')) best[r.index] = Math.max(best[r.index], r.sim.score.last!.points);
+      // One for every hit, and two more for the one that ends it.
+      for (const e of race.events) {
+        if (e.type !== 'fight') continue;
+        if (e.events.includes('hit')) teeth[e.f.attacker === 0 ? e.b : e.a] -= 1;
+        if (e.events.includes('knockdown')) teeth[e.f.loser === 0 ? e.a : e.b] -= 2;
+      }
     }
     const all = race.results();
     expect(all.some((r) => r.crashes > 0)).toBe(true);
@@ -109,7 +116,7 @@ describe('what the results say about each rider', () => {
       expect(r.injuries.length).toBe(r.crashes);
       expect(r.bestTrick?.points ?? 0).toBe(best[r.index]);
       if (r.bestTrick) expect(r.bestTrick.name).not.toBe('');
-      expect(r.teeth).toBe(TEETH);
+      expect(r.teeth).toBe(Math.max(0, teeth[r.index]));
     }
   });
 });
