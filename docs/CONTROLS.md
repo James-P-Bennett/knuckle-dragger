@@ -103,8 +103,8 @@ On a free ride, Enter goes back to the gate at any time.
 | --- | --- |
 | Esc | Ride on |
 | V | Full motion or less motion |
-| H | Show the key hints again from the start |
+| H | Show the key hints again from the start, and ride on |
 
 ## For filming, not for players
 
-F2 goes through three settings: everything on, no key hints, and nothing on the screen at all. Adding `?film=nohelp` or `?film=clean` to the address starts with one of them. Adding `?course=big-mountain` starts on Big Mountain.
+F2 goes through three settings: everything on, no key hints, and nothing on the screen during a run. Adding `?film=nohelp` or `?film=clean` to the address starts with one of them. Adding `?course=big-mountain` starts on Big Mountain.
