@@ -6,6 +6,7 @@
 import type { OutfitId } from '../art/cast';
 import type { Expression, MoveName, PoseName } from '../art/character';
 import type { Dir } from '../sim/fight';
+import type { ItemKind } from '../sim/items';
 import type { Input } from '../sim/rider';
 
 export interface StageRider {
@@ -35,6 +36,14 @@ export interface StageFight {
   b: OutfitId;
   hits?: [number, number]; // landed so far by a and by b. The third one ends it
   blows: Blow[];
+}
+
+/** An item used on this second. Whoever uses it holds it from the start of the scene. */
+export interface StageItem {
+  at: number;
+  by: OutfitId;
+  kind: ItemKind;
+  target?: OutfitId;
 }
 
 /** Something one rider does at a set second. Any mix of these in one cue. */
@@ -89,6 +98,7 @@ export interface StageScene {
   length: number; // seconds
   riders: StageRider[]; // two to eight of them, or one alone
   fights?: StageFight[];
+  items?: StageItem[];
   cues?: Cue[];
   shots: Shot[];
   close?: boolean; // the detailed models, on unless set to false

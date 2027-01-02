@@ -19,7 +19,7 @@ export const RAMPS: StageScene = {
     { at: 0.3, who: 'joe', keys: { trick: 2 }, for: 0.8, face: 'eager' },
   ],
   shots: [
-    { at: 0, name: '11 ramps', from: { z: 4492, x: 0, up: 0.6 }, look: { z: 4478, x: 0, up: 6.4 }, lens: 40 },
+    { at: 0, name: '11 ramps', from: { z: 4492, x: 0, up: 0.6 }, look: { z: 4478, x: 0, up: 7.8 }, lens: 44 },
   ],
 };
 
@@ -27,9 +27,9 @@ export const CABLE: StageScene = {
   id: 'cable',
   name: 'Moss on the lift cable',
   course: 'big-mountain',
-  length: 1.5,
-  riders: [{ who: 'moss', z: 4640, x: -15.8, up: 4.65, speed: 21 }],
-  cues: [{ at: 0, who: 'moss', face: 'stoned' }, { at: 0.75, who: 'moss', face: 'paranoid' }],
+  length: 1,
+  riders: [{ who: 'moss', z: 4638, x: -15.8, up: 4.55, speed: 21 }],
+  cues: [{ at: 0, who: 'moss', face: 'stoned' }, { at: 0.5, who: 'moss', face: 'paranoid' }],
   shots: [
     { at: 0, name: '12 cable', from: { with: 'moss', ahead: 2, x: -4.5, up: 0.7 }, look: 'moss', lookUp: 0.9, lens: 42 },
   ],

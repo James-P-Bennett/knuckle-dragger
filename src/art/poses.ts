@@ -217,6 +217,12 @@ export const POSES = {
     face: 'scream',
     rate: 12,
   },
+  // Yanked along by a rope: arms straight out in front, sitting back against it.
+  towed: {
+    all: { hipY: -0.3, hipZ: -0.3, hipPitch: 22, spinePitch: 14, chestPitch: 6, headPitch: -26, gearPitch: -7, twoHands: 0, ...both({ x: -0.12, y: 0.08, z: 0.96, px: 0.8, py: -0.6, pz: 0, ...FIST, shrug: 12 }), polePitch: 96, poleOut: 6 },
+    face: 'scream',
+    rate: 20,
+  },
   // Flat on the back after a crash or a knockout.
   down: {
     all: { hipY: -0.06, hipPitch: -4, hipZ: 0, spinePitch: -4, chestPitch: -8, headPitch: -10, tumblePitch: -84, rise: -0.53, ...both({ x: 0.9, y: 0.25, z: -0.16, px: 0.2, py: -1, pz: -0.2, ...OPEN, index: 0.25, rest: 0.3 }), polePitch: 10, poleOut: 80, twoHands: 0 },
