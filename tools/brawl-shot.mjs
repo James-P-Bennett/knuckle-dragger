@@ -1,5 +1,5 @@
 // Headless check of fights and items inside a real race, and of the trailer shot: Mabel punches
-// Duke off the First Chair cornice. Usage: on-amd node tools/brawl-shot.mjs [url] [outDir]
+// Duke off the First Chair cornice. Usage: on-amd node tools/brawl-shot.mjs [url] [outDir] [lane]
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
@@ -44,11 +44,13 @@ await page.evaluate(({ z, lane }) => {
     const c = window.kd.place(z);
     Object.assign(r.sim, { grounded: true, rail: null, crashed: 0, pit: null, yaw: 0, ghost: 0 });
     r.sim.pos = { ...c, x: c.x + lane - i * 1.15 };
-    r.sim.vel = { x: 0, y: 0, z: 17 };
+    r.sim.vel = { x: 0, y: 0, z: 36 };
   });
   window.kd.skip(1 / 120);
+  // For the film Duke takes every punch.
+  duke.temper.fists = () => ({ press: null, bail: false });
   window.started = race.startFight(me.index, duke.index);
-}, { z: lip - 110, lane: Number(process.argv[4] ?? -8) });
+}, { z: lip - 100, lane: Number(process.argv[4] ?? -8) });
 must(await page.evaluate('window.started'), 'the grab starts');
 await page.waitForTimeout(50);
 let shots = 0;
@@ -64,9 +66,7 @@ for (let i = 0; i < 900; i++) {
     last = f.phase;
     if (shots < 12) await shot(`1-fight-${String(shots++).padStart(2, '0')}-${f.phase}`);
   }
-  // Keep the last one until the edge is near.
-  const wait = f.hits[0] === 2 && lip - f.z > 24;
-  if (f.phase === 'ready' && f.mine && !wait) await page.keyboard.press(KEYS[['up', 'left', 'down', 'right'][n++ % 4]]);
+  if (f.phase === 'ready' && f.mine && f.t >= 0.2) await page.keyboard.press(KEYS[['up', 'left', 'down', 'right'][n++ % 4]]);
   if (f.phase === 'windup' && !f.mine && f.t > 0.35) await page.keyboard.press(KEYS[f.dir]);
   await page.waitForTimeout(15);
 }
