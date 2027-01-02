@@ -164,6 +164,20 @@ describe('the field', () => {
 });
 
 describe('a trick event', () => {
+  it('makes rivals in a trick event score by the level, and ride no faster for it', () => {
+    const sums = [0.15, 1].map((skill) => {
+      let score = 0;
+      let time = 0;
+      for (const seed of [1, 2]) for (const r of full({ ...base, player: null, mode: 'tricks', skill, seed }).race.results()) {
+        score += r.score;
+        time += r.time!;
+      }
+      return { score, time };
+    });
+    expect(sums[1].score).toBeGreaterThan(sums[0].score * 1.8);
+    expect(Math.abs(sums[1].time / sums[0].time - 1)).toBeLessThan(0.05);
+  });
+
   it('ranks by score, not by time', () => {
     const { race } = full({ ...base, mode: 'tricks' });
     const res = race.results();
@@ -184,6 +198,30 @@ describe('contact', () => {
     expect(race.events.some((e) => e.type === 'bump' && e.a === 0 && e.b === 1 && e.force > 3)).toBe(true);
     expect(b.sim.pos.x - a.sim.pos.x).toBeGreaterThan(1);
     expect(a.sim.vel.x).toBeLessThan(b.sim.vel.x + 0.01);
+  });
+
+  it('moves Moss less than others when the hit comes from behind, and only then', () => {
+    const speed = (wary: boolean, from: number, touch: boolean): number => {
+      const race = started(5);
+      const [a, b] = race.racers;
+      b.who = { ...b.who, weight: a.who.weight };
+      a.sim.wary = false;
+      b.sim.wary = wary;
+      const z = 300;
+      const x = TERRAIN.centerX(z);
+      for (const [r, at, v] of [[a, z + from * (touch ? 1 : 20), 20 - from * 6], [b, z, 20]] as const) {
+        r.sim.pos = { x, y: height(x, at), z: at };
+        r.sim.vel = { x: 0, y: 0, z: v };
+        r.sim.grounded = true;
+      }
+      race.step(NO_INPUT, DT);
+      expect(race.events.some((e) => e.type === 'bump' && e.a === 0 && e.b === 1)).toBe(touch);
+      return b.sim.vel.z;
+    };
+    const gain = (wary: boolean, from: number): number => Math.abs(speed(wary, from, true) - speed(wary, from, false));
+    expect(gain(false, -0.9)).toBeGreaterThan(1);
+    expect(gain(true, -0.9)).toBeLessThan(gain(false, -0.9) * 0.6);
+    expect(gain(true, 0.9)).toBeCloseTo(gain(false, 0.9), 5);
   });
 
   /** Two riders side by side in front of everybody, at the same speed. */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createRider, stepRider } from '../sim/rider';
 import { RAILS, TERRAIN } from '../sim/terrain';
+import { BIG_MOUNTAIN } from './big-mountain';
+import { buildTerrain } from './build';
 import { FIRST_CHAIR } from './first-chair';
 
 const DT = 1 / 120;
@@ -64,5 +66,17 @@ describe('rails on First Chair', () => {
         expect(tries.some((t) => t.caught && t.ridden > 0.6 && !t.crashed)).toBe(true);
       }
     });
+  });
+});
+
+describe('every rail', () => {
+  it.each([FIRST_CHAIR, BIG_MOUNTAIN])('lies above the snow from end to end on $name', (course) => {
+    const t = buildTerrain(course);
+    for (const r of t.rails) for (let i = 0; i + 1 < r.points.length; i++) for (let f = 0; f <= 1; f += 0.25) {
+      const [a, b] = [r.points[i], r.points[i + 1]];
+      const y = a.y + (b.y - a.y) * f;
+      const z = a.z + (b.z - a.z) * f;
+      expect(y - t.height(a.x + (b.x - a.x) * f, z, y), `${r.kind} at ${z.toFixed(0)}`).toBeGreaterThan(0);
+    }
   });
 });

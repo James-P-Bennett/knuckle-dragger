@@ -354,6 +354,36 @@ const kdCourse = {
     wait();
     return (performance.now() - from) / count;
   },
+  /** What each kind of piece adds to one frame from here, in milliseconds, found by leaving it out. */
+  weigh: (count = 40) => {
+    const gl = renderer.getContext();
+    const time = (): number[] => {
+      const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      renderer.render(scene, camera);
+      wait();
+      const from = performance.now();
+      for (let i = 0; i < count; i++) renderer.render(scene, camera);
+      const sent = performance.now();
+      wait();
+      return [(performance.now() - from) / count, (sent - from) / count];
+    };
+    const kinds: Record<string, THREE.Object3D[]> = {};
+    scene.traverseVisible((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const rider = racers.some((r) => r.root === o.parent || r.root.getObjectById(o.id));
+      const name = rider ? 'riders' : nameOf(o) === 'hill' ? (o.parent === scene || o.parent?.parent === world.group ? 'sky' : 'far hills') : nameOf(o);
+      (kinds[name] ??= []).push(o);
+      if (!Array.isArray(o.material) && o.material.userData.thick) (kinds.outlines ??= []).push(o);
+    });
+    const [all, sent] = time();
+    const out: Record<string, number> = { all, sent, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    for (const [k, list] of Object.entries(kinds)) {
+      for (const o of list) o.visible = false;
+      out[k] = all - time()[0];
+      for (const o of list) o.visible = true;
+    }
+    return out;
+  },
   /** Triangles on the way to the card right now, by the piece that holds them. */
   heavy: () => {
     const out: Record<string, number> = {};
