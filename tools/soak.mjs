@@ -44,12 +44,14 @@ await page.evaluate(async () => {
   };
   let race = null;
   let still = [];
+  let posts = [];
   let under = 0;
   let blocked = 0;
   const flat = (v) => Math.hypot(v.x, v.z);
   w.watch = () => {
     race = kd.race();
     still = race.racers.map(() => 0);
+    posts = [];
     w.log = [];
     w.odd = [];
     w.count = {};
@@ -75,8 +77,11 @@ await page.evaluate(async () => {
         if (![s.pos.x, s.pos.y, s.pos.z, s.vel.x, s.vel.y, s.vel.z, s.yaw].every(Number.isFinite)) return spell('nan', id, id);
         const moved = Math.hypot(s.pos.x - before[i].x, s.pos.z - before[i].z);
         if (moved > 3 && moved > flat(s.vel) * dt * 3) tell('jumped', `${id} moved ${moved.toFixed(0)} m in one step at z ${Math.round(before[i].z)}, crashed ${s.crashed.toFixed(1)}`);
-        const idle = r.finishTime === null && flat(s.vel) < 1.2 && !s.pit && !(s.crashed > 0);
-        still[i] = idle ? still[i] + dt : 0;
+        // By ground covered and not by speed: a rider stuck to a wall can still show a speed.
+        if (!posts[i] || Math.hypot(s.pos.x - posts[i].x, s.pos.z - posts[i].z) > 2 || r.finishTime !== null || s.pit || s.crashed > 0) {
+          posts[i] = { ...s.pos };
+          still[i] = 0;
+        } else still[i] += dt;
         if (Math.abs(still[i] - 3) < dt / 2) tell('stuck', `${id} still for 3 s at ${s.pos.x.toFixed(0)}, ${s.pos.z.toFixed(0)}, ${Math.round(s.pos.x - T.centerX(s.pos.z))} m off center`);
         if (!s.pit && s.pos.y < T.height(s.pos.x, s.pos.z, s.pos.y) - 1) spell('under', id, `${id} ${(T.height(s.pos.x, s.pos.z, s.pos.y) - s.pos.y).toFixed(1)} m under the snow`);
         if (Math.abs(s.pos.x - T.centerX(s.pos.z)) > T.halfWidth(s.pos.z) + 15) spell('outside', id, `${id} ${Math.round(s.pos.x - T.centerX(s.pos.z))} m off center`);

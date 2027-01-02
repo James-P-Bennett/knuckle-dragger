@@ -112,6 +112,7 @@ export const TUNE = {
   wall: 1.2, // a step up taller than this stops a rider, anything lower is ridden over
   wallSlope: 2, // and it has to be this steep, rise over run
   wallReach: 0.6, // meters ahead that are checked
+  wallEase: 0.04, // meters a rider is set off a wall they slide along
   fallDepth: 3, // meters below the rim at which a crevasse has won
   fallTime: 1.1, // seconds of falling before being put down on the far side
 };
@@ -243,6 +244,11 @@ function hitWall(r: Rider, from: V3, to: V3, y: number): boolean {
   }
   // Too slow to hurt, or only just back up: slide along it.
   r.vel = v3(r.vel.x + n.x * Math.max(0, into), r.vel.y, r.vel.z + n.z * Math.max(0, into));
+  // And a hair away from it. Where the run bends into a long wall they would stick to it for good.
+  const x = from.x + n.x * TUNE.wallEase;
+  const z = from.z + n.z * TUNE.wallEase;
+  const floor = height(x, z, y);
+  if (r.grounded && Math.abs(floor - from.y) < 0.3 && surfaceAt(x, z, y) !== 'gap') r.pos = v3(x, floor, z);
   return true;
 }
 

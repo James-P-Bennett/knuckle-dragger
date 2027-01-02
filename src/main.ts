@@ -197,7 +197,7 @@ function clearRide(): void {
   safeScore = 0;
   bestAir = 0;
   topSpeed = 0;
-  shake = air01 = fight01 = 0;
+  shake = air01 = fight01 = swing = hidden = 0;
   foe = null;
   camReady = false;
   items = newItemField();
@@ -586,12 +586,46 @@ let air01 = 0;
 let fight01 = 0;
 let foe: Rider | null = null; // the last one fought, kept in the picture while the camera swings back
 let rimY = 0; // camera height before a fall
+let swing = 0; // how far the camera has gone around a slow rider to see them
+let hidden = 0; // seconds something has been in the way
 
 const look = new THREE.Vector3();
 const want = new THREE.Vector3();
 const mid = new THREE.Vector3();
 const back = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+const arm = new THREE.Vector3();
+
+/** With the camera turned this far around the rider, is a tree, a wall or a cliff in the way? */
+function inTheWay(angle: number): boolean {
+  arm.copy(want).sub(look).applyAxisAngle(UP, angle);
+  for (const s of TERRAIN.solidsNear(look.z)) {
+    const k = THREE.MathUtils.clamp(((s.x - look.x) * arm.x + (s.z - look.z) * arm.z) / (arm.x ** 2 + arm.z ** 2), 0, 1);
+    // The branches reach out farther than the part that hurts.
+    const near = Math.hypot(look.x + arm.x * k - s.x, look.z + arm.z * k - s.z) < s.radius + 0.9;
+    if (k > 0.1 && near && look.y + arm.y * k < height(s.x, s.z) + s.size * 3.5) return true;
+  }
+  // A little snow in the way is fine, the camera just goes up. Not over a whole cliff or a roof.
+  for (let k = 0.2; k <= 1; k += 0.1) if (height(look.x + arm.x * k, look.z + arm.z * k) > look.y + (arm.y + 4) * k) return true;
+  return false;
+}
+
+/** A rider who is down or hardly moving may sit right behind a tree or under a cliff. Go around it. */
+function seeSlowRider(speed: number, dt: number): void {
+  const slow = stage !== 'gate' && !rider.pit && speed < 12 && fight01 < 0.1;
+  const bad = slow && inTheWay(swing);
+  hidden = bad ? hidden + dt : 0;
+  if (hidden > 0.25) {
+    const next = [0, 0.6, -0.6, 1.1, -1.1, 1.6, -1.6].find((a) => !inTheWay(a));
+    if (next !== undefined) {
+      swing = next;
+      camReady = false; // cut, or it would fly through the thing it avoids
+    }
+    hidden = 0;
+  } else if (!slow || !inTheWay(0)) swing *= Math.exp(-2.5 * dt);
+  arm.copy(want).sub(look).applyAxisAngle(UP, swing);
+  want.copy(look).add(arm);
+}
 
 /** Every rider in the race, posed by what they pressed on the last step. */
 function drawField(r: Race, dt: number): void {
@@ -647,6 +681,7 @@ function draw(dt: number): void {
   back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
   want.copy(look).addScaledVector(back, -dist);
   want.y += cam.up + (0.7 - cam.up) * fight01;
+  seeSlowRider(speed, dt);
   // Stay above the edge of a crevasse and watch the rider drop into it.
   if (rider.pit) want.copy(look).addScaledVector(camDir, -4).setY(rimY + 3);
   else rimY = camPos.y;
@@ -675,7 +710,7 @@ function draw(dt: number): void {
     camera.position.x += (Math.random() - 0.5) * shake * 0.8;
     camera.position.y += (Math.random() - 0.5) * shake * 0.8;
   }
-  if (!rider.pit) look.addScaledVector(camDir, 6 * (1 - fight01));
+  if (!rider.pit) look.addScaledVector(back.copy(camDir).applyAxisAngle(UP, swing), 6 * (1 - fight01));
   camera.lookAt(look);
   throughWindow(camera, stage === 'gate' ? rider.pos : null);
   const fov = stage === 'gate' ? 50 : cam.fov + (50 - cam.fov) * fight01 + Math.min(cam.open, speed * cam.rate) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
