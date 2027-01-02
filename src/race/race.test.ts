@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { CAST } from '../art/cast';
 import { pilot } from '../course/pilot';
 import { NO_INPUT } from '../sim/rider';
-import { TERRAIN } from '../sim/terrain';
-import { Race, RaceEvent, RaceSetup } from './race';
+import { TERRAIN, height } from '../sim/terrain';
+import { Race, RaceEvent, RaceSetup, TEETH } from './race';
 
 const DT = 1 / 120;
 // Whole races take a while on a busy machine.
@@ -186,33 +186,72 @@ describe('contact', () => {
     expect(a.sim.vel.x).toBeLessThan(b.sim.vel.x + 0.01);
   });
 
-  it('locks a pair, slides them as one, and lets them go', () => {
-    const race = started(6);
+  /** Two riders side by side in front of everybody, at the same speed. */
+  const beside = (race: Race): void => {
     const [a, b] = race.racers;
-    b.sim.pos = { x: a.sim.pos.x + 2, y: a.sim.pos.y, z: a.sim.pos.z };
-    expect(race.lock(0, 1)).toBe(true);
-    expect(race.lock(1, 2)).toBe(false);
-    for (let i = 0; i < 120; i++) race.step(NO_INPUT, DT);
-    expect(a.partner).toBe(1);
-    expect(Math.hypot(a.sim.pos.x - b.sim.pos.x, a.sim.pos.z - b.sim.pos.z)).toBeLessThan(1.6);
-    expect(a.sim.vel.z).toBeCloseTo(b.sim.vel.z, 3);
-    expect(a.sim.vel.z).toBeGreaterThan(5);
-    race.unlock(1);
-    expect(a.partner).toBe(null);
-    expect(b.partner).toBe(null);
+    const x = TERRAIN.centerX(300);
+    a.sim.pos = { x: x - 0.6, y: height(x - 0.6, 300), z: 300 };
+    b.sim.pos = { x: x + 0.6, y: height(x + 0.6, 300), z: 300 };
+    a.sim.vel = { x: 0, y: 0, z: 25 };
+    b.sim.vel = { x: 0, y: 0, z: 25 };
+    a.sim.grounded = b.sim.grounded = true;
+  };
+
+  it('runs a fight to the knockdown, and the loser gets up and finishes', () => {
+    const race = started(6);
+    beside(race);
+    expect(race.startFight(0, 1)).toBe(true);
+    expect(race.startFight(1, 2)).toBe(false);
+    const [a, b] = race.racers;
+    expect([a.partner, b.partner, a.side, b.side]).toEqual([1, 0, 0, 1]);
+    const seen: RaceEvent[] = [];
+    for (let i = 0; i < 120 * 15 && a.fight; i++) {
+      race.step(NO_INPUT, DT);
+      if (a.fight) expect(Math.hypot(a.sim.pos.x - b.sim.pos.x, a.sim.pos.z - b.sim.pos.z)).toBeLessThan(2);
+      seen.push(...race.events);
+    }
+    expect([a.partner, b.partner, a.fight, b.fight]).toEqual([null, null, null, null]);
+    expect(seen.some((e) => e.type === 'fight' && e.events.includes('windup'))).toBe(true);
+    expect(seen.filter((e) => e.type === 'apart')).toHaveLength(1);
+    expect(race.settle()).toBe(true);
+    expect(race.racers.every((r) => r.finishTime !== null)).toBe(true);
   });
 
-  it('breaks the pair when one of them goes down, and the loser gets up and finishes', () => {
-    const race = started(6);
-    race.racers[1].sim.pos = { ...race.racers[0].sim.pos, x: race.racers[0].sim.pos.x + 1 };
-    race.lock(0, 1);
-    race.knockDown(1);
-    expect(race.racers[0].partner).toBe(null);
-    expect(race.racers[1].sim.crashed).toBeGreaterThan(0);
-    const before = race.racers[0].sim.vel.z;
-    race.boost(0, 6);
-    expect(race.racers[0].sim.vel.z).toBeGreaterThan(before + 4);
-    expect(race.settle()).toBe(true);
-    expect(race.racers[1].finishTime).not.toBe(null);
+  it('counts a knockdown once and takes three teeth with the last blow', () => {
+    for (let seed = 1; seed < 20; seed++) {
+      const race = started(6, { seed });
+      beside(race);
+      race.startFight(0, 1);
+      const before = race.racers.map((r) => r.crashes);
+      let hits = [0, 0];
+      let down = -1;
+      while (race.racers[0].fight) {
+        race.step(NO_INPUT, DT);
+        for (const e of race.events) if (e.type === 'down') down = e.who;
+        if (race.racers[0].fight) hits = [...race.racers[0].fight.hits];
+      }
+      if (down !== 0 && down !== 1) continue;
+      const r = race.racers[down];
+      expect(r.crashes).toBe(before[down] + 1);
+      expect(r.injuries[r.injuries.length - 1]).toBe('knockdown');
+      expect(hits[1 - down]).toBe(2);
+      expect(r.teeth).toBe(TEETH - 5);
+      return;
+    }
+    throw new Error('nobody was ever knocked down');
+  });
+
+  it('lets the player grab by steering in, throw, and bail', () => {
+    const race = started(6, { player: 0 });
+    beside(race);
+    const me = race.player!;
+    race.step({ ...NO_INPUT, steer: -1 }, DT);
+    expect(me.fight?.attacker).toBe(me.side);
+    for (let i = 0; i < 90; i++) race.step(NO_INPUT, DT);
+    if (!me.fight) return; // shaken off, which is fine
+    race.step(NO_INPUT, DT, { item: false, fist: { press: 'up', bail: false } });
+    expect(me.fight.phase).toBe('windup');
+    race.step(NO_INPUT, DT, { item: false, fist: { press: null, bail: true } });
+    expect(me.fight).toBe(null);
   });
 });

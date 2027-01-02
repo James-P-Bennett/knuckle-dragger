@@ -5,16 +5,22 @@
 //   race.standings                 // live order, best first
 //   race.events                    // what happened in the last step
 //
-// The fight system comes in through bump events, lock, unlock, knockDown and boost.
+// A race also hands out items from the crates and runs every fight: see loot.ts for who gets what,
+// temper.ts for what rivals do with it, and sim/items.ts and sim/fight.ts for what it does to people.
 
 import type { CastMember } from '../art/cast';
 import { addMeter, crashScore } from '../sim/combo';
+import { FIGHT, Fight, FightEvent, FightInput, NO_FIGHT_INPUT, newFight, startGrab, stepLocked, tryGrab } from '../sim/fight';
+import { ITEM, ItemEvent, ItemField, ItemKind, newItemField, stepItems, useItem } from '../sim/items';
 import { Input, NO_INPUT, Rider, TUNE, createRider, hitSolid, setDown, stepRider } from '../sim/rider';
 import { START_SLOTS, Solid, TERRAIN, height, rescueAt, rng, surfaceAt, treesNear } from '../sim/terrain';
 import { newAirTrick } from '../sim/tricks';
 import { clamp, smooth } from '../sim/vec';
 import { Brain } from './brain';
+import { CrateField } from './crates';
+import { LOOT, aimAhead, bandOf, drawItem, toGap } from './loot';
 import { Personality, personalityOf } from './personality';
+import { Scene, Temper, habitsOf } from './temper';
 
 export type Mode = 'race' | 'tricks';
 export type Phase = 'countdown' | 'running' | 'done';
@@ -27,6 +33,14 @@ export interface RaceSetup {
   closeness: number; // 0 rivals ignore the player, 1 they work hard to stay near
   seed: number;
   countdown?: number; // seconds
+  items?: boolean; // crates on the course, on if left out. Trick events never have them
+  fights?: boolean; // riders can grab each other, on if left out
+}
+
+/** The player's keys besides the riding. */
+export interface Act {
+  item: boolean; // only on the step E goes down
+  fist: FightInput;
 }
 
 /** What put a rider down: one entry for every crash. */
@@ -58,7 +72,14 @@ export interface Racer {
   bestTrick: BestTrick | null;
   teeth: number;
   partner: number | null; // who they are locked together with
+  fight: Fight | null; // the fight they are in
+  side: 0 | 1; // which of the two in that fight they are
   spark: number; // seconds before another bump with anyone counts
+  item: ItemKind | null; // what they hold
+  itemWait: number; // seconds until it can be used
+  mercy: number; // seconds in which nothing can hit them
+  fought: number; // when their last fight ended
+  temper: Temper;
 }
 
 export type RaceEvent =
@@ -69,6 +90,9 @@ export type RaceEvent =
   | { type: 'pass'; who: number; place: number } // the player gained or lost a place
   | { type: 'down'; who: number } // knocked down by someone
   | { type: 'apart'; a: number; b: number; why: 'released' | 'crash' }
+  | { type: 'crate'; who: number; item: ItemKind }
+  | ({ kind: ItemEvent['type']; type: 'item' } & Pick<ItemEvent, 'by' | 'target'>)
+  | { type: 'fight'; a: number; b: number; f: Fight; events: FightEvent[] } // a is side 0 of the fight
   | { type: 'finish'; who: number; place: number }
   | { type: 'done' };
 
@@ -88,6 +112,8 @@ export interface Result {
 const BODY = 0.55; // radius of a rider in a bump, in meters
 const GRID = 20; // meters between the time marks used for gaps
 const STUCK = 5; // seconds without progress before a rival is set back on the course
+const CALM = 5; // seconds after the gate opens in which nobody can be grabbed
+const REST = 28; // seconds after a fight in which no rival goes for that rider
 const WAIT = 45; // seconds the clock runs on after the player is down
 
 /** How much of the best possible speed the event asks of the field. */
@@ -130,6 +156,13 @@ export class Race {
   private readonly progress: { z: number; time: number }[];
   private readonly ease: number[];
   private readonly sims: Rider[];
+  /** Snowballs and ropes in the air. */
+  readonly items: ItemField = newItemField();
+  /** The crates, or null when there are none. Hand crates.open to world.crates. */
+  readonly crates: CrateField | null;
+  private readonly bouts = new Map<number, Fight>(); // one for every two riders who have met
+  private readonly luck: () => number;
+  private playerAimed = -Infinity; // when a rival last aimed an item at the player
   private order = 0;
   private counted = Infinity; // the last number called out
   private playerPlace = 0;
@@ -138,6 +171,8 @@ export class Race {
     const field = pickField(setup.entrants, setup.player, START_SLOTS.length, setup.seed);
     this.playerIndex = setup.player === null ? null : field.indexOf(setup.entrants[setup.player]);
     this.countdown = setup.countdown ?? 3;
+    this.luck = rng(setup.seed * 6151 + 29);
+    this.crates = setup.mode === 'race' && setup.items !== false ? new CrateField(TERRAIN.crates) : null;
     const hunger = setup.mode === 'tricks' ? 1 : 0;
     // The player starts in the middle of the gate, the rest fill up from the left.
     const middle = field.length >> 1;
@@ -167,7 +202,14 @@ export class Race {
         bestTrick: null,
         teeth: TEETH,
         partner: null,
+        fight: null,
+        side: 0,
         spark: 0,
+        item: null,
+        itemWait: 0,
+        mercy: 0,
+        fought: -Infinity,
+        temper: new Temper(habitsOf(member.id), setup.seed * 211 + index * 23 + 5, setup.skill),
       };
     });
     this.standings = [...this.racers];
@@ -186,7 +228,7 @@ export class Race {
     return this.playerIndex === null ? null : this.racers[this.playerIndex];
   }
 
-  step(input: Input, dt: number): void {
+  step(input: Input, dt: number, act?: Act): void {
     this.events.length = 0;
     if (this.phase === 'countdown') {
       this.countdown -= dt;
@@ -201,9 +243,12 @@ export class Race {
       return;
     }
     this.time += dt;
-    for (const r of this.racers) this.drive(r, input, dt);
+    const fist = act?.fist ?? NO_FIGHT_INPUT;
+    for (const r of this.racers) this.drive(r, input, dt, fist);
+    for (const r of this.racers) this.after(r);
+    for (const r of this.racers) if (r.fight && r.side === 0) this.judge(r.fight, r, this.racers[r.partner!]);
     this.bumps(dt);
-    this.holdPairs();
+    this.useItems(act?.item ?? false, dt);
     this.rank();
     if (this.phase === 'running' && this.isOver()) {
       this.phase = 'done';
@@ -217,14 +262,28 @@ export class Race {
     return p !== null && p.finishTime !== null && this.time > p.finishTime + WAIT;
   }
 
-  private drive(r: Racer, input: Input, dt: number): void {
+  /** Move a rider one step, or a locked pair when the first of the two comes up. */
+  private drive(r: Racer, input: Input, dt: number, fist: FightInput): void {
+    r.mercy = Math.max(0, r.mercy - dt);
+    if (!r.fight) {
+      r.lastInput = this.inputFor(r, input, dt);
+      stepRider(r.sim, r.lastInput, dt);
+      return;
+    }
+    r.lastInput = NO_INPUT;
+    if (r.side !== 0) return;
+    const o = this.racers[r.partner!];
+    const fists = [r, o].map((q) => (q.isPlayer ? fist : q.temper.fists(r.fight!, q.side))) as [FightInput, FightInput];
+    stepLocked(r.fight, [r.sim, o.sim], fists, dt);
+  }
+
+  /** Everything to note about a rider once they have moved. */
+  private after(r: Racer): void {
     const s = r.sim;
-    r.lastInput = this.inputFor(r, input, dt);
-    stepRider(s, r.lastInput, dt);
     if (s.events.includes('crash') || s.events.includes('fell')) {
       r.crashes++;
-      r.injuries.push(causeOf(s));
-      if (r.partner !== null) this.part(r, 'crash');
+      // A knockdown throws one of the two, and only that one is down because of it.
+      r.injuries.push(r.fight?.events.includes('knockdown') ? 'knockdown' : causeOf(s));
     }
     const trick = s.events.includes('trick') ? s.score.last : null;
     if (trick && trick.points > (r.bestTrick?.points ?? 0)) r.bestTrick = { name: trick.name, points: trick.points };
@@ -245,7 +304,6 @@ export class Race {
   }
 
   private inputFor(r: Racer, input: Input, dt: number): Input {
-    if (r.partner !== null) return NO_INPUT;
     if (r.finishTime !== null) return r.brain.cruise(r.sim, (r.index - (this.racers.length - 1) / 2) * 4.5);
     if (r.isPlayer) return input;
     if (this.time < r.who.reaction) return NO_INPUT;
@@ -253,6 +311,7 @@ export class Race {
       r.sim,
       {
         others: this.sims,
+        prey: this.hunt(r, dt),
         effort: fieldEffort(this.setup.skill) + this.follow(r, dt),
         hunger: this.setup.mode === 'tricks' ? 1 : 0,
         leading: r.place === 1,
@@ -304,11 +363,13 @@ export class Race {
   private bumps(dt: number): void {
     const list = this.racers;
     for (const r of list) r.spark = Math.max(0, r.spark - dt);
+    for (const f of this.bouts.values()) if (f.phase === 'apart') f.rest = Math.max(0, f.rest - dt);
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i];
         const b = list[j];
         if (a.partner === j) continue;
+        if (this.grab(a, b)) continue;
         const dx = b.sim.pos.x - a.sim.pos.x;
         const dz = b.sim.pos.z - a.sim.pos.z;
         const d2 = dx * dx + dz * dz;
@@ -352,74 +413,167 @@ export class Race {
     r.sim.vel.z += vz;
   }
 
-  // ---------- the way in for fights ----------
+  // ---------- fights ----------
 
-  /**
-   * Lock two riders together. Both lose their controls and slide as one until unlock, or until
-   * either of them crashes, which sends an 'apart' event with why set to 'crash'.
-   */
-  lock(a: number, b: number): boolean {
-    const ra = this.racers[a];
-    const rb = this.racers[b];
-    if (a === b || ra.partner !== null || rb.partner !== null) return false;
-    if (ra.sim.crashed > 0 || rb.sim.crashed > 0 || ra.sim.rail || rb.sim.rail) return false;
-    if (ra.finishTime !== null || rb.finishTime !== null) return false;
-    ra.partner = b;
-    rb.partner = a;
-    for (const r of [ra, rb]) {
-      r.sim.charge = 0;
-      r.sim.air = newAirTrick();
-    }
+  /** The fight between these two, with the player first if it is one of them. */
+  private bout(a: Racer, b: Racer): { f: Fight; pair: [Racer, Racer] } {
+    const pair: [Racer, Racer] = b.isPlayer || (!a.isPlayer && b.index < a.index) ? [b, a] : [a, b];
+    const key = pair[0].index * this.racers.length + pair[1].index;
+    let f = this.bouts.get(key);
+    if (!f) this.bouts.set(key, (f = newFight()));
+    return { f, pair };
+  }
+
+  private canGrab(a: Racer, b: Racer): boolean {
+    return this.setup.fights !== false && this.time > CALM && a.partner === null && b.partner === null && a.finishTime === null && b.finishTime === null;
+  }
+
+  /** Whom a rival may go for. Nobody is dragged from one fight into the next. */
+  private openTo(r: Racer, target: number): boolean {
+    const t = this.racers[target];
+    if (!this.canGrab(r, t) || t.sim.crashed > 0 || t.sim.ghost > 0 || this.bout(r, t).f.rest > 0) return false;
+    return this.time > t.fought + REST;
+  }
+
+  /** Two riders side by side: does one steer into the other? */
+  private grab(a: Racer, b: Racer): boolean {
+    if (!this.canGrab(a, b)) return false;
+    if (Math.abs(a.sim.pos.z - b.sim.pos.z) > FIGHT.reach || Math.abs(a.sim.pos.x - b.sim.pos.x) > FIGHT.reach) return false;
+    const { f, pair } = this.bout(a, b);
+    // Rivals steer hard all day long without meaning anything by it.
+    const means = (r: Racer, o: Racer): Input => (r.isPlayer || r.temper.prey === o.index ? r.lastInput : NO_INPUT);
+    if (!tryGrab(f, [pair[0].sim, pair[1].sim], [means(pair[0], pair[1]), means(pair[1], pair[0])])) return false;
+    this.lock(f, pair);
     return true;
   }
 
-  unlock(who: number): void {
-    const r = this.racers[who];
-    if (r.partner !== null) this.part(r, 'released');
+  /** Lock two riders together, whatever is between them. The rope does this, and so can a test or a film. */
+  startFight(attacker: number, target: number): boolean {
+    const a = this.racers[attacker];
+    const b = this.racers[target];
+    if (a === b || !this.canGrab(a, b)) return false;
+    const { f, pair } = this.bout(a, b);
+    if (!startGrab(f, [pair[0].sim, pair[1].sim], pair[0] === a ? 0 : 1)) return false;
+    this.lock(f, pair);
+    return true;
   }
 
-  private part(r: Racer, why: 'released' | 'crash'): void {
-    const o = this.racers[r.partner!];
-    r.partner = null;
-    o.partner = null;
-    // They start apart, so letting go is not a bump of its own.
-    r.spark = o.spark = 0.5;
-    this.events.push({ type: 'apart', a: r.index, b: o.index, why });
+  private lock(f: Fight, pair: [Racer, Racer]): void {
+    pair.forEach((r, i) => {
+      r.fight = f;
+      r.side = i as 0 | 1;
+      r.partner = pair[1 - i].index;
+      r.sim.air = newAirTrick();
+      r.temper.fightStarts(f.attacker === i, this.time);
+    });
+    // Nobody is reeled in by two people at once.
+    const both = [pair[0].index, pair[1].index];
+    this.items.ropes = this.items.ropes.filter((q) => !both.includes(q.by) && !both.includes(q.target));
+    this.events.push({ type: 'fight', a: both[0], b: both[1], f, events: [...f.events] });
   }
 
-  /** Keep each locked pair side by side, moving as one. */
-  private holdPairs(): void {
-    for (const a of this.racers) {
-      if (a.partner === null || a.partner < a.index) continue;
-      const b = this.racers[a.partner];
-      const wa = a.who.weight / (a.who.weight + b.who.weight);
-      const pa = a.sim.pos;
-      const pb = b.sim.pos;
-      const vel = {
-        x: a.sim.vel.x * wa + b.sim.vel.x * (1 - wa),
-        y: a.sim.vel.y * wa + b.sim.vel.y * (1 - wa),
-        z: a.sim.vel.z * wa + b.sim.vel.z * (1 - wa),
-      };
-      const mid = { x: pa.x * wa + pb.x * (1 - wa), z: pa.z * wa + pb.z * (1 - wa) };
-      const side = pa.x <= pb.x ? 1 : -1;
-      const reach = BODY * 1.9;
-      for (const [r, off] of [[a, -side * reach * (1 - wa)], [b, side * reach * wa]] as const) {
-        const s = r.sim;
-        s.vel = { ...vel };
-        // Ease into place, so grabbing on does not teleport anyone.
-        s.pos.x += (mid.x + off - s.pos.x) * 0.12;
-        s.pos.z += (mid.z - s.pos.z) * 0.12;
-        const floor = height(s.pos.x, s.pos.z);
-        if (s.grounded || s.pos.y < floor) s.pos.y = floor;
-      }
+  /** What the step that just ran did to a locked pair. */
+  private judge(f: Fight, a: Racer, b: Racer): void {
+    if (!f.events.length) return;
+    this.events.push({ type: 'fight', a: a.index, b: b.index, f, events: [...f.events] });
+    if (f.events.includes('hit')) this.loseTeeth((f.attacker === 0 ? b : a).index);
+    if (f.events.includes('knockdown')) {
+      const [loser, winner] = f.loser === 0 ? [a, b] : [b, a];
+      this.loseTeeth(loser.index, 2);
+      loser.temper.hurtBy(winner.index, this.time);
+      this.events.push({ type: 'down', who: loser.index });
     }
+    if (f.phase !== 'apart') return;
+    for (const r of [a, b]) {
+      r.fight = null;
+      r.partner = null;
+      // They start apart, so letting go is not a bump of its own.
+      r.spark = 0.5;
+      r.mercy = LOOT.mercy;
+      r.fought = this.time;
+    }
+    const crash = f.events.includes('knockdown') || f.events.includes('pileUp');
+    this.events.push({ type: 'apart', a: a.index, b: b.index, why: crash ? 'crash' : 'released' });
+  }
+
+  // ---------- items ----------
+
+  private sceneFor(r: Racer): Scene {
+    return {
+      riders: this.sims,
+      who: r.index,
+      time: this.time,
+      section: TERRAIN.sectionAt(r.sim.pos.z),
+      leader: this.standings[0].index,
+      open: (i) => this.openTo(r, i),
+      fair: (i) => this.mayHit(r.index, i) && (!this.racers[i].isPlayer || this.time > this.playerAimed + LOOT.spare),
+    };
+  }
+
+  /** Whom this rival is after, for the brain to ride at. */
+  private hunt(r: Racer, dt: number): Rider | null {
+    if (this.setup.fights === false) return null;
+    r.temper.hunt(this.sceneFor(r), dt);
+    return r.temper.prey === null ? null : this.sims[r.temper.prey];
+  }
+
+  /** May this rider be hurt by an item at this moment? */
+  private mayHit(_by: number, target: number): boolean {
+    const t = this.racers[target];
+    const s = t.sim;
+    if (t.mercy > 0 || t.partner !== null || t.finishTime !== null || s.crashed > 0 || s.ghost > 0 || s.pit) return false;
+    return toGap(s.pos.z) > Math.hypot(s.vel.x, s.vel.z) * LOOT.brink;
+  }
+
+  private useItems(pressed: boolean, dt: number): void {
+    if (!this.crates) return;
+    stepItems(this.items, this.sims, dt, (by, target) => this.mayHit(by, target));
+    for (const r of this.racers) {
+      r.itemWait = Math.max(0, r.itemWait - dt);
+      if (!r.item || r.itemWait > 0 || r.partner !== null || r.finishTime !== null) continue;
+      if (r.isPlayer) {
+        if (pressed) this.use(r, r.item, this.playerAim(r, r.item));
+        continue;
+      }
+      const go = r.temper.useNow(r.item, this.sceneFor(r));
+      if (go) this.use(r, r.item, go.target);
+    }
+    for (const e of this.items.events) {
+      this.events.push({ type: 'item', kind: e.type, by: e.by, target: e.target });
+      if (e.target === null || e.target === e.by) continue;
+      const t = this.racers[e.target];
+      if (e.type === 'splat' || e.type === 'pop') {
+        t.mercy = LOOT.mercy;
+        t.temper.hurtBy(e.by, this.time);
+      } else if (e.type === 'reeled') this.startFight(e.by, e.target);
+    }
+    for (const { who } of this.crates.step(this.sims, dt, (i) => this.racers[i].item === null && this.racers[i].finishTime === null)) {
+      const r = this.racers[who];
+      r.item = drawItem(bandOf(r.place, r.gap), this.luck());
+      r.itemWait = LOOT.flip;
+      this.events.push({ type: 'crate', who, item: r.item });
+    }
+  }
+
+  /** The nearest rider ahead who can be hit, or failing that the nearest one. */
+  private playerAim(r: Racer, kind: ItemKind): number | null {
+    if (kind !== 'snowball' && kind !== 'rope') return null;
+    const range = kind === 'rope' ? ITEM.rope.range : ITEM.ball.range;
+    const fair = aimAhead(this.sims, r.index, range, 0, (i) => this.mayHit(r.index, i));
+    return fair ?? (kind === 'rope' ? null : aimAhead(this.sims, r.index, range, 0, () => true));
+  }
+
+  private use(r: Racer, kind: ItemKind, target: number | null): void {
+    if (!useItem(this.items, kind, this.sims, r.index, target)) return;
+    r.item = null;
+    if (!r.isPlayer && target === this.playerIndex && target !== null) this.playerAimed = this.time;
   }
 
   /** Put a rider on the snow, as if they had crashed. keep is the share of speed left. */
   knockDown(who: number, keep = 0.4, seconds = TUNE.crashTime): void {
     const r = this.racers[who];
     const s = r.sim;
-    if (r.partner !== null) this.part(r, 'released');
+    if (r.fight) this.letGo(r);
     s.vel = { x: s.vel.x * keep, y: s.vel.y * keep, z: s.vel.z * keep };
     s.crashed = seconds;
     s.struck = false;
@@ -434,6 +588,17 @@ export class Race {
     r.crashes++;
     r.injuries.push('knockdown');
     this.events.push({ type: 'down', who });
+  }
+
+  /** End a fight from outside, with nobody hurt. */
+  private letGo(r: Racer): void {
+    const f = r.fight!;
+    f.phase = 'apart';
+    f.rest = FIGHT.rest;
+    f.events = ['split'];
+    const o = this.racers[r.partner!];
+    if (r.side === 0) this.judge(f, r, o);
+    else this.judge(f, o, r);
   }
 
   /** A blow to the mouth. Fights call this, nothing else costs teeth. */

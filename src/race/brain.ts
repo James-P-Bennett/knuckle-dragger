@@ -25,6 +25,7 @@ export interface Situation {
   effort: number; // share of the best tucked speed the rider tries to hold, before personality
   hunger: number; // 0 rides for time, 1 rides for points
   leading: boolean;
+  prey?: Rider | null; // somebody to ride into and grab
 }
 
 interface AirPlan {
@@ -243,7 +244,8 @@ export class Brain {
     const far = clamp(speed * 2.2, 30, 95);
     this.solids.length = 0;
     for (let b = z + 10; b < z + far + 30; b += 60) for (const o of TERRAIN.solidsNear(b)) this.solids.push(o);
-    const goal = this.goalAt(z + ahead, speed);
+    const prey = s.prey ?? null;
+    const goal = prey ? { x: prey.pos.x - TERRAIN.centerX(prey.pos.z), pull: 1.2 } : this.goalAt(z + ahead, speed);
     const w = TERRAIN.halfWidth(z + ahead) - WALL + 2;
     // Crevasses ahead that no ramp is about to carry the rider over.
     const t = this.plan[this.next];
@@ -273,7 +275,7 @@ export class Brain {
       for (const d of open) if (surfaceAt(TERRAIN.centerX(z + d) + at(d), z + d) === 'gap') cost += 25 * (1.3 - d / far);
       for (const d of solid) if (TERRAIN.barrierAt(TERRAIN.centerX(z + d) + at(d), z + d)) cost += 25 * (1.3 - d / far);
       for (const o of s.others) {
-        if (o === r) continue;
+        if (o === r || o === prey) continue;
         const d = o.pos.z - z;
         if (d < -2 || d > 32) continue;
         // Only riders being caught matter.
@@ -328,6 +330,7 @@ export class Brain {
     // On the big mountain speed lost in a drop is missed for the rest of it, so sitting up costs twice.
     const asked = TERRAIN.course.look ? 1 - (1 - s.effort) * 0.65 : s.effort;
     const effort = asked + this.who.pace + this.mood + (s.leading ? this.who.leadPace : 0);
+    if (s.prey) return this.chase(r, s.prey, steer, speed);
     const pace = effort >= 1 ? Infinity : Math.max(bestSpeed(z), carried(z)) * effort;
     const full = Math.hypot(speed, r.vel.y);
     const travel = Math.atan2(r.vel.x, r.vel.z);
@@ -339,6 +342,15 @@ export class Brain {
       brake: astray > 0.6 && speed > 20,
       jump: this.crouch(r, t, speed),
     };
+  }
+
+  /** Get beside somebody, then lean in hard. */
+  private chase(r: Rider, prey: Rider, steer: number, speed: number): Input {
+    const dz = prey.pos.z - r.pos.z;
+    const dx = prey.pos.x - r.pos.x;
+    const close = Math.abs(dz) < 3 && Math.abs(dx) < 3.2;
+    const faster = speed - Math.hypot(prey.vel.x, prey.vel.z);
+    return { ...NO_INPUT, steer: close ? (dx > 0 ? -1 : 1) : steer, tuck: dz > 0.5 && faster < 6, brake: dz < -0.8 && faster > -3 };
   }
 
   /** Hold the crouch into a lip or a rail, and let go at the right moment. */
