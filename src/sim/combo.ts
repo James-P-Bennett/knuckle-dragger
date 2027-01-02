@@ -94,11 +94,16 @@ export function bank(s: Score, events: EventSink): void {
   events.push('banked');
 }
 
-export function crashScore(s: Score, events: EventSink): void {
+/** The running chain is gone, and nothing else. */
+export function dropChain(s: Score, events: EventSink): void {
   if (s.pot > 0) events.push('lost');
   s.pot = 0;
   s.mult = 0;
   s.clock = 0;
+}
+
+export function crashScore(s: Score, events: EventSink): void {
+  dropChain(s, events);
   if (s.lit > 0) events.push('unlit');
   s.meter = Math.max(0, s.meter - COMBO.crashMeter);
   s.lit = 0;
