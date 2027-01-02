@@ -227,14 +227,31 @@ function hitWall(r: Rider, from: V3, to: V3, y: number): boolean {
   const gx = height(to.x - e, to.z, y) - height(to.x + e, to.z, y);
   const gz = height(to.x, to.z - e, y) - height(to.x, to.z + e, y);
   const flat = Math.hypot(r.vel.x, r.vel.z);
-  const n = Math.hypot(gx, gz) > 0.01 ? norm(v3(gx, 0, gz)) : v3(-r.vel.x / flat, 0, -r.vel.z / flat);
-  const into = -(r.vel.x * n.x + r.vel.z * n.z);
-  r.pos = v3(from.x, r.grounded ? from.y : y, from.z);
+  const square = v3(-r.vel.x / flat, 0, -r.vel.z / flat);
+  let n = Math.hypot(gx, gz) > 0.01 ? norm(v3(gx, 0, gz)) : square;
+  let into = -(r.vel.x * n.x + r.vel.z * n.z);
+  // Never below the snow they came from, or someone falling along a wall falls for good.
+  r.pos = v3(from.x, r.grounded ? from.y : Math.max(y, height(from.x, from.z, from.y)), from.z);
   if (surfaceAt(from.x, from.z, y) === 'gap') {
     // Short of the far side. Nobody climbs out of there.
     fall(r);
     r.struck = true;
     return true;
+  }
+  // A hair away from it. Where the run bends into a long wall they would stick to it for good.
+  const x = from.x + n.x * TUNE.wallEase;
+  const z = from.z + n.z * TUNE.wallEase;
+  const floor = height(x, z, y);
+  if (r.grounded && Math.abs(floor - from.y) < 0.3 && surfaceAt(x, z, y) !== 'gap') r.pos = v3(x, floor, z);
+  const slid = v3(r.vel.x + n.x * Math.max(0, into), r.vel.y, r.vel.z + n.z * Math.max(0, into));
+  // At the end of something long the ground can seem to drop to the side only. If sliding that way
+  // still runs into it, this is the front of it.
+  const k = flat > 0 ? Math.hypot(to.x - from.x, to.z - from.z) / flat : 0;
+  const on = v3(r.pos.x + slid.x * k, r.pos.y, r.pos.z + slid.z * k);
+  const blocked = wallAhead(r.pos, on, r.pos.y);
+  if (into <= 5 && blocked) {
+    n = square;
+    into = flat;
   }
   if (into > 5 && r.crashed <= 0 && r.ghost <= 0) {
     const fallSpeed = r.grounded ? 0 : Math.min(0, r.vel.y);
@@ -243,12 +260,14 @@ function hitWall(r: Rider, from: V3, to: V3, y: number): boolean {
     return true;
   }
   // Too slow to hurt, or only just back up: slide along it.
-  r.vel = v3(r.vel.x + n.x * Math.max(0, into), r.vel.y, r.vel.z + n.z * Math.max(0, into));
-  // And a hair away from it. Where the run bends into a long wall they would stick to it for good.
-  const x = from.x + n.x * TUNE.wallEase;
-  const z = from.z + n.z * TUNE.wallEase;
-  const floor = height(x, z, y);
-  if (r.grounded && Math.abs(floor - from.y) < 0.3 && surfaceAt(x, z, y) !== 'gap') r.pos = v3(x, floor, z);
+  if (n === square) {
+    r.vel = v3(0, r.vel.y, 0);
+    return true;
+  }
+  r.vel = slid;
+  // Carry on along it, or whoever is pulled against a wall all the time never gets anywhere.
+  const under = height(on.x, on.z, r.pos.y);
+  if (!blocked && surfaceAt(on.x, on.z, r.pos.y) !== 'gap' && (!r.grounded || Math.abs(under - r.pos.y) < 0.5)) r.pos = v3(on.x, r.grounded ? under : Math.max(r.pos.y, under), on.z);
   return true;
 }
 

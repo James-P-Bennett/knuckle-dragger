@@ -118,3 +118,29 @@ describe('sliding along a long wall', () => {
     loadCourse(COURSES['first-chair']);
   });
 });
+
+describe('riding into the ends of walls', () => {
+  it('nobody falls through the world or stays in one place on Big Mountain', () => {
+    loadCourse(COURSES['big-mountain']);
+    // The rock spine in Tall Timber and the shed in the Scrap Yard.
+    for (const [from, to] of [[1100, 1280], [4560, 4700]]) {
+      for (let z = from; z < to; z += 12) {
+        for (const lane of [-12, -10, 10, 12]) {
+          const r = createRider();
+          const x = centerX(z) + lane;
+          r.pos = { x, y: height(x, z), z };
+          r.vel = { x: 0, y: 0, z: 20 };
+          let under = 0;
+          for (let i = 0; i < 120 * 6; i++) {
+            stepRider(r, { ...NO_INPUT, tuck: true }, DT);
+            under = !r.pit && r.pos.y < height(r.pos.x, r.pos.z, r.pos.y) - 1 ? under + DT : 0;
+            if (under > 0.5) break;
+          }
+          expect(under, `under the snow from z ${z} lane ${lane}`).toBeLessThan(0.5);
+          expect(r.pos.z, `stuck from z ${z} lane ${lane}`).toBeGreaterThan(z + 5);
+        }
+      }
+    }
+    loadCourse(COURSES['first-chair']);
+  });
+});
