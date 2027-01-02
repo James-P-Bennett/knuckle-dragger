@@ -204,8 +204,9 @@ describe('contact', () => {
     const speed = (wary: boolean, from: number, touch: boolean): number => {
       const race = started(5);
       const [a, b] = race.racers;
-      b.who = { ...b.who, wary, weight: a.who.weight };
-      a.who = { ...a.who, wary: false };
+      b.who = { ...b.who, weight: a.who.weight };
+      a.sim.wary = false;
+      b.sim.wary = wary;
       const z = 300;
       const x = TERRAIN.centerX(z);
       for (const [r, at, v] of [[a, z + from * (touch ? 1 : 20), 20 - from * 6], [b, z, 20]] as const) {

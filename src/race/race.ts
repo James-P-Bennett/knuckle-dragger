@@ -10,7 +10,7 @@
 
 import type { CastMember } from '../art/cast';
 import { addMeter, crashScore } from '../sim/combo';
-import { FIGHT, Fight, FightEvent, FightInput, NO_FIGHT_INPUT, newFight, startGrab, stepLocked, tryGrab } from '../sim/fight';
+import { FIGHT, Fight, FightEvent, FightInput, NO_FIGHT_INPUT, newFight, startGrab, stepLocked, tryGrab, fromBehind, isWary } from '../sim/fight';
 import { ITEM, ItemEvent, ItemField, ItemKind, newItemField, stepItems, useItem } from '../sim/items';
 import { Input, NO_INPUT, Rider, TUNE, createRider, hitSolid, setDown, stepRider } from '../sim/rider';
 import { START_SLOTS, Solid, TERRAIN, height, rescueAt, rng, surfaceAt, treesNear } from '../sim/terrain';
@@ -118,12 +118,6 @@ const CALM = 5; // seconds after the gate opens in which nobody can be grabbed
 const REST = 28; // seconds after a fight in which no rival goes for that rider
 const WAIT = 60; // seconds the clock runs on after the player is down
 
-/** Is the first one coming at the other from the back? Straight beside them does not count. */
-const behind = (r: Rider, of: Rider): boolean => {
-  const [x, z] = [of.pos.x - r.pos.x, of.pos.z - r.pos.z];
-  return x * of.vel.x + z * of.vel.z > 0.5 * Math.hypot(x, z) * Math.hypot(of.vel.x, of.vel.z);
-};
-
 /** How big rivals go in a trick event: small tricks on Easy, everything they have on Brutal. */
 export const daringAt = (skill: number): number => (skill < 0.45 ? Math.max(0.1, 1 + (skill - 0.45) * 2.6) : 1 + (skill - 0.45) * 1.65);
 const TRICK_PACE = 0.45;
@@ -193,6 +187,7 @@ export class Race {
     this.racers = field.map((member, index) => {
       const slot = START_SLOTS[rest.indexOf(index)];
       const sim = createRider();
+      sim.wary = isWary(member.id);
       sim.pos = { x: slot.x, y: height(slot.x, slot.z), z: slot.z };
       sim.yaw = slot.yaw;
       const who = personalityOf(member);
@@ -285,7 +280,7 @@ export class Race {
     r.lastInput = NO_INPUT;
     if (r.side !== 0) return;
     const o = this.racers[r.partner!];
-    const fists = [r, o].map((q) => (q.isPlayer ? fist : q.temper.fists(r.fight!, q.side))) as [FightInput, FightInput];
+    const fists = [r, o].map((q) => (q.isPlayer ? fist : q.temper.fists(r.fight!, q.side, q.sim))) as [FightInput, FightInput];
     stepLocked(r.fight, [r.sim, o.sim], fists, dt);
   }
 
@@ -394,8 +389,8 @@ export class Race {
         const nx = d > 1e-4 ? dx / d : 1;
         const nz = d > 1e-4 ? dz / d : 0;
         let share = b.who.weight / (a.who.weight + b.who.weight); // how much of it a takes
-        if (a.who.wary && behind(b.sim, a.sim)) share *= WARY;
-        else if (b.who.wary && behind(a.sim, b.sim)) share = 1 - (1 - share) * WARY;
+        if (a.sim.wary && fromBehind(b.sim, a.sim)) share *= WARY;
+        else if (b.sim.wary && fromBehind(a.sim, b.sim)) share = 1 - (1 - share) * WARY;
         const overlap = 2 * BODY - d;
         this.push(a, -nx * overlap * share, -nz * overlap * share);
         this.push(b, nx * overlap * (1 - share), nz * overlap * (1 - share));
