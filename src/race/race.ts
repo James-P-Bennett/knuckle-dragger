@@ -111,11 +111,22 @@ export interface Result {
 }
 
 const BODY = 0.55; // radius of a rider in a bump, in meters
+const WARY = 0.35; // how much of a hit from behind someone wary still takes
 const GRID = 20; // meters between the time marks used for gaps
 const STUCK = 5; // seconds without progress before a rival is set back on the course
 const CALM = 5; // seconds after the gate opens in which nobody can be grabbed
 const REST = 28; // seconds after a fight in which no rival goes for that rider
 const WAIT = 60; // seconds the clock runs on after the player is down
+
+/** Is the first one coming at the other from the back? Straight beside them does not count. */
+const behind = (r: Rider, of: Rider): boolean => {
+  const [x, z] = [of.pos.x - r.pos.x, of.pos.z - r.pos.z];
+  return x * of.vel.x + z * of.vel.z > 0.5 * Math.hypot(x, z) * Math.hypot(of.vel.x, of.vel.z);
+};
+
+/** How big rivals go in a trick event: small tricks on Easy, everything they have on Brutal. */
+export const daringAt = (skill: number): number => (skill < 0.45 ? Math.max(0.1, 1 + (skill - 0.45) * 2.6) : 1 + (skill - 0.45) * 1.65);
+const TRICK_PACE = 0.45;
 
 /** How much of the best possible speed the event asks of the field. */
 export const fieldEffort = (skill: number): number => 0.77 + 0.26 * clamp(skill, 0, 1);
@@ -174,7 +185,7 @@ export class Race {
     this.countdown = setup.countdown ?? 3;
     this.luck = rng(setup.seed * 6151 + 29);
     this.crates = setup.mode === 'race' && setup.items !== false ? new CrateField(TERRAIN.crates) : null;
-    const hunger = setup.mode === 'tricks' ? 1 : 0;
+    const hunger = setup.mode === 'tricks' ? Math.min(1.2, daringAt(setup.skill)) : 0;
     // The player starts in the middle of the gate, the rest fill up from the left.
     const middle = field.length >> 1;
     const rest = field.map((_, i) => i).filter((i) => i !== this.playerIndex);
@@ -308,13 +319,16 @@ export class Race {
     if (r.finishTime !== null) return r.brain.cruise(r.sim, (r.index - (this.racers.length - 1) / 2) * 4.5);
     if (r.isPlayer) return input;
     if (this.time < r.who.reaction) return NO_INPUT;
+    const tricks = this.setup.mode === 'tricks';
     return r.brain.think(
       r.sim,
       {
         others: this.sims,
         prey: this.hunt(r, dt),
-        effort: fieldEffort(this.setup.skill) + this.follow(r, dt),
-        hunger: this.setup.mode === 'tricks' ? 1 : 0,
+        // In a trick event the level shows in the tricks and not in the speed.
+        effort: tricks ? fieldEffort(TRICK_PACE) : fieldEffort(this.setup.skill) + this.follow(r, dt),
+        hunger: tricks ? 1 : 0,
+        daring: tricks ? daringAt(this.setup.skill) : 1,
         leading: r.place === 1,
       },
       dt,
@@ -379,7 +393,9 @@ export class Race {
         const d = Math.sqrt(d2);
         const nx = d > 1e-4 ? dx / d : 1;
         const nz = d > 1e-4 ? dz / d : 0;
-        const share = b.who.weight / (a.who.weight + b.who.weight); // how much of it a takes
+        let share = b.who.weight / (a.who.weight + b.who.weight); // how much of it a takes
+        if (a.who.wary && behind(b.sim, a.sim)) share *= WARY;
+        else if (b.who.wary && behind(a.sim, b.sim)) share = 1 - (1 - share) * WARY;
         const overlap = 2 * BODY - d;
         this.push(a, -nx * overlap * share, -nz * overlap * share);
         this.push(b, nx * overlap * (1 - share), nz * overlap * (1 - share));

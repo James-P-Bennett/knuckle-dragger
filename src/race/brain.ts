@@ -25,6 +25,7 @@ export interface Situation {
   effort: number; // share of the best tucked speed the rider tries to hold, before personality
   hunger: number; // 0 rides for time, 1 rides for points
   leading: boolean;
+  daring?: number; // how big they go in a trick event, 1 is the usual
   prey?: Rider | null; // somebody to ride into and grab
 }
 
@@ -377,7 +378,7 @@ export class Brain {
     if (this.swapAt <= 0 && Math.abs(g.balance) < 0.3) {
       // A key has to come up again before it counts as a new press.
       if (this.swapAt > -0.06) trick = [KEY_J, KEY_K, KEY_L][Math.floor(g.meters) % 3];
-      else this.swapAt = 0.7 + (1 - this.who.flair * (0.5 + 0.5 * s.hunger)) * 2.5 + this.random() * 0.5;
+      else this.swapAt = 0.7 + (1 - this.who.flair * (0.5 + 0.5 * s.hunger) * Math.min(1, s.daring ?? 1)) * 2.5 + this.random() * 0.5;
       if (this.who.flair < 0.2) trick = 0;
     }
     return { ...NO_INPUT, steer: clamp(-g.balance * 5, -1, 1), trick };
@@ -386,17 +387,20 @@ export class Brain {
   private planAir(r: Rider, s: Situation, left: number): AirPlan {
     const { flair, slips } = this.who;
     const plan: AirPlan = { halves: 0, spinSide: this.random() < 0.5 ? -1 : 1, flips: 0, flipSide: this.random() < 0.5 ? -1 : 1, keys: 0, grabUntil: 0.42, useSuper: false, armed: false };
-    const nerve = clamp(flair + s.hunger * 0.25 * (0.3 + flair), 0, 1);
+    const daring = s.daring ?? 1;
+    const nerve = clamp((flair + s.hunger * 0.25 * (0.3 + flair)) * daring, 0, Math.max(1, daring));
     // Seconds kept in hand. Bold riders cut it fine.
     const spare = left - (0.5 - nerve * 0.22);
     if (spare < 0.35) return plan;
-    if (r.score.lit > 0 && flair > 0.3 && spare > 0.9) {
+    if (r.score.lit > 0 && flair > 0.3 && spare > 0.9 && daring > 0.5) {
       plan.useSuper = true;
       plan.grabUntil = 0.5;
       return plan;
     }
+    // The boldest never settle for a small one.
+    const low = clamp((daring - 1) * 0.7, 0, 0.7);
     const most = Math.floor((spare * TRICK.spinRate) / Math.PI);
-    if (this.random() < 0.25 + nerve * 0.7) plan.halves = Math.min(most, 1 + Math.floor(this.random() * (1 + nerve * 5)));
+    if (this.random() < 0.25 + nerve * 0.7) plan.halves = Math.min(most, 1 + Math.floor((low + (1 - low) * this.random()) * (1 + nerve * 5)));
     if (this.random() < nerve * 0.75) plan.flips = Math.min(Math.floor((spare * TRICK.flipRate) / (Math.PI * 2)), 1 + Math.floor(this.random() * (0.5 + nerve * 1.5)));
     if (this.random() < 0.45 + nerve * 0.5) {
       const grabs = [KEY_J, KEY_K, KEY_L, KEY_J | KEY_K, KEY_K | KEY_L, KEY_J | KEY_L];

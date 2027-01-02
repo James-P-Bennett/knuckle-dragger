@@ -15,6 +15,7 @@ export interface Personality {
   elbows: number; // 0..1, how little they care about riding close to others
   weight: number; // in a bump, the light one moves
   leadPace: number; // extra effort while in first
+  wary: boolean; // hard to sneak up on, so a hit from behind moves them less
 }
 
 export function personalityOf(c: CastMember): Personality {
@@ -28,6 +29,7 @@ export function personalityOf(c: CastMember): Personality {
     elbows: c.fight / 5,
     weight: (BUILD[c.id] ?? 1) * c.look.height,
     leadPace: 0,
+    wary: c.id === 'moss',
   };
   // The few things a cast card says about riding that the numbers do not.
   if (c.id === 'brayden') p.reaction = 0.05;
