@@ -260,7 +260,7 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Pro
         const high = t.baseHeight(x(0), z) - foot;
         const whole = tall[0] * size;
         const rows = Math.max(1, Math.ceil((high + 2.5 - whole) / (whole * 0.75)) + 1);
-        for (let r = 0; r < rows; r++) lone(x(d - 3 - r * 0.6), foot + (rows === 1 ? Math.min(-1, high - 0.4 - whole) : -1.5 + ((high + 1.1 - whole) * r) / (rows - 1)), z + (jig(i, r + 3) - 0.5) * 4, side, (jig(i, r + side) - 0.5) * 0.7, size);
+        for (let r = 0; r < rows; r++) lone(x(d - 3.7 - r * 0.6), foot + (rows === 1 ? Math.min(-1, high - 0.4 - whole) : -1.5 + ((high + 1.1 - whole) * r) / (rows - 1)), z + (jig(i, r + 3) - 0.5) * 4, side, (jig(i, r + side) - 0.5) * 0.7, size);
       }
       z += 8 * size;
     }

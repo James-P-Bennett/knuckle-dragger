@@ -221,11 +221,11 @@ function cornices(t: Terrain, snow: THREE.Material): THREE.Group {
       return [t.centerX(z) + xr, t.baseHeight(t.centerX(z) + xr, z), z];
     };
     for (const s of [-1, 1]) {
-      const [x, y, z] = spot(open + s * 13, 3);
+      const [x, y, z] = spot(open + s * 15.5, 3);
       gear.push(...marker(x, y, z, s));
       const stop = s < 0 ? lo : hi;
       let last: THREE.Vector3 | null = null;
-      for (let xr = open + s * 16, k = 0; (stop - xr) * s > 0; xr += s * 3.5, k++) {
+      for (let xr = open + s * 18.5, k = 0; (stop - xr) * s > 0; xr += s * 3.5, k++) {
         const [px, py, pz] = spot(xr, 4);
         gear.push(tube(0.07, 0.06, 1.9, 6, px, py - 0.3, pz, k % 2 ? RED : DARK));
         const p = v(px, py + 1.2, pz);

@@ -179,6 +179,8 @@ export const AIR_MAIL: Piece = {
     { from: 1370, to: 1550, side: 1, out: 9, height: 30 },
   ],
 
+  // On the way to the two big jumps.
+  views: [{ x: 0, z: 490, halfWidth: 34, length: 70 }, { x: 0, z: 1120, halfWidth: 34, length: 120 }],
   stands: [
     { x: 31, z: 150, count: 5, spread: 3 },
     { x: 25, z: 520, count: 6, spread: 5 },

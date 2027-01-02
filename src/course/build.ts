@@ -561,6 +561,11 @@ export function buildTerrain(course: Course): Terrain {
     }
   }
 
+  // Taken out afterwards, so every other tree and rock stays where it was.
+  const views = course.views ?? [];
+  const seen = (s: Solid): boolean => views.some((v) => s.z > v.z && s.z < v.z + v.length && Math.abs(s.x - line.at(s.z) - v.x) < v.halfWidth);
+  if (views.length) trees.splice(0, trees.length, ...trees.filter((s) => !seen(s)));
+
   const rocks: Solid[] = [];
   for (const s of course.rocks) {
     rocks.push({ x: line.at(s.z) + s.x, z: s.z, radius: s.radius, size: s.radius * 0.3 });

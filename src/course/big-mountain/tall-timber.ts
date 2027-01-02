@@ -81,6 +81,8 @@ export const TALL_TIMBER: Piece = {
     { from: 250, to: 600, side: 1, out: 6, height: 30 },
     { from: 690, to: 880, side: 1, out: 6, height: 28 },
   ],
+  // Where the run splits, and under the cornice where it meets again.
+  views: [{ x: 0, z: 165, halfWidth: 34, length: 70 }, { x: 0, z: 630, halfWidth: 34, length: 140 }],
   stands: [
     { x: 16, z: 40, count: 6, spread: 4 },
     { x: -17, z: 70, count: 5, spread: 4 },

@@ -248,6 +248,8 @@ export interface Course {
   moods?: Mood[];
   kickers: Kicker[];
   stands: Stand[];
+  /** Patches kept free of trees, so the chase camera sees the big moments. */
+  views?: IcePatch[];
   rocks: RockSpec[];
   rails: RailSpec[];
   cliffs?: Cliff[];

@@ -119,7 +119,9 @@ export const FIRST_CHAIR_TOP: Piece = {
     { kind: 'log', x: 13, z: 200, length: 44, height: 0.9, endX: 10, rideOn: true, natural: 'ice' },
     { kind: 'log', x: -15, z: 785, length: 40, height: 0.9, endX: -11, rideOn: true, natural: 'tree' },
   ],
-  crowds: [{ x: 25, z: 672, halfWidth: 4, length: 20, count: 26 }],
+  // Around the cornice.
+  views: [{ x: 0, z: 560, halfWidth: 40, length: 190 }],
+  crowds: [{ x: 39, z: 672, halfWidth: 3, length: 20, count: 26 }],
   fences: [
     { from: -10, to: 170, side: -1 },
     { from: -10, to: 170, side: 1 },
