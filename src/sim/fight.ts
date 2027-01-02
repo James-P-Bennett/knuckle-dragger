@@ -86,28 +86,46 @@ function rightOf(r: Rider): V3 {
 
 const canFight = (r: Rider): boolean => r.grounded && !r.rail && r.crashed <= 0 && r.ghost <= 0 && !r.finished;
 
-/** Did they just run into each other, and who grabbed whom? Steering into the other rider is the grab. */
-function bump(f: Fight, riders: [Rider, Rider], inputs: [Input, Input]): void {
-  const [a, b] = riders;
-  const d = v3(b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z);
-  if (f.rest > 0 || len(d) > FIGHT.reach || Math.abs(a.pos.y - b.pos.y) > 1.5 || !canFight(a) || !canFight(b)) return;
-  const right = rightOf(a);
-  const s = dot(d, right) >= 0 ? 1 : -1;
-  const aIn = inputs[0].steer === s;
-  const bIn = inputs[1].steer === -s;
-  if (!aIn && !bIn) {
-    // Only a knock. Both slide apart.
-    a.vel = v3(a.vel.x - right.x * s * 2, a.vel.y, a.vel.z - right.z * s * 2);
-    b.vel = v3(b.vel.x + right.x * s * 2, b.vel.y, b.vel.z + right.z * s * 2);
-    f.rest = 0.6;
-    f.events.push('bump');
-    return;
-  }
-  f.side = s;
-  f.attacker = aIn ? 0 : 1;
+/** Close enough to lay hands on each other, and both free to. */
+function touching(f: Fight, [a, b]: [Rider, Rider]): boolean {
+  if (f.phase !== 'apart' || f.rest > 0 || !canFight(a) || !canFight(b)) return false;
+  return Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) <= FIGHT.reach && Math.abs(a.pos.y - b.pos.y) <= 1.5;
+}
+
+/** +1 when the second rider is to the right of the first. */
+function sideOf([a, b]: [Rider, Rider]): 1 | -1 {
+  return dot(v3(b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z), rightOf(a)) >= 0 ? 1 : -1;
+}
+
+/** Lock the two together, with nothing asked about reach or steering. False when either cannot fight now. */
+export function startGrab(f: Fight, riders: [Rider, Rider], attacker: Side): boolean {
+  if (f.phase !== 'apart' || !canFight(riders[0]) || !canFight(riders[1])) return false;
+  f.events.length = 0;
+  f.side = sideOf(riders);
+  f.attacker = attacker;
   f.hits = [0, 0];
   go(f, 'grab');
   f.events.push('grab');
+  return true;
+}
+
+/** Riders within reach: whoever steers hard into the other has grabbed them. Moves nobody. */
+export function tryGrab(f: Fight, riders: [Rider, Rider], inputs: [Input, Input]): boolean {
+  if (!touching(f, riders)) return false;
+  const s = sideOf(riders);
+  const aIn = inputs[0].steer * s > 0.9;
+  if (!aIn && inputs[1].steer * -s <= 0.9) return false;
+  return startGrab(f, riders, aIn ? 0 : 1);
+}
+
+/** Only a knock. Both slide apart. */
+function bump(f: Fight, [a, b]: [Rider, Rider]): void {
+  const right = rightOf(a);
+  const s = sideOf([a, b]);
+  a.vel = v3(a.vel.x - right.x * s * 2, a.vel.y, a.vel.z - right.z * s * 2);
+  b.vel = v3(b.vel.x + right.x * s * 2, b.vel.y, b.vel.z + right.z * s * 2);
+  f.rest = 0.6;
+  f.events.push('bump');
 }
 
 /**
@@ -146,18 +164,23 @@ function slide(f: Fight, riders: [Rider, Rider], dt: number): boolean {
   return true;
 }
 
-/** Advance both riders by one step, fighting or not. Events since the last step are in f.events. */
+/**
+ * Advance two riders who have the hill to themselves, fighting or not. Events since the last step
+ * are in f.events. A race steps its own riders and uses tryGrab, startGrab and stepLocked.
+ */
 export function stepPair(f: Fight, riders: [Rider, Rider], inputs: [Input, Input], fists: [FightInput, FightInput], dt: number): void {
+  if (locked(f)) return stepLocked(f, riders, fists, dt);
+  f.events.length = 0;
+  f.rest = Math.max(0, f.rest - dt);
+  stepRider(riders[0], inputs[0], dt);
+  stepRider(riders[1], inputs[1], dt);
+  if (!tryGrab(f, riders, inputs) && touching(f, riders)) bump(f, riders);
+}
+
+/** Advance a locked pair by one step. Steps both riders, and clears f.events first. */
+export function stepLocked(f: Fight, riders: [Rider, Rider], fists: [FightInput, FightInput], dt: number): void {
   f.events.length = 0;
   f.t += dt;
-  if (f.phase === 'apart') {
-    f.rest = Math.max(0, f.rest - dt);
-    stepRider(riders[0], inputs[0], dt);
-    stepRider(riders[1], inputs[1], dt);
-    bump(f, riders, inputs);
-    return;
-  }
-
   const held = slide(f, riders, dt);
   const [a, b] = riders;
   // The mountain does not wait. A tree takes both of them, and a real jump breaks the grip.

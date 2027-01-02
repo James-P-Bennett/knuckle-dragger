@@ -3,6 +3,7 @@
 
 import { COURSE_LENGTH, HALF_WIDTH, RUNOUT, Solid, centerX, height, normal, rescueAt, surfaceAt, treesNear } from './terrain';
 import { Score, addTrick, bank, crashScore, newScore, stepScore } from './combo';
+import { ITEM } from './items';
 import { GRIND, Grind, grindRail, scoreGrind, startGrind, stepGrind } from './grind';
 import { getRails, nearestRail, railAt } from './rails';
 import { AirTrick, Landing, MOVES, TRICK, judge, newAirTrick, offBy, scoreAir, stepAirTrick } from './tricks';
@@ -65,6 +66,11 @@ export interface Rider {
   flipHeld: number; // seconds the current flip key has been down
   late: number; // seconds left in which a jump just past the lip still counts
   score: Score;
+  // What items do to a rider. Seconds left, 0 when off.
+  wax: number; // pushed along
+  airbag: number; // puffed up, and the next crash only pops it
+  snowed: number; // snow on the face, for show
+  popped: boolean; // the airbag just took a crash. stepItems reports it and clears this
 }
 
 /** Every number that shapes the feel lives here, so tuning is one place. */
@@ -99,6 +105,7 @@ export const TUNE = {
   landImpact: 0.12, // speed lost per m/s of hard impact
   crashTime: 1.25,
   crashKeep: 0.35,
+  lieTime: 0.6, // seconds a rider thrown through the air stays down after coming back to the snow
   ghostTime: 1.5,
   getUpSpeed: 8, // the least speed a rider gets going again with
   bodyRadius: 0.45,
@@ -137,6 +144,10 @@ export function createRider(): Rider {
     flipHeld: 0,
     late: 0,
     score: newScore(),
+    wax: 0,
+    airbag: 0,
+    snowed: 0,
+    popped: false,
   };
 }
 
@@ -144,9 +155,9 @@ export function forward(r: Rider): V3 {
   return v3(Math.sin(r.yaw), 0, Math.cos(r.yaw));
 }
 
-/** Put a rider on the snow. They keep this share of their speed. */
+/** Put a rider on the snow, airbag or not. They keep this share of their speed. */
 export function wipeOut(r: Rider, keep: number): void {
-  crash(r, keep);
+  goDown(r, keep);
 }
 
 /** A rider carried into the air by something else starts a fresh, empty air. */
@@ -165,7 +176,22 @@ export function hitSolid(r: Rider): Solid | null {
   return null;
 }
 
-function crash(r: Rider, keep: number): void {
+/** A crash, unless there is an airbag to take it. True when the rider went down. */
+function crash(r: Rider, keep: number): boolean {
+  if (r.airbag <= 0) {
+    goDown(r, keep);
+    return true;
+  }
+  r.airbag = 0;
+  r.popped = true;
+  r.charge = 0;
+  r.late = 0;
+  r.air = newAirTrick();
+  r.ghost = Math.max(r.ghost, ITEM.airbag.ghost); // so the same tree cannot hit twice
+  return false;
+}
+
+function goDown(r: Rider, keep: number): void {
   r.vel = scale(r.vel, keep);
   r.crashed = TUNE.crashTime;
   r.struck = false;
@@ -212,8 +238,7 @@ function hitWall(r: Rider, from: V3, to: V3, y: number): boolean {
   if (into > 5 && r.crashed <= 0 && r.ghost <= 0) {
     const fallSpeed = r.grounded ? 0 : Math.min(0, r.vel.y);
     r.vel = v3(n.x * into * 0.2, fallSpeed, n.z * into * 0.2);
-    crash(r, 1);
-    r.struck = true;
+    r.struck = crash(r, 1);
     return true;
   }
   // Too slow to hurt, or only just back up: slide along it.
@@ -366,6 +391,8 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
     loss += TUNE.scrub * slip * speed;
     if (inp.brake) loss += TUNE.brake;
     speed = Math.max(0, speed - loss * dt);
+    // Wax pushes less and less toward its top speed, and never holds anyone back who is faster.
+    if (r.wax > 0 && r.crashed <= 0) speed += ITEM.wax.push * clamp((ITEM.wax.top - speed) / ITEM.wax.fade, 0, 1) * dt;
     r.vel = scale(dir, speed);
   }
   if (speed < 4 && (inp.tuck || inp.steer !== 0) && !inp.brake) {
@@ -622,9 +649,16 @@ function collide(r: Rider): void {
       r.pos.z = t.z + (dz / d) * reach;
       const speed = len(r.vel);
       if (speed > 5) {
+        const from = r.vel;
         r.vel = scale(v3(dx / d, 0, dz / d), speed * 0.25);
-        crash(r, 1);
-        r.struck = true;
+        r.struck = crash(r, 1);
+        if (!r.struck) {
+          // The airbag rolls around the trunk and on down the hill.
+          const side = from.x * dz - from.z * dx > 0 ? 1 : -1;
+          r.pos.x = t.x + (from.z / speed) * side * -reach;
+          r.pos.z = t.z + (from.x / speed) * side * reach;
+          r.vel = scale(from, ITEM.airbag.keep);
+        }
       }
     }
   }
@@ -642,10 +676,14 @@ function collide(r: Rider): void {
 export function stepRider(r: Rider, input: Input, dt: number): void {
   r.events.length = 0;
   r.time += dt;
+  r.wax = Math.max(0, r.wax - dt);
+  r.airbag = Math.max(0, r.airbag - dt);
+  r.snowed = Math.max(0, r.snowed - dt);
   if (r.pit) return stepFall(r, dt);
   let inp = input;
   if (r.crashed > 0) {
-    r.crashed -= dt;
+    // Nobody is back on their feet before they have hit the ground.
+    r.crashed = r.grounded ? r.crashed - dt : Math.max(r.crashed - dt, TUNE.lieTime);
     if (r.crashed <= 0) {
       r.ghost = TUNE.ghostTime;
       if (r.grounded) getUp(r);
