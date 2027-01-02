@@ -246,6 +246,15 @@ const kdCourse = {
     still = { x: a, y: height(a, z) + h, z, tx: b, ty: height(b, toZ) + toH, tz: toZ };
   },
   follow: () => void (still = null),
+  /** Three riders on the podium, seen by its camera. */
+  podium: () => {
+    const p = TERRAIN.podium!;
+    setCrowd(true);
+    goTo(p.z - 90);
+    paused = true;
+    for (const s of p.steps) Object.assign(racers[s.place - 1].sim, { pos: { x: s.x, y: s.y, z: s.z }, vel: { x: 0, y: 0, z: 0 }, yaw: s.yaw });
+    still = { ...p.camera, tx: p.look.x, ty: p.look.y, tz: p.look.z };
+  },
   sections: () => TERRAIN.course.sections.map((s, i, all) => ({ ...s, end: all[i + 1]?.z ?? TERRAIN.course.length })),
   /** Milliseconds the graphics card needs for one frame from here, averaged over many. */
   cost: (m: 'old' | 'new', count = 60) => {

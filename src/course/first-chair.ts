@@ -242,6 +242,8 @@ export const FIRST_CHAIR: Course = {
     { from: 4180, to: 4960, x: -58, endX: -62 },
   ],
 
+  podium: { x: 0, z: 5082 },
+
   startSlots: 8,
   slotSpacing: 3.4,
 };

@@ -262,6 +262,8 @@ export interface Course {
   /** Where a line of pennants hangs across the run. */
   pennants?: number[];
   crates?: CrateSpec[];
+  /** Where the three steps stand, past where the riders stop. They face up the slope. */
+  podium?: { x: number; z: number };
   edges?: EdgeSpec[];
   fog: FogZone[];
   sections: Section[];

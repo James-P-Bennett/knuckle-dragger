@@ -40,6 +40,7 @@ export function join(whole: Whole, pieces: Piece[]): Course {
     for (const key of ['kickers', 'stands', 'rocks', 'decks', 'ice', 'landmarks', 'blocks', 'crowds', 'scenery', 'moods', 'markers', 'crates'] as const) (out[key] as unknown[]).push(...at<{ z: number }>(p[key]));
     for (const key of ['walls', 'fog', 'fences', 'lifts', 'caves'] as const) (out[key] as unknown[]).push(...span<{ from: number; to: number }>(p[key]));
     out.rails.push(...at(p.rails));
+    if (p.podium) out.podium = { ...p.podium, z: p.podium.z + z };
     out.pennants!.push(...(p.pennants ?? []).map((q) => q + z));
     out.line.push(...p.line.filter((q, i) => i > 0 || z === 0).map((q) => ({ z: q.z + z, x: q.x + x })));
     x += p.line[p.line.length - 1].x;

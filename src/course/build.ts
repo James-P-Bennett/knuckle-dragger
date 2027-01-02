@@ -44,6 +44,21 @@ export interface CrateSpot {
 /** Crates in a row, meters between two of them, and how far their middles hang over the snow. */
 export const CRATES = { row: 5, apart: 3.2, up: 1.15 };
 
+/** The steps of a podium, in meters. */
+export const PODIUM = { width: 2.2, depth: 2.2, tall: [1.3, 0.95, 0.65], camera: 13 };
+
+/** The podium past the finish: first, second and third place, all facing up the slope. */
+export interface Podium {
+  x: number;
+  y: number; // the snow under the middle step
+  z: number;
+  /** In order of place. Feet go at x, y, z and the rider faces yaw. */
+  steps: { place: number; x: number; y: number; z: number; yaw: number }[];
+  /** Clear snow in front for a camera, at eye height, looking at the riders' chests. */
+  camera: { x: number; y: number; z: number };
+  look: { x: number; y: number; z: number };
+}
+
 export interface StartSlot {
   x: number;
   z: number;
@@ -62,6 +77,7 @@ export interface Terrain {
   checkpoints: Checkpoint[];
   startSlots: StartSlot[];
   crates: CrateSpot[];
+  podium: Podium | null;
   finishZ: number;
   centerX(z: number): number;
   centerSlope(z: number): number;
@@ -589,6 +605,15 @@ export function buildTerrain(course: Course): Terrain {
     return best;
   }
 
+  function podiumAt(xr: number, z: number): Podium {
+    const x = line.at(z) + xr;
+    const y = baseHeight(x, z);
+    // Seen from up the slope, second place is on the left and third on the right.
+    const steps = [0, 1, -1].map((side, i) => ({ place: i + 1, x: x + side * PODIUM.width, y: y + PODIUM.tall[i], z, yaw: Math.PI }));
+    const cz = z - PODIUM.camera;
+    return { x, y, z, steps, camera: { x, y: baseHeight(x, cz) + 1.6, z: cz }, look: { x, y: y + 2, z } };
+  }
+
   const solidBuckets = new Map<number, Solid[]>();
   for (const s of [...trees, ...rocks, ...towers]) {
     const key = Math.floor(s.z / BUCKET);
@@ -629,6 +654,7 @@ export function buildTerrain(course: Course): Terrain {
   return {
     course,
     crates,
+    podium: course.podium ? podiumAt(course.podium.x, course.podium.z) : null,
     kickers: course.kickers,
     trees,
     rocks,

@@ -93,8 +93,12 @@ export const LAST_CALL: Piece = {
     { x: 32.7, z: 504, halfWidth: 0.9, length: 58, count: 62 },
     { x: -52, z: 850, halfWidth: 6, length: 130, count: 260, tiers: 6 },
     { x: 52, z: 850, halfWidth: 6, length: 130, count: 260, tiers: 6 },
+    // Around the podium.
+    { x: -17, z: 1280, halfWidth: 5, length: 14, count: 34 },
+    { x: 17, z: 1280, halfWidth: 5, length: 14, count: 34 },
   ],
-  scenery: [{ kind: 'screen', x: 0, z: 1230 }],
+  scenery: [{ kind: 'screen', x: 0, z: 1318 }],
+  podium: { x: 0, z: 1284 },
   fences: [
     { from: 800, to: 1160, side: -1 },
     { from: 800, to: 1160, side: 1 },

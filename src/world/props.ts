@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Solid, Terrain } from '../course/build';
 import { box, copies, hullOf, inked, ink, merge, paint, painted, place, signTexture, tube } from './kit';
 import { comicUnlit, twin } from './comic';
+import { putPodium } from './podium';
 import { SNOW_INK, SUN, shadowGeometry } from './snow';
 
 const RED = 0xe2232e;
@@ -323,6 +324,8 @@ export function buildGates(t: Terrain): THREE.Group {
     }
     group.add(inked(merge(parts), 0.06));
   }
+  const steps = putPodium(t, true, (geo) => inked(geo, 0.04));
+  if (steps) group.add(steps);
   return group;
 }
 

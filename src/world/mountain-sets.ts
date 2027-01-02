@@ -7,6 +7,7 @@ import type { Block, Cave, Crowd, Deck, Scenery } from '../course/format';
 import { box, hullOf, merge, paint, place, signTexture, tube } from './kit';
 import { banner, byChunk, drawn, feather, iced, jig, many, mast, pen } from './mountain-props';
 import { Sheet, skylights } from './mountain-snow';
+import { putPodium } from './podium';
 
 const WHITE = 0xf4f8ff;
 const TIMBER = 0x9a6a3f;
@@ -655,6 +656,8 @@ export function buildSets(t: Terrain, snow: THREE.Material): Sets {
     }
   }
   for (const d of (c.decks ?? []).filter((q) => q.built)) pieces.push(trestle(t, d));
+  const steps = putPodium(t, false, (geo) => drawn(geo, 0.02));
+  if (steps) pieces.push(steps);
   const people = crowds(t);
   take(people.still);
   // Tall flags beside everyone who watches.
