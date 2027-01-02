@@ -396,7 +396,9 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
     r.vel = scale(dir, speed);
   }
   if (speed < 4 && (inp.tuck || inp.steer !== 0) && !inp.brake) {
-    r.vel = add(r.vel, scale(f, TUNE.push * dt));
+    // Enough to walk up a ramp face as well, or a rider who stops there never gets off it.
+    r.vel = add(r.vel, scale(f, (TUNE.push + TUNE.gravity * Math.max(0, f.y)) * dt));
+    speed = len(r.vel);
   }
 
   // A flip key held since before the crouch is only a tuck or a brake.

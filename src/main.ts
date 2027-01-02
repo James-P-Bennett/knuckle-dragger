@@ -17,7 +17,7 @@ import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
-import { RaceTalk } from './audio/voice';
+import { RaceTalk, type Speaker } from './audio/voice';
 import { runScreen } from './ui/run-screen';
 import { throughWindow } from './ui/select';
 import { PlayerSound } from './game-audio';
@@ -194,6 +194,7 @@ function clearRide(): void {
   bestAir = 0;
   topSpeed = 0;
   shake = air01 = fight01 = 0;
+  foe = null;
   camReady = false;
   items = newItemField();
   holding = null;
@@ -215,6 +216,7 @@ function openGate(go = false): void {
     v.label('', camera, false);
     v.ch.hold('gate', true);
   });
+  fightView.heal(field);
   clearRide();
   stage = 'gate';
   raceHud.showGate(CAST[castIndex], level, mode);
@@ -310,6 +312,18 @@ interface Rival { member: CastMember; sim: Rider; view: RiderView; brain: Sparri
 let rival: Rival | null = null;
 let fight = newFight();
 const fightView = new FightView(sound.audio);
+/** A fight between two racers, a being the first of the pair. */
+const boutOf = (r: Race, a: number, b: number, f: Fight): Bout => {
+  const [p, q] = [r.racers[a], r.racers[b]];
+  return { f, views: [field[p.entrant], field[q.entrant]], riders: [p.sim, q.sim], names: [firstName(p.member), firstName(q.member)], me: p.isPlayer ? 0 : q.isPlayer ? 1 : null };
+};
+/** The fight the player is in, in a race or sparring, or null. */
+function myBout(): Bout | null {
+  const me = race?.player;
+  if (!me) return rival && locked(fight) ? sparring() : null;
+  if (!me.fight || me.partner === null) return null;
+  return me.side === 0 ? boutOf(race!, me.index, me.partner, me.fight) : boutOf(race!, me.partner, me.index, me.fight);
+}
 /** The sparring fight, or null when riding alone. */
 const sparring = (): Bout | null =>
   rival && { f: fight, views: [view, rival.view], riders: [rider, rival.sim], names: [firstName(CAST[castIndex]), firstName(rival.member)], me: 0 };
@@ -318,34 +332,41 @@ const sparring = (): Bout | null =>
 const itemView = new ItemView(scene);
 let items = newItemField();
 let holding: ItemKind | null = null;
+const ITEM_NAMES: Record<ItemKind, string> = { wax: 'Rocket Wax', snowball: 'Snowball', airbag: 'Airbag', rope: 'Tow Rope' };
+/** What the tag on the run screen says. It flips through them all before it settles. */
+function itemName(): string {
+  const me = race?.player;
+  const kind = me ? me.item : holding;
+  if (!kind) return '';
+  const all = Object.values(ITEM_NAMES);
+  return me && me.itemWait > 0 ? all[Math.floor(me.itemWait * 11) % all.length] : ITEM_NAMES[kind];
+}
 const pair = (): Rider[] => (rival ? [rider, rival.sim] : [rider]);
 
-/** What items did on this step, heard and seen. me is the player's number. */
-function itemEvents(events: readonly ItemEvent[], riders: readonly Rider[], members: readonly CastMember[], me: number): void {
-  for (const e of events) {
-    const where = (i: number | null): { at?: Rider['pos'] } => (i === null || i === me ? {} : { at: riders[i].pos });
-    const name = (i: number | null): string => (i === null ? '' : firstName(members[i]));
-    const mine = e.by === me;
-    const hitMe = e.target === me;
-    if (e.type === 'wax') sound.audio.event('rocketWax', where(e.by));
-    else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
-    else if (e.type === 'throw') sound.audio.event('snowball', where(e.by));
-    else if (e.type === 'splat') {
-      sound.audio.event('snowballHit', where(e.target));
-      emitSpray(riders[e.target!], 45, 0, 0.7);
-      if (hitMe) say(`Snowball from ${name(e.by)}`, 1.2);
-      else if (mine) say(`Got ${name(e.target)}!`, 1.2);
-    } else if (e.type === 'pop') {
-      sound.audio.event('airbagHit', where(e.target));
-      if (hitMe) say('Airbag popped', 1);
-      else if (mine) say(`${name(e.target)} had an airbag`, 1.2);
-    } else if (e.type === 'hook') {
-      sound.audio.event('grabRider', where(mine ? e.by : e.target));
-      if (hitMe) say(`${name(e.by)} roped you!`, 1.2);
-      else if (mine) say(`Roped ${name(e.target)}`, 1.2);
-    } else if (e.type === 'dodge' && hitMe) say('Shook the rope', 1);
-    else if (e.type === 'dodge' && mine) say(`${name(e.target)} got away`, 1);
-  }
+/** What an item just did, heard and seen. me is the player's number. */
+function itemEvent(e: ItemEvent, riders: readonly Rider[], members: readonly CastMember[], me: number): void {
+  const where = (i: number | null): { at?: Rider['pos'] } => (i === null || i === me ? {} : { at: riders[i].pos });
+  const name = (i: number | null): string => (i === null ? '' : firstName(members[i]));
+  const mine = e.by === me;
+  const hitMe = e.target === me;
+  if (e.type === 'wax') sound.audio.event('rocketWax', where(e.by));
+  else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
+  else if (e.type === 'throw') sound.audio.event('snowball', where(e.by));
+  else if (e.type === 'splat') {
+    sound.audio.event('snowballHit', where(e.target));
+    emitSpray(riders[e.target!], 45, 0, 0.7);
+    if (hitMe) say(`Snowball from ${name(e.by)}`, 1.2);
+    else if (mine) say(`Got ${name(e.target)}!`, 1.2);
+  } else if (e.type === 'pop') {
+    sound.audio.event('airbagHit', where(e.target));
+    if (hitMe) say('Airbag popped', 1);
+    else if (mine) say(`${name(e.target)} had an airbag`, 1.2);
+  } else if (e.type === 'hook') {
+    sound.audio.event('grabRider', where(mine ? e.by : e.target));
+    if (hitMe) say(`${name(e.by)} roped you!`, 1.2);
+    else if (mine) say(`Roped ${name(e.target)}`, 1.2);
+  } else if (e.type === 'dodge' && hitMe) say('Shook the rope', 1);
+  else if (e.type === 'dodge' && mine) say(`${name(e.target)} got away`, 1);
 }
 const talk = new RaceTalk(sound.audio.mixer);
 
@@ -401,6 +422,7 @@ function restart(): void {
   if (stage === 'race') {
     // The field does not wait, so there is nothing to go back to before the first checkpoint.
     if (rider.finished || race?.phase !== 'running') return;
+    if (race.player!.fight) return say('Shift to bail out first');
     if (checkpoint < 0) return openGate(true);
   } else if (stage === 'gate') return;
   else if (checkpoint < 0 || rider.finished) return reset();
@@ -460,7 +482,16 @@ function raceEvents(r: Race): void {
       // In a trick event the place is open until everyone is down.
       raceHud.shout(r.setup.mode === 'race' ? `${ordinal(e.place)}!` : 'Finish!', 3);
       say('Enter for the results', 9999);
-    } else if (e.type === 'done') {
+    } else if (e.type === 'fight') {
+      // The race has already let go of a fight that just ended, so draw from the event.
+      const b = boutOf(r, e.a, e.b, { ...e.f, events: e.events });
+      fightView.step(b, say);
+      if (b.me !== null && (e.events.includes('hit') || e.events.includes('knockdown'))) shake = Math.max(shake, 0.25);
+      const speaker = (i: number): Speaker => ({ id: r.racers[i].member.id, sim: r.racers[i].sim });
+      talk.fight(b.f, [speaker(e.a), speaker(e.b)], speaker(me.index));
+    } else if (e.type === 'item') itemEvent({ type: e.kind, by: e.by, target: e.target }, r.racers.map((q) => q.sim), r.racers.map((q) => q.member), me.index);
+    else if (e.type === 'crate' && e.who === me.index) sound.audio.event('itemBox');
+    else if (e.type === 'done') {
       say('');
       raceHud.showResults(r);
     }
@@ -478,9 +509,10 @@ function tick(): void {
   const { x, z } = rider.pos;
   const input = auto && !rider.finished ? pilot(rider) : rider.finished ? { ...NO_INPUT, brake: rider.grounded } : readInput();
   const fists: FightInput = { press: freshDir(), bail: tapped.has('ShiftLeft') || tapped.has('ShiftRight') };
+  const use = tapped.has('KeyE');
   tapped.clear();
   if (race) {
-    race.step(input, STEP);
+    race.step(input, STEP, { item: use, fist: fists });
     raceEvents(race);
     talk.race(race);
     for (const r of race.racers) if (!r.isPlayer) sound.audio.riderEvents(r.sim, r.member.ride, r.sim.pos);
@@ -497,7 +529,7 @@ function tick(): void {
     const two = pair();
     stepItems(items, two, STEP);
     if (rival && items.events.some((e) => e.type === 'reeled' && e.by === 0)) startGrab(fight, [rider, rival.sim], 0);
-    itemEvents(items.events, two, rival ? [CAST[castIndex], rival.member] : [CAST[castIndex]], 0);
+    for (const e of items.events) itemEvent(e, two, rival ? [CAST[castIndex], rival.member] : [CAST[castIndex]], 0);
   }
   sound.step(rider, CAST[castIndex].ride, !race || race.player!.place <= 3);
   const gate = TERRAIN.checkpoints[checkpoint + 1];
@@ -550,6 +582,7 @@ function flipCamera(): void {
 let shake = 0;
 let air01 = 0;
 let fight01 = 0;
+let foe: Rider | null = null; // the last one fought, kept in the picture while the camera swings back
 let rimY = 0; // camera height before a fall
 
 const look = new THREE.Vector3();
@@ -561,8 +594,11 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** Every rider in the race, posed by what they pressed on the last step. */
 function drawField(r: Race, dt: number): void {
   for (const q of r.racers) {
-    const s = q.sim;
-    field[q.entrant].update(s, q.lastInput, dt);
+    const v = field[q.entrant];
+    fightView.pose(v, q.sim, q.fight, q.side, dt);
+    v.update(q.sim, q.lastInput, dt);
+    fightView.after(v, q.sim);
+    itemView.wear(v, q.sim, q.itemWait > 0 ? null : q.item, dt);
   }
 }
 
@@ -578,12 +614,15 @@ function draw(dt: number): void {
     fightView.after(view, rider);
     fightView.after(rival.view, rival.sim);
   } else view.update(rider, readInput(), dt);
-  fightView.draw(sparring(), dt);
+  const bout = myBout();
+  fightView.draw(bout, dt);
+  world.crates(race?.crates?.open ?? null);
   if (!race) {
     itemView.wear(view, rider, holding, dt);
     if (rival) itemView.wear(rival.view, rival.sim, null, dt);
   }
-  itemView.draw(race ? null : items, rival ? [view, rival.view] : [view], dt);
+  if (race) itemView.draw(race.items, race.racers.map((q) => field[q.entrant]), dt);
+  else itemView.draw(items, rival ? [view, rival.view] : [view], dt);
   const f = forward(rider);
 
   // Chase camera: behind the direction of travel, not the board, so spins read well.
@@ -594,12 +633,13 @@ function draw(dt: number): void {
   // Pull back a little in big air so the whole rider and the landing stay in frame.
   air01 += ((rider.airTime > 0.35 ? 1 : 0) - air01) * (1 - Math.exp(-3 * dt));
   // Move in and swing to the side for a fight, so both faces and every wind up can be seen.
-  fight01 += ((locked(fight) ? 1 : 0) - fight01) * (1 - Math.exp(-(locked(fight) ? 5 : 1.6) * dt));
+  fight01 += ((bout ? 1 : 0) - fight01) * (1 - Math.exp(-(bout ? 5 : 1.6) * dt));
+  if (bout) foe = bout.riders[bout.me === 0 ? 1 : 0];
   const cam = CAMERAS[chase];
   const dist = (cam.dist + speed * cam.perSpeed + air01 * 1.6) * (1 - 0.58 * fight01);
   look.set(rider.pos.x, rider.pos.y + 1.2, rider.pos.z);
-  if (rival && fight01 > 0.01) {
-    mid.set(rival.sim.pos.x, rival.sim.pos.y + 1.2, rival.sim.pos.z);
+  if (foe && fight01 > 0.01) {
+    mid.set(foe.pos.x, foe.pos.y + 1.2, foe.pos.z);
     if (mid.distanceTo(look) < 9) look.lerp(mid, 0.5 * fight01);
   }
   back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
@@ -647,13 +687,14 @@ function draw(dt: number): void {
   world.update(camera, dt);
   camera.updateMatrixWorld();
   // Names go last: whether one fits on the screen depends on where the camera is now.
-  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
+  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race' && q.sim !== bout?.riders[bout.me === 0 ? 1 : 0]);
   talk.frame();
   sound.frame(rider, readInput(), CAST[castIndex].ride, camera, world.fog(), dt);
 
   const kmh = Math.round(Math.hypot(rider.vel.x, rider.vel.y, rider.vel.z) * 3.6);
   const air = rider.grounded ? '' : ` &nbsp; air ${rider.airTime.toFixed(1)} s`;
   hud.innerHTML = `${kmh} km/h${air}<small>time ${rider.time.toFixed(1)} s &nbsp; best air ${bestAir.toFixed(1)} s &nbsp; top ${Math.round(topSpeed * 3.6)} km/h</small>`;
+  trickHud.item = itemName();
   trickHud.draw(rider, dt);
   if (race) raceHud.draw(race, dt);
   if (messageTime > 0) {

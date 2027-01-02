@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Input, NO_INPUT, Rider, createRider, stepRider } from '../src/sim/rider';
-import { COURSE_LENGTH, KICKERS, centerX, height } from '../src/sim/terrain';
+import { COURSE_LENGTH, KICKERS, TERRAIN, centerX, height } from '../src/sim/terrain';
 
 const DT = 1 / 120;
 
@@ -88,5 +88,17 @@ describe('rider', () => {
       return NO_INPUT;
     });
     expect(seen).toContain('crash');
+  });
+});
+
+describe('starting from a stop', () => {
+  it('a rider who stopped on the face of a ramp can ride off over the lip', () => {
+    const k = TERRAIN.kickers[0];
+    const r = createRider();
+    const z = k.z + k.length * 0.7;
+    const x = TERRAIN.centerX(z) + k.x;
+    r.pos = { x, y: height(x, z), z };
+    for (let i = 0; i < 960 && r.pos.z < k.z + k.length + 1; i++) stepRider(r, { ...NO_INPUT, tuck: true }, 1 / 120);
+    expect(r.pos.z).toBeGreaterThan(k.z + k.length);
   });
 });
