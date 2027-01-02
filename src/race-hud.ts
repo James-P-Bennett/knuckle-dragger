@@ -3,16 +3,21 @@
 
 import type { CastMember } from './art/cast';
 import type { Mode, Race, Racer } from './race/race';
+import { COURSES, TERRAIN } from './sim/terrain';
 import { ordinal, runScreen } from './ui/run-screen';
+import { SelectScreen } from './ui/select';
 
 export { ordinal };
 
 export const LEVELS = [
-  { name: 'Easy', skill: 0.15 },
-  { name: 'Medium', skill: 0.45 },
-  { name: 'Hard', skill: 0.75 },
-  { name: 'Brutal', skill: 1 },
+  { name: 'Easy', skill: 0.15, line: 'They say sorry.' },
+  { name: 'Medium', skill: 0.45, line: 'They hold grudges.' },
+  { name: 'Hard', skill: 0.75, line: 'They brought elbows.' },
+  { name: 'Brutal', skill: 1, line: 'They know your car.' },
 ];
+
+/** What the gate says about each course. */
+const COURSE_LINES: Record<string, string> = { 'first-chair': 'Your mom could do it.', 'big-mountain': 'Full of bad ideas.' };
 
 export const clock = (t: number): string => {
   const c = Math.round(t * 100);
@@ -40,16 +45,21 @@ function make(tag: string, text = '', cls = ''): HTMLElement {
 }
 
 export class RaceHud {
-  private gate = get('gate');
+  private gate = new SelectScreen();
   private results = get('results');
   private ui = runScreen();
   private racing = false;
   private counting = false; // from the gate until the first frame of riding
   private wait = 0;
 
+  constructor() {
+    document.body.append(this.gate.el);
+  }
+
   /** Clear everything, for a ride without a race. */
   hide(): void {
-    for (const e of [this.gate, this.results]) e.hidden = true;
+    this.gate.hide();
+    this.results.hidden = true;
     this.racing = this.counting = false;
     this.ui.reset();
     this.ui.scoring = true;
@@ -59,23 +69,14 @@ export class RaceHud {
   showGate(c: CastMember, level: number, mode: Mode): void {
     this.hide();
     this.ui.wear(c);
-    const row = (label: string, value: string, keys: string): HTMLElement => {
-      const p = make('p', `${label} `);
-      p.append(make('b', value), make('small', ` ${keys}`));
-      return p;
-    };
-    this.gate.replaceChildren(
-      make('h1', 'Eight riders, one trophy'),
-      row('Rider', c.name, 'A D'),
-      make('p', c.perk, 'card'),
-      make('p', c.flaw, 'card'),
-      row('Rivals', LEVELS[level].name, 'W S'),
-      row('Event', mode === 'race' ? 'Race' : 'Tricks', 'E'),
-      make('p', mode === 'race' ? 'First one down wins.' : 'Highest score wins. Time does not count.', 'card'),
-      make('p', 'Press Enter to start', 'go'),
-      make('p', 'F to spar with one rival', 'card'),
-    );
-    this.gate.hidden = false;
+    const { course } = TERRAIN;
+    const courses = Object.values(COURSES);
+    this.gate.show({
+      who: c,
+      course: { name: course.name, line: COURSE_LINES[course.id] ?? 'Nobody has tried it.', at: courses.indexOf(course), of: courses.length, extra: `${(course.length / 1000).toFixed(1)} km` },
+      event: { ...(mode === 'race' ? { name: 'Race', line: 'First one down wins.' } : { name: 'Tricks', line: 'Most points wins.' }), at: mode === 'race' ? 0 : 1, of: 2 },
+      rivals: { ...LEVELS[level], at: level, of: LEVELS.length },
+    });
     document.body.classList.add('menu');
   }
 

@@ -1,0 +1,75 @@
+/* The inside of the lift shack, drawn around a real hole that looks out on the start gate. */
+.kd-select { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; user-select: none; color: var(--ink); font: 800 2.2rem/1.1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.kd-select .wall { position: absolute; inset: 0; background: #996a42 50% 50% / 128rem 44.4rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 444' preserveAspectRatio='none'%3E%3Cpath fill='%238f603a' d='M0 74h1280v74H0zM0 296h1280v74H0z'/%3E%3Cpath fill='%23a1714a' d='M0 148h1280v74H0z'/%3E%3Cg fill='none' stroke='%2315151d' stroke-linecap='round'%3E%3Cpath stroke-width='5' d='M0 2q320 3 640 0t640 0M0 76q320 -3 640 0t640 0M0 150q320 2 640 0t640 0M0 224q320 -3 640 0t640 0M0 298q320 3 640 0t640 0M0 372q320 -2 640 0t640 0M410 2v74M930 76v74M250 150v74M1100 224v74M560 298v74M130 372v72M850 372v72'/%3E%3Cpath stroke-width='3' opacity='.4' d='M40 26h180M700 50h260M1090 22h120M97 100h197M526 126h200M1000 104h180M330 172h214M600 200h260M900 170h150M30 250h230M480 276h200M790 244h240M90 322h150M640 346h230M980 318h260M200 400h220M560 420h180M920 396h280'/%3E%3C/g%3E%3C/svg%3E");
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(50% - 1.3rem) calc(50% - 26.5rem), calc(50% + 58.6rem) calc(50% - 26.5rem), calc(50% + 58.6rem) calc(50% - .9rem), calc(50% - 1.3rem) calc(50% - .9rem), calc(50% - 1.3rem) calc(50% - 26.5rem), 0 0); }
+.kd-select .stage { position: absolute; left: 50%; top: 50%; width: 128rem; height: 72rem; margin: -36rem 0 0 -64rem; }
+.kd-select .stage > * { position: absolute; }
+.kd-select .hand { font: 400 2.1rem/1.1 'Patrick Hand SC'; }
+.kd-select svg { overflow: visible; }
+.kd-select .ink { stroke-width: 5; }
+.kd-select h1 { left: 60.6rem; top: .9rem; margin: 0; font: 400 5rem/1.3 Knewave; color: var(--paper); paint-order: stroke fill; -webkit-text-stroke: .9rem var(--ink); stroke-linejoin: round; white-space: nowrap; }
+
+.kd-select .window { left: 60.6rem; top: 7.8rem; width: 64rem; height: 33rem; }
+.kd-select .wood { fill: #6f4527; }
+.kd-select .drift { fill: #fff; }
+
+.kd-select .notes { left: 60.6rem; top: 40.3rem; width: 64rem; display: flex; justify-content: space-between; }
+.kd-select .note { position: relative; z-index: 0; width: 20.6rem; height: 10rem; box-sizing: border-box; padding: 1.2rem 1.2rem 0; --edge: .4rem; }
+.kd-select .pin { position: absolute; left: 50%; top: -.5rem; width: 1.5rem; height: 1.5rem; margin-left: -.75rem; box-sizing: border-box; border: .3rem solid var(--ink); border-radius: 50%; background: #8fb5ec; }
+.kd-select .note .top { display: flex; align-items: center; justify-content: space-between; font-size: 1.9rem; }
+.kd-select .note small { font: 400 2.2rem/1 'Patrick Hand SC'; }
+.kd-select .keys { display: flex; gap: .4rem; }
+.kd-select .pick { display: flex; align-items: center; justify-content: space-between; }
+.kd-select .dots { display: flex; gap: .4rem; }
+.kd-select .dots i { width: 1.2rem; height: 1.2rem; box-sizing: border-box; border: .25rem solid var(--ink); border-radius: 50%; }
+.kd-select .dots i.on { background: var(--ink); }
+.kd-select .note b { font-size: 2.7rem; line-height: 1.1; white-space: nowrap; }
+.kd-select .note .hand { display: block; font-size: 2.2rem; line-height: 1; white-space: nowrap; }
+
+.kd-select .rod { left: 60rem; top: 51.3rem; width: 65.2rem; height: 1rem; box-sizing: border-box; border: .3rem solid var(--ink); background: #333a4a; }
+.kd-select .tickets { left: 60.3rem; top: 52rem; display: flex; gap: .2rem; }
+.kd-select .ticket { position: relative; z-index: 0; width: 7rem; height: 10.6rem; margin-top: 1.3rem; padding-top: .9rem; box-sizing: border-box; text-align: center; font-size: 1.9rem; letter-spacing: -.02em; }
+.kd-select .ticket::before { content: ''; position: absolute; left: 50%; top: -2rem; width: .4rem; height: 2.6rem; margin-left: -.2rem; background: var(--ink); }
+.kd-select .ticket .kd-paper { transform: rotate(var(--tilt)); }
+.kd-select .photo { width: 5.4rem; height: 5.4rem; margin: 0 auto .6rem; box-sizing: border-box; border: .3rem solid var(--ink); border-radius: 50%; background: 50% 72% / 128%; }
+.kd-select .ticket.on { --sheet: var(--yellow); --edge: .5rem; z-index: 1; width: 8.6rem; height: 12.8rem; margin: 1.3rem -.8rem 0; font-size: 2.3rem; }
+.kd-select .ticket.on .kd-paper { transform: none; }
+.kd-select .ticket.on .photo { width: 6.8rem; height: 6.8rem; }
+.kd-select .foot { left: 60.6rem; top: 66.5rem; z-index: 0; display: flex; align-items: center; gap: .6rem; padding: .7rem 1.5rem .8rem; font-size: 2rem; white-space: nowrap; --edge: .3rem; }
+.kd-select .spar { display: flex; align-items: center; gap: .6rem; margin-left: 1rem; }
+.kd-select .click { pointer-events: auto; cursor: pointer; }
+
+.kd-select .poster { left: 4.4rem; top: 3.4rem; width: 52.4rem; height: 65.4rem; z-index: 0; --edge: .5rem; }
+.kd-select .poster > .kd-paper { transform: rotate(-1.2deg); }
+.kd-select .tape { position: absolute; z-index: 2; width: 11rem; height: 3.2rem; --sheet: #f3ead6; --edge: .3rem; }
+.kd-select .tape.one { left: 2rem; top: -1.4rem; transform: rotate(-9deg); }
+.kd-select .tape.two { right: 2rem; top: -1.6rem; transform: rotate(8deg); }
+.kd-select .inside { position: absolute; inset: 1.9rem; }
+.kd-select .art { position: relative; height: 36.4rem; overflow: hidden; box-sizing: border-box; border: .5rem solid var(--ink); background: var(--yellow); }
+.kd-select .hatch { position: absolute; inset: 55% 0 0; opacity: .3; background: repeating-linear-gradient(115deg, var(--ink) 0 .2rem, transparent .2rem .9rem); }
+.kd-rider { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kd-select .nick { position: absolute; left: 1.6rem; top: .8rem; font: 400 3.4rem/1 Knewave; color: #fff; white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: .9rem var(--ink); stroke-linejoin: round; transform: rotate(-3deg); transform-origin: 0 0; }
+.kd-select .nick small { display: block; font-size: 3.4rem; line-height: 1.1; }
+.kd-select .nick small:empty { display: none; }
+.kd-select .nick b { display: inline-block; font-weight: 400; line-height: 1.15; }
+.kd-select .ride { margin: .9rem 0 0 .4rem; font: 800 2.5rem/1 'Barlow Condensed'; color: var(--ink); -webkit-text-stroke: 0; transform: rotate(3deg); transform-origin: 0 0; }
+.kd-select .balloon { position: absolute; left: 1rem; bottom: 1.4rem; width: 23rem; box-sizing: border-box; padding: 2.2rem 2.4rem 2.4rem; }
+.kd-select .balloon p { position: relative; margin: 0; text-align: center; font-size: 2.3rem; line-height: 1.05; text-wrap: balance; }
+.kd-select .balloon svg { position: absolute; }
+.kd-select .balloon path { fill: #fff; stroke: var(--ink); stroke-width: .5rem; stroke-linejoin: round; }
+.kd-select .bubble { inset: 0; width: 100%; height: 100%; }
+.kd-select .tail { right: -2.6rem; top: 0; width: 6rem; height: 5rem; }
+
+.kd-select h2 { margin: .1rem 0 .1rem; text-align: center; font: 400 5.4rem/1.2 Knewave; white-space: nowrap; height: 6.5rem; }
+.kd-select h2, .kd-select .facts { display: flex; justify-content: center; }
+.kd-select .facts { gap: 1.3rem; justify-content: flex-start; height: 13.9rem; }
+.kd-select .stat { display: flex; align-items: center; gap: .5rem; height: 3.5rem; font-size: 2.4rem; }
+.kd-select .stat span { width: 6.8rem; }
+.kd-select .stat i { width: 2.4rem; height: 2.1rem; box-sizing: border-box; border: .35rem solid var(--ink); }
+.kd-select .stat i.on { background: var(--orange); }
+.kd-select .words { flex: 1; padding-left: 1.2rem; border-left: .4rem solid var(--ink); font-size: 2rem; line-height: 1.06; }
+.kd-select .words .bad { margin-top: .6rem; color: var(--bad); }
+.kd-select .words i { position: relative; display: inline-block; width: 1.5rem; height: 1.5rem; margin-right: .6rem; vertical-align: -.1rem; background: linear-gradient(#fff, #fff) 50% 50% / .9rem .3rem no-repeat var(--ink); }
+.kd-select .words .good i { background: linear-gradient(#fff, #fff) 50% 50% / .9rem .3rem no-repeat, linear-gradient(#fff, #fff) 50% 50% / .3rem .9rem no-repeat var(--ink); }
+.kd-select .words .bad i { background-color: var(--bad); }
+.kd-select .enter { position: absolute; left: 0; right: 0; bottom: -.4rem; display: flex; align-items: center; justify-content: center; gap: 1rem; padding-top: .8rem; border-top: .4rem solid var(--ink); font-size: 2.5rem; }
