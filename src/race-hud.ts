@@ -51,6 +51,7 @@ export class RaceHud {
   private racing = false;
   private counting = false; // from the gate until the first frame of riding
   private wait = 0;
+  private tock = 0;
   private snowy = new Set<string>(); // who has snow on the face, so that each hit winces once
 
   constructor() {
@@ -121,7 +122,11 @@ export class RaceHud {
       this.counting = false;
       ui.waiting(false);
     }
-    if (!tricks) ui.corner(clock(me.finishTime ?? race.time));
+    // Painting the clock is the dearest thing on a quiet screen. 20 times a second still looks alive.
+    if ((this.tock -= dt) <= 0 || me.finishTime !== null) {
+      this.tock = 0.05;
+      if (!tricks) ui.corner(clock(me.finishTime ?? race.time));
+    }
     this.wait -= dt;
     if (this.wait > 0) return;
     this.wait = 0.1;
