@@ -38,6 +38,7 @@ export const MILK_RUN: Piece = {
     { z: 620, v: -0.15 },
     { z: 720, v: 0 },
   ],
+  crates: [{ x: -2, z: 710 }],
   gullies: [{ path: [{ x: 0, z: 150 }, { x: 5, z: 240 }, { x: -5, z: 340 }, { x: 0, z: 470 }], halfWidth: 17, depth: 4 }],
   drifts: [
     { edge: [{ x: -28, z: 548 }, { x: 4, z: 534 }], height: 1.5, run: 18, fall: 8 },

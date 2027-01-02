@@ -9,6 +9,7 @@ export const AIR_MAIL: Piece = {
   length: 1780,
   moods: [{ z: 0, warm: [1, 1, 1], cool: [1, 1, 1], sky: [1, 1, 1] }],
   pennants: [136, 460, 590, 1125, 1600],
+  crates: [{ x: 1, z: 1490 }],
 
   line: [
     { z: 0, x: 0 },

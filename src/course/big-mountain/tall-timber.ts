@@ -8,6 +8,7 @@ export const TALL_TIMBER: Piece = {
   length: 900,
   moods: [{ z: 0, warm: [1, 0.98, 0.86], cool: [0.82, 0.97, 0.96], sky: [0.93, 1, 0.97] }],
   pennants: [210, 640],
+  crates: [{ x: -8, z: 755 }],
 
   line: [
     { z: 0, x: 0 },

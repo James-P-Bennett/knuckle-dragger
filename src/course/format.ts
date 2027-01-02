@@ -34,6 +34,13 @@ export interface Stand {
   spread: number; // how far from the middle the trees can be, in meters
 }
 
+/** LOST AND FOUND crates: a row of five across the run, or a single one hanging in the air over a jump. */
+export interface CrateSpec {
+  x: number;
+  z: number;
+  up?: number; // meters over the snow, and then there is only the one
+}
+
 /** One rock. */
 export interface RockSpec {
   x: number;
@@ -254,6 +261,7 @@ export interface Course {
   tallTrees?: number;
   /** Where a line of pennants hangs across the run. */
   pennants?: number[];
+  crates?: CrateSpec[];
   edges?: EdgeSpec[];
   fog: FogZone[];
   sections: Section[];

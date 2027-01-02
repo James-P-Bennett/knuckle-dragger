@@ -32,6 +32,18 @@ export interface Checkpoint {
   x: number; // world x of the center line there
 }
 
+/** Where a LOST AND FOUND crate hangs, by its middle. */
+export interface CrateSpot {
+  x: number;
+  y: number;
+  z: number;
+  floor: number; // the snow under it
+  row: number; // crates of the same row stand side by side
+}
+
+/** Crates in a row, meters between two of them, and how far their middles hang over the snow. */
+export const CRATES = { row: 5, apart: 3.2, up: 1.15 };
+
 export interface StartSlot {
   x: number;
   z: number;
@@ -49,6 +61,7 @@ export interface Terrain {
   rails: Rail[];
   checkpoints: Checkpoint[];
   startSlots: StartSlot[];
+  crates: CrateSpot[];
   finishZ: number;
   centerX(z: number): number;
   centerSlope(z: number): number;
@@ -605,8 +618,17 @@ export function buildTerrain(course: Course): Terrain {
     yaw: 0,
   }));
 
+  const crates: CrateSpot[] = (course.crates ?? []).flatMap((c, row) =>
+    Array.from({ length: c.up === undefined ? CRATES.row : 1 }, (_, i, n = c.up === undefined ? CRATES.row : 1) => {
+      const x = line.at(c.z) + c.x + (i - (n - 1) / 2) * CRATES.apart;
+      const floor = baseHeight(x, c.z);
+      return { x, y: floor + (c.up ?? CRATES.up), z: c.z, floor, row };
+    }),
+  );
+
   return {
     course,
+    crates,
     kickers: course.kickers,
     trees,
     rocks,

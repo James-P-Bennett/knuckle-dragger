@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import type { Terrain } from '../course/build';
 import { comicStretch } from './comic';
+import { buildCrates } from './crates';
 import { buildFences, buildForest, buildGates, buildLifts, buildRails, buildRocks, buildSigns } from './props';
 import { buildMountain } from './mountain';
 import { FOG_COLOR, SKY_COLOR, buildSky } from './sky';
@@ -21,6 +22,8 @@ export interface World {
   fog(): number;
   /** A switch for the comic book look on the course between two distances. Off until turned on. */
   comic(from: number, to: number): (on: boolean) => void;
+  /** Seconds until each of TERRAIN.crates is back, 0 when it is there. Null, or never called, and none are drawn. */
+  crates(open: readonly number[] | null): void;
   update(camera: THREE.Camera, dt: number): void;
   dispose(): void;
 }
@@ -29,8 +32,30 @@ const LOD_DISTANCE = 260;
 /** Small things past this are hidden by haze or too small to see. */
 const DETAIL_DISTANCE = 520;
 
+type Land = Omit<World, 'crates'>;
+
 export function buildWorld(scene: THREE.Scene, terrain: Terrain): World {
-  if (terrain.course.look === 'mountain') return buildMountain(scene, terrain);
+  const land = terrain.course.look === 'mountain' ? buildMountain(scene, terrain) : buildHill(scene, terrain);
+  const crates = buildCrates(terrain.crates);
+  crates.group.visible = false;
+  let open: readonly number[] | null = null;
+  scene.add(crates.group);
+  return {
+    ...land,
+    crates: (now) => void (open = now),
+    update(camera, dt) {
+      land.update(camera, dt);
+      crates.update(camera, dt, open);
+    },
+    dispose() {
+      scene.remove(crates.group);
+      crates.dispose();
+      land.dispose();
+    },
+  };
+}
+
+function buildHill(scene: THREE.Scene, terrain: Terrain): Land {
   const group = new THREE.Group();
   const sky = buildSky();
   const forest = buildForest(terrain);

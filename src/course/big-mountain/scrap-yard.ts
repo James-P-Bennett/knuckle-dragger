@@ -8,6 +8,7 @@ export const SCRAP_YARD: Piece = {
   length: 940,
   moods: [{ z: 0, warm: [1.0, 0.93, 0.77], cool: [1.0, 0.93, 0.97], sky: [1, 0.98, 0.96], glow: [1, 0.86, 0.6, 0.7] }],
   pennants: [560],
+  crates: [{ x: -16.7, z: 260, up: 12 }, { x: -1, z: 905 }],
 
   line: [
     { z: 0, x: 0 },

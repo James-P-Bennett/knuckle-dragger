@@ -16,7 +16,7 @@ const BEHIND = 140;
 const THIN = 0.35;
 const DOTS = 900; // how many dots one meter takes up from one meter away, at most
 
-export function buildMountain(scene: THREE.Scene, terrain: Terrain): World {
+export function buildMountain(scene: THREE.Scene, terrain: Terrain): Omit<World, 'crates'> {
   let gone = false;
   const group = new THREE.Group();
   const massif = buildMassif();

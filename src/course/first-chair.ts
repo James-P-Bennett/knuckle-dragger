@@ -126,6 +126,18 @@ export const FIRST_CHAIR: Course = {
 
   bankGain: 13,
 
+  // A row to a section, after the landings and well before the next lip, and two over side hits.
+  crates: [
+    { x: 1, z: 790 },
+    { x: -11.5, z: 1310, up: 6 },
+    { x: -3, z: 1640 },
+    { x: 4, z: 2600 },
+    { x: 0, z: 3340 },
+    { x: 3, z: 3730 },
+    { x: -20, z: 3927, up: 7 },
+    { x: 1, z: 4440 },
+  ],
+
   kickers: [
     // First Chair: small ones, off the racing line, so the first jump is a choice.
     { x: -11, z: 420, halfWidth: 6, length: 15, height: 2.3 },

@@ -11,6 +11,7 @@ import { Input, NO_INPUT, Rider, createRider, forward, stepRider } from './sim/r
 import { COURSES, RAILS, TERRAIN, height, loadCourse, normal } from './sim/terrain';
 import { setRails } from './sim/rails';
 import { buildWorld } from './world/world';
+import { CrateField } from './race/crates';
 
 // course.html?course=big-mountain rides another course than the first.
 const wanted = COURSES[new URLSearchParams(location.search).get('course') ?? ''];
@@ -29,6 +30,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1600);
 const t0 = performance.now();
 const world = buildWorld(scene, TERRAIN);
+const crates = new CrateField(TERRAIN.crates);
+world.crates(crates.open);
 const buildMs = performance.now() - t0;
 
 // The comic book look is on trial for one section. Hazmad turned it down, so it is off until asked for.
@@ -127,6 +130,7 @@ function tick(): void {
     r.input = input;
     stepRider(r.sim, input, STEP);
   });
+  crates.step(racers.filter((r) => r.root.visible).map((r) => r.sim), STEP, () => true);
   const next = TERRAIN.checkpoints[checkpoint + 1];
   if (next && racers[0].sim.pos.z > next.z) checkpoint++;
 }

@@ -8,6 +8,7 @@ export const FIRST_CHAIR_TOP: Piece = {
   length: 900,
   moods: [{ z: 0, warm: [1.0, 0.93, 0.84], cool: [0.97, 0.93, 1.05], sky: [1, 0.97, 0.98], glow: [1, 0.85, 0.72, 0.6] }],
   pennants: [60, 250, 600],
+  crates: [{ x: -8, z: 282, up: 6.8 }, { x: -4, z: 830 }],
 
   line: [
     { z: 0, x: 0 },

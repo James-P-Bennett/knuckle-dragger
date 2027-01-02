@@ -8,6 +8,7 @@ export const LAST_CALL: Piece = {
   length: 1000,
   moods: [{ z: 0, warm: [1.0, 0.84, 0.68], cool: [1.02, 0.82, 0.98], sky: [1.15, 0.78, 0.9], glow: [1, 0.6, 0.4, 0.95] }],
   pennants: [40, 380, 760, 830, 900],
+  crates: [{ x: 4, z: 345 }],
 
   line: [
     { z: 0, x: 0 },
