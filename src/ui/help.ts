@@ -16,6 +16,7 @@ export interface Scene {
   down: boolean; // lying in the snow
   riding: number; // seconds since the gate opened
   item: boolean;
+  fight: boolean; // locked with another rider, where no riding key does anything
 }
 
 export interface Lesson {
@@ -23,6 +24,7 @@ export interface Lesson {
   keys: string[]; // as printed on the keys
   codes: string[]; // any of these counts as using it
   text: string;
+  then?: [key: string, text: string]; // a second key on the same strip
   uses: number; // presses in the right moment before it counts as learned, 0 when showing it is enough
   when: (s: Scene) => boolean;
 }
@@ -34,6 +36,7 @@ const rolling = (s: Scene): boolean => s.grounded && !s.down && s.riding > START
 // The one shown least often wins, and this order settles a tie. So a player who ignores a lesson
 // still gets to see the next one.
 export const LESSONS: Lesson[] = [
+  { id: 'fight', keys: ['W', 'A', 'S', 'D'], codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], text: 'Swing or block', then: ['Shift', 'Bail out'], uses: 8, when: (s) => s.fight },
   { id: 'balance', keys: ['A', 'D'], codes: ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'], text: 'Keep your balance', uses: 2, when: (s) => s.rail },
   { id: 'super', keys: ['I'], codes: ['KeyI'], text: 'Super move, in the air', uses: 1, when: (s) => s.lit && !s.rail && !s.down },
   { id: 'letgo', keys: [], codes: [], text: 'Let go before you land', uses: 0, when: (s) => flying(s) && s.holding },
@@ -46,6 +49,9 @@ export const LESSONS: Lesson[] = [
   { id: 'tuck', keys: ['W'], codes: ['KeyW', 'ArrowUp'], text: 'Tuck for speed', uses: 1, when: (s) => rolling(s) && s.riding > 9 },
   { id: 'back', keys: ['R'], codes: ['KeyR'], text: 'Back to the last checkpoint', uses: 1, when: (s) => rolling(s) && s.riding > 9 && s.speed < 1.5 },
 ];
+
+/** In a fight only the fight keys work, so nothing else is taught or learned there. */
+const fits = (l: Lesson, s: Scene): boolean => s.fight === (l.id === 'fight') && l.when(s);
 
 const SHOW = 5; // seconds before a lesson gives up for now
 const LEAST = 1.1; // seconds it stays once it is up, or nobody could read it
@@ -70,7 +76,7 @@ export class Coach {
   press(code: string): void {
     if (!this.scene) return;
     for (const l of LESSONS) {
-      if (this.known.has(l.id) || !l.codes.includes(code) || !l.when(this.scene)) continue;
+      if (this.known.has(l.id) || !l.codes.includes(code) || !fits(l, this.scene)) continue;
       const n = (this.uses.get(l.id) ?? 0) + 1;
       this.uses.set(l.id, n);
       if (n >= l.uses) this.learn(l);
@@ -85,11 +91,26 @@ export class Coach {
   step(s: Scene, dt: number): void {
     this.scene = s;
     this.t += dt;
+    // A fight does not wait for its turn, and its keys stay up until it is over.
+    if (s.fight) {
+      const l = LESSONS.find((q) => q.id === 'fight')!;
+      if (this.now === l || this.known.has(l.id)) {
+        if (this.now !== l || (this.known.has(l.id) && this.t > LEAST)) this.now = null;
+        return;
+      }
+      this.now = l;
+      this.t = 0;
+      return;
+    }
+    if (this.now?.id === 'fight') {
+      this.now = null;
+      this.rest = REST;
+    }
     if (this.now) {
       const l = this.now;
       const done = this.known.has(l.id);
       if (this.t < (done ? 0.5 : LEAST)) return;
-      if (!done && l.when(s) && this.t < SHOW) return;
+      if (!done && fits(l, s) && this.t < SHOW) return;
       if (l.uses === 0) this.learn(l);
       this.now = null;
       this.rest = REST;
@@ -97,7 +118,7 @@ export class Coach {
     }
     if ((this.rest -= dt) > 0) return;
     const tries = (q: Lesson): number => this.tries.get(q.id) ?? 0;
-    const l = LESSONS.filter((q) => !this.known.has(q.id) && tries(q) < TRIES && q.when(s)).sort((a, b) => tries(a) - tries(b))[0];
+    const l = LESSONS.filter((q) => !this.known.has(q.id) && tries(q) < TRIES && fits(q, s)).sort((a, b) => tries(a) - tries(b))[0];
     if (!l) return;
     this.tries.set(l.id, tries(l) + 1);
     this.now = l;
@@ -132,7 +153,7 @@ export class HelpStrip {
     this.put = onChange<string | null>((id) => {
       this.el.classList.toggle('on', id !== null);
       const l = LESSONS.find((q) => q.id === id);
-      if (l) this.line.replaceChildren(...l.keys.map(keyCap), l.text);
+      if (l) this.line.replaceChildren(...l.keys.map(keyCap), l.text, ...(l.then ? [box('kd-key then', l.then[0]), l.then[1]] : []));
     });
     this.put(null);
     this.sink = onChange<boolean>((low) => void this.el.classList.toggle('low', low));

@@ -89,6 +89,7 @@ export class TrickHud {
         down: r.crashed > 0 || r.pit !== null || r.finished,
         riding: r.time,
         item: ui.itemReady,
+        fight: ui.fighting,
       },
       dt,
     );

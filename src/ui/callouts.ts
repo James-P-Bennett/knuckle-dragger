@@ -66,6 +66,7 @@ export class Callouts {
   private queue = new CalloutQueue();
   private live: HTMLElement | null = null;
   private seed = 1;
+  private side = false;
 
   push(c: Callout): void {
     if (this.queue.push(c)) this.show();
@@ -81,9 +82,15 @@ export class Callouts {
     this.el.replaceChildren();
   }
 
+  /** In a fight the callouts go to the right edge, and the one that is up moves with them both ways. */
+  aside(on: boolean): void {
+    this.side = on;
+    this.live?.classList.toggle('side', on);
+  }
+
   /** True while a callout sits in the trick name's place. */
   get low(): boolean {
-    return this.queue.now?.low === true;
+    return this.queue.now?.low === true && !this.side;
   }
 
   private show(): void {
@@ -122,6 +129,6 @@ export class Callouts {
     };
     const right = half('right');
     right.setAttribute('aria-hidden', 'true');
-    return box(`kd-call rank${c.rank}${c.bad ? ' bad' : ''}${c.low ? ' low' : ''}`, half('left'), right);
+    return box(`kd-call rank${c.rank}${c.bad ? ' bad' : ''}${c.low ? ' low' : ''}${this.side ? ' side' : ''}`, half('left'), right);
   }
 }

@@ -2,7 +2,7 @@
 // the running order and the results.
 
 import type { CastMember } from './art/cast';
-import type { Mode, Race, Racer } from './race/race';
+import { type Mode, type Race, type Racer, TEETH } from './race/race';
 import { COURSES, TERRAIN } from './sim/terrain';
 import { ordinal, runScreen } from './ui/run-screen';
 import { SelectScreen } from './ui/select';
@@ -51,6 +51,7 @@ export class RaceHud {
   private racing = false;
   private counting = false; // from the gate until the first frame of riding
   private wait = 0;
+  private snowy = new Set<string>(); // who has snow on the face, so that each hit winces once
 
   constructor() {
     document.body.append(this.gate.el);
@@ -115,6 +116,7 @@ export class RaceHud {
     const tricks = race.setup.mode === 'tricks';
     ui.scoring = tricks;
     if (!this.racing) return;
+    ui.fighting = me.fight !== null;
     if (this.counting && race.phase !== 'countdown') {
       this.counting = false;
       ui.waiting(false);
@@ -129,5 +131,13 @@ export class RaceHud {
     ui.place(me.place, race.racers.length);
     ui.gap(gapLine(race.standings, me, race.setup.mode));
     ui.order(race.standings.map((r) => r.member.id), me.member.id);
+    for (const { member, teeth, partner, sim } of race.racers) {
+      ui.state(member.id, TEETH - teeth, partner !== null);
+      if (sim.snowed <= 0) this.snowy.delete(member.id);
+      else if (!this.snowy.has(member.id)) {
+        this.snowy.add(member.id);
+        ui.wince(member.id);
+      }
+    }
   }
 }

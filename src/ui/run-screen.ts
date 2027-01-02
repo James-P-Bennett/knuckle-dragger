@@ -7,6 +7,7 @@ import { ArmMeter } from './arm';
 import { Callouts } from './callouts';
 import { box, drawing, make, onChange, shown, textOf } from './dom';
 import { faceOf } from './faces';
+import { watchFilm } from './film';
 import { Coach, HelpStrip } from './help';
 import { ITEMS, ROLL, rollAt } from './items';
 import { FONT_LICENSES } from './licenses';
@@ -25,6 +26,9 @@ function rope(): SVGSVGElement {
   return drawing('0 0 300 18', `<path d="${d}" class="ink" stroke-width="10"/><path d="${d}" stroke="#fff4dc" stroke-width="5"/><path d="${d}" stroke="#15151d" stroke-width="5" stroke-dasharray="2 6"/>`, 'rope');
 }
 
+const TOOTH = '<path d="M4 4C8 1 10 4 12 4C14 4 16 1 20 4C24 9 20 13 19 17C18 21 18 25 16 25C14 25 14 17 12 17C10 17 10 25 8 25C6 25 6 21 5 17C4 13 0 9 4 4Z" fill="#fff" class="ink" stroke-width="2.6"/>';
+const POW = '<path d="M20 1L24 11L34 5L30 15L39 19L30 24L35 34L25 30L20 39L16 30L6 35L10 24L1 20L10 15L5 6L16 11Z" fill="#fff" class="ink" stroke-width="3.4"/>';
+
 /** Biggest size in rem at which a trick name still fits its strip. */
 let ruler: CanvasRenderingContext2D | null = null;
 function fit(text: string, room: number, most: number): number {
@@ -41,7 +45,7 @@ export class RunScreen {
   private help = new HelpStrip(this.coach);
   private arm = new ArmMeter();
   private strip = make('div', 'kd-order');
-  private faces = new Map<string, { el: HTMLElement; move: (y: number) => void; me: (on: boolean) => void }>();
+  private faces = new Map<string, { el: HTMLElement; move: (y: number) => void; me: (on: boolean) => void; lost: (teeth: number) => void; brawl: (on: boolean) => void }>();
   private placeEl = make('div', 'kd-place');
 
   /** Time in a race, points in a trick event. */
@@ -72,6 +76,9 @@ export class RunScreen {
   room = false;
   /** Before the gate opens the arm stays out of the way of the countdown. */
   readonly waiting = onChange<boolean>((on) => void this.el.classList.toggle('waiting', on));
+  /** The player is locked in a fight. The callouts move aside, so the prompts are never covered. */
+  fighting = false;
+  private aside = onChange<boolean>((on) => this.callouts.aside(on));
   private verdict = onChange<boolean>((on) => void this.el.classList.toggle('verdict', on));
 
   constructor() {
@@ -173,7 +180,7 @@ export class RunScreen {
     this.meter(0, false);
     this.callouts.clear();
     this.coach.clear();
-    this.room = false;
+    this.room = this.fighting = false;
     this.waiting(false);
     this.step(0);
   }
@@ -193,6 +200,13 @@ export class RunScreen {
   /** Somebody took a hit: their face in the running order winces. */
   wince(id: string): void {
     if (!calm()) this.faces.get(id)?.el.animate({ rotate: ['0deg', '-22deg', '16deg', '-9deg', '0deg'], scale: ['1', '.82', '1.08', '1', '1'] }, { duration: 420 });
+  }
+
+  /** What a rival has been through: teeth gone so far, and whether they are in a fight right now. */
+  state(id: string, teethLost: number, brawling: boolean): void {
+    const f = this.faces.get(id);
+    f?.lost(teethLost);
+    f?.brawl(brawling);
   }
 
   /** 0 hides the place. */
@@ -216,10 +230,22 @@ export class RunScreen {
         const src = faceOf(id);
         if (src) el.style.backgroundImage = `url("${src}")`;
         this.strip.append(el);
+        const count = make('span');
+        const gone = box('kd-tag lost', paper(56, 30, 3 + this.faces.size), drawing('0 0 24 26', TOOTH), count);
+        gone.hidden = true;
+        const pow = drawing('0 0 40 40', POW, 'pow');
+        pow.style.display = 'none';
+        el.append(pow, gone);
         f = {
           el,
           move: onChange<number>((v) => void (el.style.transform = `translateY(${v.toFixed(2)}rem)`)),
           me: onChange<boolean>((on) => void el.classList.toggle('me', on)),
+          lost: onChange<number>((n) => {
+            gone.hidden = n === 0;
+            count.textContent = String(n);
+            if (n) this.wince(id);
+          }),
+          brawl: onChange<boolean>((on) => void (pow.style.display = on ? '' : 'none')),
         };
         this.faces.set(id, f);
       }
@@ -240,11 +266,12 @@ export class RunScreen {
 
   /** Once per drawn frame, for the things that run on their own clock. */
   step(dt: number): void {
+    this.aside(this.fighting);
     this.callouts.step(dt);
     if (this.held && this.roll < ROLL) this.turnCard(dt);
     const { low } = this.callouts;
     this.verdict(low);
-    this.help.draw(this.room && !low);
+    this.help.draw(this.room && !low && !this.fighting);
   }
 }
 
@@ -263,6 +290,7 @@ export function runScreen(): RunScreen {
   document.documentElement.classList.toggle('kd-calm', calm());
   screen.el.dataset.licenses = FONT_LICENSES.map((f) => f.url).join(' ');
   document.body.append(screen.el, screen.pause.el);
+  watchFilm();
   for (const f of ['10px Knewave', '800 10px "Barlow Condensed"', '10px "Patrick Hand SC"']) void document.fonts.load(f);
   return screen;
 }

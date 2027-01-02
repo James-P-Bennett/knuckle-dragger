@@ -6,7 +6,7 @@ import { cutEdge } from '../src/ui/paper';
 import { lettering } from '../src/ui/select';
 
 const call = (word: string, rank: Callout['rank'], seconds = 1): Callout => ({ word, rank, seconds });
-const SNOW: Scene = { grounded: true, air: 0, tiny: false, rail: false, lit: false, holding: false, speed: 15, down: false, riding: 1, item: false };
+const SNOW: Scene = { grounded: true, air: 0, tiny: false, rail: false, lit: false, holding: false, speed: 15, down: false, riding: 1, item: false, fight: false };
 const AIR: Scene = { ...SNOW, grounded: false, air: 0.5 };
 const run = (c: Coach, s: Scene, seconds: number): void => {
   for (let t = 0; t < seconds; t += 0.05) c.step(s, 0.05);
@@ -69,6 +69,21 @@ describe('the coach', () => {
       if (c.now && seen.at(-1) !== c.now.id) seen.push(c.now.id);
     }
     expect(seen.slice(0, 3)).toEqual(['steer', 'jump', 'item']);
+  });
+
+  it('swaps to the fight keys at once, teaches nothing else there, and goes back after', () => {
+    const c = new Coach();
+    run(c, SNOW, 0.5);
+    expect(c.now?.id).toBe('steer');
+    c.step({ ...SNOW, fight: true }, 0.01);
+    expect(c.now?.id).toBe('fight');
+    for (let i = 0; i < 3; i++) c.press('KeyA');
+    run(c, { ...SNOW, fight: true }, 9);
+    expect(c.now?.id).toBe('fight');
+    c.step(SNOW, 0.01);
+    expect(c.now).toBe(null);
+    run(c, SNOW, 2);
+    expect(c.now?.id).toBe('steer'); // the punches did not count as steering
   });
 
   it('gives up on a lesson nobody wants', () => {

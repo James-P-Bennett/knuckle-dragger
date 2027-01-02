@@ -10,6 +10,15 @@
 /* What the run screen replaces on the game page. */
 .kd-ui :is(#hud, #help, #score, #trick, #meter, #balance, #race, #big, #gate, #course) { display: none !important; }
 .kd-ui #msg { top: 11%; font: 800 2.8rem/1 'Barlow Condensed', sans-serif; -webkit-text-stroke: .7rem var(--ink); text-shadow: none; }
+/* The fight prompts grow with the window like the rest, and start below the help strip. */
+.kd-ui #fight { top: 8.8rem; width: 56rem; font: 800 3.4rem/1.1 'Barlow Condensed', sans-serif; -webkit-text-stroke: .6rem var(--ink); }
+.kd-ui #fight-pips { font-size: 2.6rem; }
+.kd-ui #fight-word { margin-top: .8rem; }
+.kd-ui #fight-arrow { width: 13rem; height: 13rem; margin-top: 6rem; }
+.kd-ui #fight-key { font-size: 4.6rem; }
+
+/* For filming, see film.ts. */
+.film-nohelp .kd-help, .film-clean :is(.kd-run, #msg, #fight) { display: none !important; }
 
 .kd-run, .kd-pause { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; color: var(--ink); font: 800 2.2rem/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .kd-run > * { position: absolute; }
@@ -37,6 +46,10 @@
 .kd-order { left: 2rem; top: 17.6rem; }
 .face { position: absolute; left: .9rem; width: 4.6rem; height: 4.6rem; box-sizing: border-box; border: .3rem solid var(--ink); border-radius: 50%; background: var(--paper) 50% 72% / 128%; transition: transform .28s cubic-bezier(.3, 1.2, .5, 1); }
 .face.me { left: 0; width: 6.4rem; height: 6.4rem; border: .5rem solid var(--yellow); box-shadow: 0 0 0 .3rem var(--ink); z-index: 1; }
+.face .lost { position: absolute; left: 4.6rem; top: .6rem; display: flex; align-items: center; gap: .4rem; padding: .3rem .8rem .35rem .7rem; font-size: 2rem; }
+.face.me .lost { left: 6rem; top: 1.3rem; }
+.face .lost svg:not(.kd-paper) { width: 1.7rem; height: 1.9rem; }
+.face .pow { position: absolute; left: -1.7rem; top: -1.5rem; width: 3.4rem; height: 3.4rem; }
 
 .kd-item { right: 2.4rem; bottom: 2.2rem; width: 13.2rem; height: 16.8rem; box-sizing: border-box; padding: 2.6rem 1rem 0; text-align: center; z-index: 0; }
 .kd-item .kd-paper { transform: rotate(3deg); --edge: .5rem; }
@@ -84,6 +97,7 @@
 .kd-help.low { top: 53rem; font-size: 3.2rem; transition: none; }
 .kd-help.low:not(.on) { transform: translate(-50%, 0); }
 .kd-help .kd-key { margin-right: .7rem; }
+.kd-help .then { margin-left: 1.6rem; }
 
 .kd-calls { left: 0; right: 0; top: 11rem; height: 0; }
 .kd-call { position: absolute; left: 50%; animation: kd-slam .15s cubic-bezier(.3, 1.5, .6, 1) both; }
@@ -108,6 +122,11 @@
 .kd-call.rank1.low b { font-size: 6rem; }
 .kd-call.rank1.low .kd-paper { transform: rotate(-3deg); }
 .kd-call.rank4 b { font-size: 16rem; line-height: 1.15; color: var(--yellow); paint-order: stroke fill; -webkit-text-stroke: 1.5rem var(--ink); }
+/* Out of the way of a fight: small, wrapped, and at the right edge between the clock and the item. */
+.kd-call.side:is(.rank1, .rank2, .rank3, .rank4) { left: 110rem; top: 1rem; }
+.kd-call.side .half { box-sizing: border-box; width: max-content; max-width: 33rem; white-space: normal; padding: 1rem 2rem; }
+.kd-call.side:is(.rank1, .rank2, .rank3, .rank4) b { font-size: 3rem; line-height: 1.1; -webkit-text-stroke: 0; color: inherit; }
+.kd-call.side :is(.photo, .art) { width: 5rem; height: 5rem; }
 .kd-call.torn { animation: kd-gone .26s linear both; }
 .kd-call.torn .left { animation: kd-rip-left .24s cubic-bezier(.5, 0, 1, .8) both; }
 .kd-call.torn .right { animation: kd-rip-right .24s cubic-bezier(.5, 0, 1, .8) both; }
