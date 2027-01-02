@@ -18,6 +18,7 @@ import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { RaceTalk, type Speaker } from './audio/voice';
+import { film } from './ui/film';
 import { itemCall } from './ui/items';
 import { hideLoading, showLoading } from './ui/loading';
 import { runScreen } from './ui/run-screen';
@@ -357,7 +358,6 @@ function itemEvent(e: ItemEvent, riders: readonly Rider[], members: readonly Cas
   else if (e.type === 'splat') {
     sound.audio.event('snowballHit', where(e.target));
     emitSpray(riders[e.target!], 45, 0, 0.7);
-    ui.wince(members[e.target!].id);
     if (hitMe) ui.callouts.push(itemCall('snowballTaken', other));
     else if (mine) ui.callouts.push(itemCall('snowballHit', other));
   } else if (e.type === 'pop') {
@@ -366,7 +366,6 @@ function itemEvent(e: ItemEvent, riders: readonly Rider[], members: readonly Cas
     else if (mine) say(`${name(e.target)} had an airbag`, 1.2);
   } else if (e.type === 'hook') {
     sound.audio.event('grabRider', where(mine ? e.by : e.target));
-    if (hitMe || mine) ui.wince(members[e.target!].id);
     if (hitMe) ui.callouts.push(itemCall('ropeTaken', other));
     else if (mine) ui.callouts.push(itemCall('ropeHit', other));
   } else if (e.type === 'dodge' && hitMe) say('Shook the rope', 1);
@@ -489,8 +488,6 @@ function raceEvents(r: Race): void {
       // The race has already let go of a fight that just ended, so draw from the event.
       const b = boutOf(r, e.a, e.b, { ...e.f, events: e.events });
       fightView.step(b, say);
-      if (e.events.includes('hit')) ui.wince(r.racers[e.f.attacker === 0 ? e.b : e.a].member.id);
-      if (e.events.includes('knockdown')) ui.wince(r.racers[e.f.loser === 0 ? e.a : e.b].member.id);
       if (b.me !== null && (e.events.includes('hit') || e.events.includes('knockdown'))) shake = Math.max(shake, 0.25);
       const speaker = (i: number): Speaker => ({ id: r.racers[i].member.id, sim: r.racers[i].sim });
       talk.fight(b.f, [speaker(e.a), speaker(e.b)], speaker(me.index));
@@ -692,7 +689,7 @@ function draw(dt: number): void {
   world.update(camera, dt);
   camera.updateMatrixWorld();
   // Names go last: whether one fits on the screen depends on where the camera is now.
-  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race' && q.sim !== bout?.riders[bout.me === 0 ? 1 : 0]);
+  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race' && film() !== 'clean' && q.sim !== bout?.riders[bout.me === 0 ? 1 : 0]);
   talk.frame();
   sound.frame(rider, readInput(), CAST[castIndex].ride, camera, world.fog(), dt);
 
@@ -702,6 +699,7 @@ function draw(dt: number): void {
   trickHud.item = itemName();
   trickHud.draw(rider, dt);
   if (race) raceHud.draw(race, dt);
+  else ui.fighting = rival !== null && locked(fight);
   if (messageTime > 0) {
     messageTime -= dt;
     if (messageTime <= 0) msg.textContent = '';
@@ -739,10 +737,10 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; rival: () => Rider | null; race: () => Race | null; stage: () => string; hold: (k: ItemKind | null) => void; use: (k: ItemKind, by?: number) => boolean; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; land: () => typeof TERRAIN; pilot: typeof pilot; rival: () => Rider | null; race: () => Race | null; stage: () => string; hold: (k: ItemKind | null) => void; use: (k: ItemKind, by?: number) => boolean; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
-window.kd = { rider: () => rider, camera: () => camera.position, course: () => TERRAIN.course, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
+window.kd = { rider: () => rider, camera: () => camera.position, course: () => TERRAIN.course, land: () => TERRAIN, pilot, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
   /** How much of the frame height a standing rider would fill right now. */
   frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage,
   /** Put an item in the player's hand, or use one in a free ride. 1 is the rival. */
