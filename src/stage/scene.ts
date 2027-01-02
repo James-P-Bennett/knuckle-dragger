@@ -1,0 +1,92 @@
+// What a staged scene is: plain data, like a course. Who stands where, what happens at which
+// second, and where the camera is. play.ts runs it, show.ts draws it. Times are seconds from the
+// start of the scene. Places are course places: z is meters from the gate, x is meters to the side
+// of the center line, and up is meters over the snow.
+
+import type { OutfitId } from '../art/cast';
+import type { Expression, MoveName, PoseName } from '../art/character';
+import type { Dir } from '../sim/fight';
+import type { Input } from '../sim/rider';
+
+export interface StageRider {
+  who: OutfitId;
+  z: number;
+  x: number;
+  up?: number; // over the snow, for a start in the air
+  speed?: number; // meters per second down the course
+  damage?: number; // 0 clean to 4 missing teeth
+  meter?: number; // 0 to 1. A full one is lit
+  turn?: number; // degrees the whole rider is turned to the side, for someone standing still
+  /** ride goes where the keys say, pilot steers itself, stand does not move at all. */
+  drive?: 'ride' | 'pilot' | 'stand';
+}
+
+/** One punch. It lands at this second, if the two are still holding on to each other. */
+export interface Blow {
+  lands: number;
+  by: OutfitId;
+  dir: Dir;
+  blocked?: boolean;
+}
+
+export interface StageFight {
+  a: OutfitId; // feels the mountain, b hangs on
+  b: OutfitId;
+  hits?: [number, number]; // landed so far by a and by b. The third one ends it
+  blows: Blow[];
+}
+
+/** Something one rider does at a set second. Any mix of these in one cue. */
+export interface Cue {
+  at: number;
+  who: OutfitId;
+  keys?: Partial<Input>;
+  for?: number; // seconds the keys stay down, 0.1 if left out
+  pose?: PoseName | null; // stays until the next pose, null goes back to riding
+  move?: MoveName; // plays once
+  face?: Expression | null; // stays until the next face, null lets the action decide
+  /** Degrees the head turns on top of the pose, above zero is to their left and up. Stays until the next one. */
+  head?: [yaw: number, pitch: number];
+  eyes?: [x: number, y: number]; // -1 to 1 each way
+  /** A recorded line by its file name. The mouth follows the recording. */
+  line?: string;
+  /** With no recording yet: how long the mouth should move. */
+  mouth?: number;
+}
+
+export interface Spot {
+  z: number;
+  x: number;
+  up: number;
+}
+
+/** A place that moves with a rider: meters ahead of them, to the side and over their feet. */
+export interface Beside {
+  with: OutfitId;
+  ahead: number;
+  x: number;
+  up: number;
+}
+
+export interface Shot {
+  at: number; // the cut to this camera
+  name: string;
+  from: Spot | Beside;
+  /** One rider, the middle between two, or a fixed place. */
+  look: OutfitId | [OutfitId, OutfitId] | Spot;
+  lookUp?: number; // meters over their feet, 1.1 if left out
+  lens: number; // degrees from the bottom of the picture to the top
+  roll?: number; // degrees
+}
+
+export interface StageScene {
+  id: string;
+  name: string;
+  course: string;
+  length: number; // seconds
+  riders: StageRider[]; // two to eight of them, or one alone
+  fights?: StageFight[];
+  cues?: Cue[];
+  shots: Shot[];
+  close?: boolean; // the detailed models, on unless set to false
+}
