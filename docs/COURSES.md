@@ -90,7 +90,7 @@ Timed against the middle of the run with a rider who only tucks and holds one la
 | 4,572 | The right side, by the cable | 0.5 to 0.6 s faster, and much faster at the end of it |
 | 5,784 | The crowd bridge over the gorge, far left | 0.1 to 0.3 s faster than the jump |
 
-There is also a fallen tree across the crevasse at 2,722, left of the middle. It has not been timed: the rider in that lane missed it and fell in.
+There is also a fallen tree across the crevasse at 2,722, left of the middle. It has not been timed: the rider who tried that lane ended up in the crevasse.
 
 **Crates**
 
