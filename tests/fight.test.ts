@@ -132,7 +132,7 @@ describe('fight', () => {
       const swing = f.phase === 'ready' && f.attacker === 0 && f.t > 0.4;
       const guard = f.phase === 'windup' && f.attacker === 1 && f.t > 0.45;
       const press = swing ? (['up', 'left', 'down', 'right'] as Dir[])[thrown % 4] : guard ? f.dir : null;
-      stepPair(f, p, [pilot(p[0]), input], [hit(press), brain.fists(f)], DT);
+      stepPair(f, p, [pilot(p[0]), input], [hit(press), brain.fists(f, p[1])], DT);
       seen.push(...f.events);
       // It blocks a direction thrown twice in a row, so keep changing.
       if (f.events.includes('windup') && f.attacker === 0) thrown++;

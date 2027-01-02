@@ -38,9 +38,11 @@ export const FIGHT = {
   winMeter: 0.35,
   bailKeep: 0.62, // share of speed a rider keeps after bailing
   rest: 3, // seconds before the same two can fight again
-  maxAir: 0.3, // seconds in the air that break the grip
-  maxClear: 1.5, // meters off the snow that break it too
+  hop: 0.45, // seconds off the snow that still count as a hop. Landing from more puts both down
   maxDrop: 0.4, // meters the snow may fall away under one of them in a single step
+  hang: 0.4, // seconds the second one can dangle over an edge the first one is still standing on
+  apartUp: 2.5, // meters one can be above the other before the grip goes
+  landKeep: 0.45, // share of speed left after landing in a heap
 };
 
 export type Phase = 'apart' | 'grab' | 'ready' | 'windup' | 'hit' | 'block';
@@ -56,13 +58,15 @@ export interface Fight {
   guess: Dir | null; // the defender's one answer to this blow
   hits: [number, number]; // landed by each rider
   rest: number;
+  off: number; // seconds both have been off the snow
+  hang: number; // seconds the second rider has dangled over an edge
   side: number; // +1 when the second rider is to the right of the first
   loser: Side; // who went down or bailed last
   events: FightEvent[];
 }
 
 export const newFight = (): Fight => ({
-  phase: 'apart', t: 0, attacker: 0, dir: 'up', windup: 0, guess: null, hits: [0, 0], rest: 0, side: 1, loser: 0, events: [],
+  phase: 'apart', t: 0, attacker: 0, dir: 'up', windup: 0, guess: null, hits: [0, 0], rest: 0, off: 0, hang: 0, side: 1, loser: 0, events: [],
 });
 
 export const locked = (f: Fight): boolean => f.phase !== 'apart';
@@ -105,6 +109,7 @@ export function startGrab(f: Fight, riders: [Rider, Rider], attacker: Side): boo
   f.side = sideOf(riders);
   f.attacker = attacker;
   f.hits = [0, 0];
+  f.off = f.hang = 0;
   go(f, 'grab');
   f.events.push('grab');
   return true;
@@ -129,12 +134,15 @@ function bump(f: Fight, [a, b]: [Rider, Rider]): void {
   f.events.push('bump');
 }
 
+/** What became of a locked pair in one step. */
+type Hold = 'held' | 'lost' | 'heap';
+
 /**
- * Slide the locked pair one step. The first rider feels the mountain, the second hangs on.
- * False when the ground no longer holds both: a crevasse, a cliff edge or a wall. The second rider
- * then stays put with the speed of the pair, and from the next step each one falls alone.
+ * Move the locked pair one step. The first rider feels the mountain, the second hangs on, on the
+ * snow and in the air. 'lost' when something came between them, and then the second rider falls
+ * alone from the next step on. 'heap' when they hit the snow or a wall together after a real jump.
  */
-function slide(f: Fight, riders: [Rider, Rider], dt: number): boolean {
+function slide(f: Fight, riders: [Rider, Rider], dt: number): Hold {
   const [a, b] = riders;
   a.charge = b.charge = 0;
   a.railWait = Math.max(a.railWait, 0.3);
@@ -152,18 +160,43 @@ function slide(f: Fight, riders: [Rider, Rider], dt: number): boolean {
   const toZ = b.pos.z + a.vel.z * dt + (z - b.pos.z - a.vel.z * dt) * k;
   const y = b.pos.y;
   const floor = height(toX, toZ, y);
-  const clear = a.pos.y - height(a.pos.x, a.pos.z, a.pos.y); // how far the first one is off the snow
   if (a.crashed <= 0) b.vel = { ...a.vel };
   b.yaw = a.yaw;
   b.lean = a.lean;
-  const open = surfaceAt(toX, toZ, y) === 'gap' || surfaceAt(a.pos.x, a.pos.z, a.pos.y) === 'gap';
-  // In the air the second one rises and falls with the first, whatever the snow under either does.
-  const toY = a.grounded ? floor : Math.max(floor, y + a.vel.y * dt);
-  if (open || clear > FIGHT.maxClear || y - toY > FIGHT.maxDrop || floor - y > TUNE.wall) return false;
+  // A crevasse is no place to fight. Each one goes down it alone.
+  if (a.pit) return 'lost';
+  const flown = f.off > FIGHT.hop;
+  if (floor - y > TUNE.wall) return flown ? 'heap' : 'lost';
+
+  let toY = floor;
+  let touching = true;
+  if (!a.grounded || y - floor > FIGHT.maxDrop) {
+    // In the air the second one rises and falls with the first, and closes what is between them.
+    const level = y + a.vel.y * dt + (a.pos.y - y) * (1 - Math.exp(-4 * dt));
+    touching = level <= floor;
+    toY = Math.max(floor, level);
+  }
+  f.hang = a.grounded && !touching ? f.hang + dt : 0;
+  if (f.hang > FIGHT.hang || Math.abs(toY - a.pos.y) > FIGHT.apartUp) return 'lost';
   b.pos = v3(toX, toY, toZ);
-  b.grounded = a.grounded;
-  return true;
+  b.grounded = touching;
+  b.airTime = touching ? 0 : a.airTime;
+  f.off = a.grounded || touching ? 0 : f.off + dt;
+  return flown && f.off === 0 ? 'heap' : 'held';
 }
+
+/** Seconds until a rider in the air comes down on the snow, 0 on the snow, and never more than 4. */
+export function untilSnow(r: Rider): number {
+  if (r.grounded) return 0;
+  for (let t = 0.05; t < 4; t += 0.05) {
+    const y = r.pos.y + r.vel.y * t - (TUNE.gravity * t * t) / 2;
+    if (y <= height(r.pos.x + r.vel.x * t, r.pos.z + r.vel.z * t, r.pos.y)) return t;
+  }
+  return 4;
+}
+
+/** True when a locked pair is in a fall that will put both of them down. */
+export const falling = (f: Fight): boolean => locked(f) && f.off > FIGHT.hop;
 
 /**
  * Advance two riders who have the hill to themselves, fighting or not. Events since the last step
@@ -182,19 +215,19 @@ export function stepPair(f: Fight, riders: [Rider, Rider], inputs: [Input, Input
 export function stepLocked(f: Fight, riders: [Rider, Rider], fists: [FightInput, FightInput], dt: number): void {
   f.events.length = 0;
   f.t += dt;
-  const held = slide(f, riders, dt);
+  const hold = slide(f, riders, dt);
   const [a, b] = riders;
-  // The mountain does not wait. A tree takes both of them, and a real jump breaks the grip.
-  if ((a.crashed > 0 && !a.pit) || hitSolid(b)) {
+  // The mountain does not wait. A tree takes both of them, and so does landing in each other's arms.
+  if (hold === 'heap' || (a.crashed > 0 && !a.pit) || hitSolid(b)) {
     for (const r of riders) {
       if (r.crashed > 0) continue;
-      wipeOut(r, 0.35);
-      r.struck = true;
+      wipeOut(r, hold === 'heap' ? FIGHT.landKeep : 0.35);
+      r.struck = hold !== 'heap'; // the results call it a wall, or a bad landing
     }
     return part(f, 'pileUp');
   }
-  if (!held || (!a.grounded && a.airTime > FIGHT.maxAir) || a.finished) {
-    if (!b.grounded) letGo(b);
+  if (hold === 'lost' || a.finished) {
+    if (!b.grounded || hold === 'lost') letGo(b);
     return part(f, 'split');
   }
 
@@ -206,8 +239,10 @@ export function stepLocked(f: Fight, riders: [Rider, Rider], fists: [FightInput,
     const push = rightOf(riders[s]);
     const way = (s === 0 ? -1 : 1) * f.side * 4;
     const keep = f.phase === 'grab' && s === def ? 1 : FIGHT.bailKeep;
-    const v = scale(riders[s].vel, keep);
-    riders[s].vel = v3(v.x + push.x * way, v.y, v.z + push.z * way);
+    const v = riders[s].vel;
+    // In the air it does not slow the fall.
+    riders[s].vel = v3(v.x * keep + push.x * way, riders[s].grounded ? v.y * keep : v.y, v.z * keep + push.z * way);
+    if (!b.grounded) letGo(b);
     return part(f, keep === 1 ? 'shakeOff' : 'bail');
   }
 
@@ -249,7 +284,9 @@ export function stepLocked(f: Fight, riders: [Rider, Rider], fists: [FightInput,
     letGo(fall);
     const win = riders[att];
     const speed = len(win.vel);
-    win.vel = scale(win.vel, (speed + FIGHT.winSpeed) / Math.max(speed, 1));
+    const more = (speed + FIGHT.winSpeed) / Math.max(speed, 1);
+    win.vel = v3(win.vel.x * more, win.grounded ? win.vel.y * more : win.vel.y, win.vel.z * more);
+    if (!win.grounded && win === b) letGo(win);
     addMeter(win.score, FIGHT.winMeter, win.events);
     part(f, 'knockdown');
   } else if (f.t >= (f.phase === 'hit' ? FIGHT.hitPause : FIGHT.blockPause)) {

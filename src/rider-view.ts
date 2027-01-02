@@ -9,6 +9,22 @@ import { Input, Rider, forward } from './sim/rider';
 import { height, normal } from './sim/terrain';
 import { MOVES, MoveId } from './sim/tricks';
 
+let disc: THREE.Texture | null = null;
+/** A round patch that fades out toward its edge, drawn once and shared by every rider. */
+function softDisc(): THREE.Texture {
+  if (disc) return disc;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fade.addColorStop(0, '#fff');
+  fade.addColorStop(0.45, 'rgba(255, 255, 255, 0.85)');
+  fade.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 64, 64);
+  return (disc = new THREE.CanvasTexture(c));
+}
+
 // Flips and super moves turn the rider around the middle of the body, not the feet.
 const PIVOT = 0.95;
 const EDGE = { skis: 0.2, board: 0.14 };
@@ -65,8 +81,8 @@ export class RiderView {
     this.root.add(this.tumble);
     this.tumble.add(this.lean);
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.85, 24),
-      new THREE.MeshBasicMaterial({ color: 0x1c2f5c, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+      new THREE.PlaneGeometry(1.5, 1.5),
+      new THREE.MeshBasicMaterial({ color: 0x1c2f5c, map: softDisc(), transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     );
     scene.add(this.root, this.shadow);
     this.setCharacter(member);
