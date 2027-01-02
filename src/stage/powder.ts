@@ -32,14 +32,14 @@ export class Powder {
     scene.add(this.points);
   }
 
-  /** side below zero throws it left, above zero right, 0 both ways. */
-  throw(r: Rider, amount: number, side = 0, power = 1): void {
+  /** side below zero throws it left, above zero right, 0 both ways. up is meters over the feet. */
+  throw(r: Rider, amount: number, side = 0, power = 1, up = 0.1): void {
     const { pos, vel, dice } = this;
     for (let i = 0; i < amount; i++) {
       const k = this.next++ % COUNT;
       const way = side || (dice() < 0.5 ? -1 : 1);
       pos[k * 3] = r.pos.x + (dice() - 0.5) * 0.5;
-      pos[k * 3 + 1] = r.pos.y + 0.1;
+      pos[k * 3 + 1] = r.pos.y + up;
       pos[k * 3 + 2] = r.pos.z + (dice() - 0.5) * 0.5;
       vel[k * 3] = r.vel.x * 0.5 + way * (1 + dice() * 4) * power;
       vel[k * 3 + 1] = (0.5 + dice() * 3) * power;

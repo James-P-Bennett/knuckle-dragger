@@ -4,9 +4,10 @@
 import { pilot } from '../course/pilot';
 import { COMBO } from '../sim/combo';
 import { FIGHT, Fight, FightInput, locked, newFight, startGrab, stepLocked } from '../sim/fight';
+import { type ItemField, newItemField, stepItems, useItem } from '../sim/items';
 import { Input, NO_INPUT, Rider, createRider, setDown, stepRider } from '../sim/rider';
 import { TERRAIN, height } from '../sim/terrain';
-import type { Blow, StageFight, StageRider, StageScene } from './scene';
+import type { Blow, StageFight, StageItem, StageRider, StageScene } from './scene';
 
 export const STEP = 1 / 120;
 
@@ -30,6 +31,11 @@ export class Play {
   steps = 0;
   readonly actors: Actor[];
   readonly duels: Duel[];
+  readonly items: ItemField = newItemField();
+  /** How many of the scene's items have been used. */
+  used = 0;
+  private sims: Rider[];
+  private queue: StageItem[];
 
   constructor(readonly scene: StageScene) {
     if (TERRAIN.course.id !== scene.course) throw new Error(`load ${scene.course} before playing ${scene.id}`);
@@ -37,18 +43,28 @@ export class Play {
     if (n < 1 || n > 8) throw new Error(`${scene.id} has ${n} riders, a scene holds one to eight`);
     this.actors = scene.riders.map((def) => {
       const sim = createRider();
-      const x = TERRAIN.centerX(def.z) + def.x;
-      setDown(sim, x, def.z, def.speed ?? 0);
+      const z = def.z ?? 0;
+      const x = TERRAIN.centerX(z) + (def.x ?? 0);
+      setDown(sim, x, z, def.speed ?? 0);
       sim.ghost = 0;
       sim.snowTime = 9;
       if (def.up) {
-        sim.pos.y = height(x, def.z) + def.up;
+        sim.pos.y = height(x, z) + def.up;
         sim.grounded = false;
+      }
+      if (def.place) {
+        const step = TERRAIN.podium?.steps.find((s) => s.place === def.place);
+        if (!step) throw new Error(`${scene.course} has no podium`);
+        Object.assign(sim.pos, { x: step.x, y: step.y, z: step.z });
+        sim.yaw = step.yaw;
+        sim.grounded = false; // on the step, not on the snow under it
       }
       sim.score.meter = def.meter ?? 0;
       if (sim.score.meter >= 1) sim.score.lit = COMBO.litTime;
       return { def, sim, input: NO_INPUT };
     });
+    this.sims = this.actors.map((a) => a.sim);
+    this.queue = [...(scene.items ?? [])].sort((a, b) => a.at - b.at);
     this.duels = (scene.fights ?? []).map((def) => {
       const [a, b] = [this.actor(def.a), this.actor(def.b)];
       const f = newFight();
@@ -76,6 +92,11 @@ export class Play {
     return this.duels.find((d) => locked(d.f) && (d.a === a || d.b === a)) ?? null;
   }
 
+  /** The item this rider has not used yet. */
+  holding(a: Actor): StageItem['kind'] | null {
+    return this.queue.slice(this.used).find((q) => q.by === a.def.who)?.kind ?? null;
+  }
+
   step(): void {
     const t = this.time;
     for (const a of this.actors) a.input = this.inputOf(a, t);
@@ -89,11 +110,17 @@ export class Play {
       if (a.def.drive === 'stand') a.sim.events.length = 0;
       else stepRider(a.sim, a.input, STEP);
     }
+    stepItems(this.items, this.sims, STEP);
+    for (; this.used < this.queue.length && this.queue[this.used].at <= t + 1e-6; this.used++) {
+      const q = this.queue[this.used];
+      const index = (who: string): number => this.actors.indexOf(this.actor(who));
+      if (!useItem(this.items, q.kind, this.sims, index(q.by), q.target ? index(q.target) : null)) throw new Error(`${q.by} can not use the ${q.kind} at ${q.at} s in ${this.scene.id}`);
+    }
     this.steps++;
   }
 
   private inputOf(a: Actor, t: number): Input {
-    const input = a.def.drive === 'pilot' ? pilot(a.sim, a.def.x) : { ...NO_INPUT };
+    const input = a.def.drive === 'pilot' ? pilot(a.sim, a.def.x ?? 0) : { ...NO_INPUT };
     for (const c of this.scene.cues ?? []) {
       if (c.keys && c.who === a.def.who && t >= c.at - 1e-6 && t < c.at + (c.for ?? 0.1) - 1e-6) Object.assign(input, c.keys);
     }
