@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { CAST } from './art/cast';
 import { pilot } from './course/pilot';
 import { Figure } from './race/figure';
-import { Mode, Race } from './race/race';
+import { Act, Mode, Race } from './race/race';
+import type { Dir } from './sim/fight';
+import type { ItemKind } from './sim/items';
 import type { Input } from './sim/rider';
 import { COURSES, RAILS, TERRAIN, height, loadCourse } from './sim/terrain';
 import { setRails } from './sim/rails';
@@ -75,7 +77,7 @@ function showMenu(): void {
     row('Rivals', LEVELS[level].name, '(W and S)'),
     row('Event', mode === 'race' ? 'Race, first one down wins' : 'Tricks, highest score wins', '(M)'),
     make('p', 'Press Enter to start'),
-    make('p', 'A D steer and spin. W tuck and front flip. S brake and backflip. Space jump. J K L tricks. E super move. R back to the menu.', 'keys'),
+    make('p', 'A D steer and spin. W tuck and front flip. S brake and backflip. Space jump. J K L tricks. I super move. E uses an item. Steer into somebody to grab them, then W A S D to hit or block and Shift to let go. R back to the menu.', 'keys'),
   );
   el('menu').hidden = !inMenu;
   el('board').hidden = inMenu;
@@ -165,11 +167,18 @@ function readInput(): Input {
     brake: on('KeyS', 'ArrowDown'),
     jump: on('Space'),
     trick: (on('KeyJ') ? KEY_J : 0) | (on('KeyK') ? KEY_K : 0) | (on('KeyL') ? KEY_L : 0),
-    super: on('KeyE'),
+    super: on('KeyI'),
   };
-  tapped.clear();
   return input;
 }
+
+const FISTS: Record<string, Dir> = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
+/** Items and fists go by fresh presses, never by a key that is still down. */
+function readAct(): Act {
+  const hit = [...tapped].find((k) => k in FISTS);
+  return { item: tapped.has('KeyE'), fist: { press: hit ? FISTS[hit] : null, bail: tapped.has('ShiftLeft') || tapped.has('ShiftRight') } };
+}
+const ITEM_NAMES: Record<ItemKind, string> = { wax: 'Rocket Wax', snowball: 'Snowball', airbag: 'Airbag', rope: 'Tow Rope' };
 
 // ---------- one step ----------
 function tick(): void {
@@ -178,7 +187,8 @@ function tick(): void {
     return;
   }
   const me = race.player!;
-  race.step(watching ? pilot(me.sim) : readInput(), STEP);
+  race.step(watching ? pilot(me.sim) : readInput(), STEP, watching ? undefined : readAct());
+  tapped.clear();
   for (const e of race.events) {
     if (e.type === 'count') big(String(e.left), 1);
     else if (e.type === 'go') big('GO!', 0.9);
@@ -188,7 +198,10 @@ function tick(): void {
       note('Enter to skip to the results', 60);
     } else if (e.type === 'bump' && (e.a === me.index || e.b === me.index) && e.force > 2) {
       note(`Bumped ${race.racers[e.a === me.index ? e.b : e.a].member.name.split(' ')[0]}!`, 1);
-    } else if (e.type === 'done') showResults();
+    } else if (e.type === 'crate' && e.who === me.index) note(`${ITEM_NAMES[e.item]}! Press E`, 2);
+    else if (e.type === 'item' && e.kind === 'splat' && e.target === me.index) note('Snowball in the face!');
+    else if (e.type === 'fight' && e.a === me.index) note(`Fight: ${e.events[e.events.length - 1]}`, 1);
+    else if (e.type === 'done') showResults();
   }
   for (const e of me.sim.events) {
     if (e === 'trick' && me.sim.score.last) note(`${me.sim.score.last.name}  ${me.sim.score.last.points}`, 1.8);
@@ -258,6 +271,7 @@ function draw(dt: number): void {
   camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
   for (const f of figures) f.update(camera, dt, race.phase === 'countdown');
+  world.crates(race.crates?.open ?? null);
   world.update(camera, dt);
   drawHud(dt);
   renderer.render(scene, camera);
