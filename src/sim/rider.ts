@@ -111,6 +111,7 @@ export const TUNE = {
   getUpSpeed: 8, // the least speed a rider gets going again with
   bodyRadius: 0.45,
   wall: 1.2, // a step up taller than this stops a rider, anything lower is ridden over
+  backOff: 2.5, // meters a rider who stopped against a wall may walk back up from it
   wallSlope: 2, // and it has to be this steep, rise over run
   wallReach: 0.6, // meters ahead that are checked
   wallEase: 0.04, // meters a rider is set off a wall they slide along
@@ -166,6 +167,15 @@ export function wipeOut(r: Rider, keep: number): void {
 /** A rider carried into the air by something else starts a fresh, empty air. */
 export function letGo(r: Rider): void {
   takeOff(r, false, 0);
+}
+
+/** Facing this way up the hill, is there a wall close behind the rider's back? */
+function wallBelow(r: Rider, f: V3): boolean {
+  for (let d = 0.5; d <= TUNE.backOff; d += 0.5) {
+    const y = height(r.pos.x - f.x * d, r.pos.z - f.z * d);
+    if (y - (r.pos.y - f.y * d) > TUNE.wall) return true;
+  }
+  return false;
 }
 
 /** The solid thing this rider is touching, if any. */
@@ -424,7 +434,10 @@ function stepGround(r: Rider, inp: Input, dt: number): void {
   }
   if (speed < 4 && (inp.tuck || inp.steer !== 0) && !inp.brake) {
     // Enough to walk up a ramp face as well, or a rider who stops there never gets off it.
-    r.vel = add(r.vel, scale(f, (TUNE.push + TUNE.gravity * Math.max(0, f.y)) * dt));
+    // With the end that points down the course, or a rider who stopped backward walks up the hill.
+    // Only somebody with a wall right below them may back away from it.
+    const down = f.z < 0 && !wallBelow(r, f) ? scale(f, -1) : f;
+    r.vel = add(r.vel, scale(down, (TUNE.push + TUNE.gravity * Math.max(0, down.y)) * dt));
     speed = len(r.vel);
   }
 

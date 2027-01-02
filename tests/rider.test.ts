@@ -144,3 +144,39 @@ describe('riding into the ends of walls', () => {
     loadCourse(COURSES['first-chair']);
   });
 });
+
+describe('a rider who stopped backward', () => {
+  const stopped = (z: number, lane: number, yaw: number): Rider => {
+    const r = createRider();
+    const x = centerX(z) + lane;
+    r.pos = { x, y: height(x, z), z };
+    r.yaw = yaw;
+    return r;
+  };
+
+  it('goes down the hill with W held, not up', () => {
+    loadCourse(COURSES['big-mountain']);
+    for (const z of [300, 900, 1500, 2200, 3600, 5100]) {
+      const r = stopped(z, 0, Math.PI);
+      run(r, 5, () => ({ ...NO_INPUT, tuck: true }));
+      expect(r.pos.z, `z ${z}`).toBeGreaterThan(z + 15);
+    }
+    loadCourse(COURSES['first-chair']);
+  });
+
+  it('can still back away from a wall they are pinned against', () => {
+    loadCourse(COURSES['big-mountain']);
+    // Two corners where turning to the side is not enough.
+    for (const [z, lane, yaw] of [[4810, -21.4, 0.54], [5012, -19.5, 0.36]]) {
+      const r = stopped(z, lane, yaw);
+      const towards = (aim: number) => (q: Rider): Input => {
+        const d = Math.atan2(Math.sin(q.yaw - aim), Math.cos(q.yaw - aim));
+        return { ...NO_INPUT, tuck: true, steer: Math.abs(d) < 0.05 ? 0 : Math.sign(d) };
+      };
+      run(r, 5, towards(3));
+      run(r, 7, towards(0));
+      expect(r.pos.z, `z ${z}`).toBeGreaterThan(z + 15);
+    }
+    loadCourse(COURSES['first-chair']);
+  });
+});
