@@ -31,8 +31,9 @@ export const FIGHT = {
   toWin: 3,
   speed: 17, // a locked pair slows to about this, so there is time to fight
   drag: 9,
-  throwKeep: 0.95,
-  throwSide: 4,
+  throwKeep: 1.65, // the last blow sends the loser flying ahead, where everyone can see it
+  throwSide: 1.5,
+  throwUp: 6,
   winSpeed: 7, // m/s for the winner
   winMeter: 0.35,
   bailKeep: 0.62, // share of speed a rider keeps after bailing
@@ -239,12 +240,13 @@ export function stepLocked(f: Fight, riders: [Rider, Rider], fists: [FightInput,
     f.events.push('hit');
     if (f.hits[att] < FIGHT.toWin) return go(f, 'hit');
     f.loser = def;
-    // Thrown clear to the side, and still moving, so the fall happens in plain view.
+    // Off their feet, ahead and to the side. On the snow they would brake, and drop out of view.
     const fall = riders[def];
     const away = rightOf(fall);
     const way = (def === 0 ? -1 : 1) * f.side * FIGHT.throwSide;
     wipeOut(fall, FIGHT.throwKeep);
-    fall.vel = v3(fall.vel.x + away.x * way, fall.vel.y, fall.vel.z + away.z * way);
+    fall.vel = v3(fall.vel.x + away.x * way, fall.vel.y + FIGHT.throwUp, fall.vel.z + away.z * way);
+    letGo(fall);
     const win = riders[att];
     const speed = len(win.vel);
     win.vel = scale(win.vel, (speed + FIGHT.winSpeed) / Math.max(speed, 1));
