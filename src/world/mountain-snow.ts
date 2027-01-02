@@ -210,10 +210,12 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
         }
         snow = mix(snow, vec3(0.66, 0.77, 0.97), track * 0.75 * groomed);
         // Ruffled by the wind where nobody rides.
-        float wave = (vW.z + vW.x * 0.5 + mNoise(vW.xz * 0.12) * 9.0) / 3.2;
-        float ww = fwidth(wave) + 0.01;
-        float ruffle = smoothstep(0.86 - ww, 0.86, fract(wave)) * smoothstep(0.35, 0.6, mNoise(vW.xz * 0.16 + 7.0)) * (1.0 - smoothstep(0.15, 0.5, ww));
-        snow = mix(snow, vec3(0.64, 0.75, 0.97), ruffle * (1.0 - groomed) * 0.8);
+        float ww = fwidth(vW.z + vW.x * 0.5) / 3.2 + 0.01;
+        if (groomed < 1.0 && ww < 0.5) {
+          float wave = (vW.z + vW.x * 0.5 + mNoise(vW.xz * 0.12) * 9.0) / 3.2;
+          float ruffle = smoothstep(0.86 - ww, 0.86, fract(wave)) * smoothstep(0.35, 0.6, mNoise(vW.xz * 0.16 + 7.0)) * (1.0 - smoothstep(0.15, 0.5, ww));
+          snow = mix(snow, vec3(0.64, 0.75, 0.97), ruffle * (1.0 - groomed) * 0.8);
+        }
 
         vec3 shadeTone = snow * vec3(0.64, 0.73, 0.96);
         snow = mix(snow, shadeTone, shaded);
@@ -226,8 +228,10 @@ export function snowPaint(shade: Shade, o: { offset?: boolean } = {}): THREE.Mes
 
         // Glare ice: blue, with long white scratches.
         float icy = smoothstep(0.45, 0.55, vGround.y + (mNoise(vW.xz * 0.5) - 0.5) * 0.5);
-        float scratch = smoothstep(0.72, 0.76, mNoise(vec2(vW.x * 2.6, vW.z * 0.16)));
-        snow = mix(snow, mix(vec3(0.50, 0.80, 0.97), vec3(0.92, 0.98, 1.0), scratch) * mix(vec3(1.0), vec3(0.66, 0.82, 0.98), shaded), icy);
+        if (icy > 0.0) {
+          float scratch = smoothstep(0.72, 0.76, mNoise(vec2(vW.x * 2.6, vW.z * 0.16)));
+          snow = mix(snow, mix(vec3(0.50, 0.80, 0.97), vec3(0.92, 0.98, 1.0), scratch) * mix(vec3(1.0), vec3(0.66, 0.82, 0.98), shaded), icy);
+        }
 
         // Bare walls. Inside a crevasse they are ice, getting deeper blue on the way down.
         float steep = 1.0 - smoothstep(0.50, 0.58, face.y);

@@ -83,7 +83,7 @@ export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, 
   const mat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uSun: { value: LOW_SUN }, uSky: { value: SKY_COLOR }, uTint: MOOD.sky, uWarm: MOOD.warm, uCool: MOOD.cool, uFog: fog },
-    vertexShader: 'varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.999999 - 0.03; }',
     fragmentShader: /* glsl */ `
       uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uTint; uniform vec3 uWarm; uniform vec3 uCool; uniform float uFog; varying vec3 vP; varying vec3 vN;
       float h2(vec2 p) { p = fract(p * vec2(0.3183, 0.3679) + 0.1); p += dot(p, p.yx + 19.19); return fract(p.x * p.y * 95.43); }
@@ -130,10 +130,10 @@ export function buildMassif(): { mesh: THREE.Mesh; follow(camera: THREE.Camera, 
       }`,
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.renderOrder = -7;
+  // Drawn after everything solid, so the card only paints what shows between it. The depth above
+  // squeezes the whole range into the last sliver, behind anything else however near it really is.
+  mesh.renderOrder = 7;
   mesh.frustumCulled = false;
-  // However near the numbers say it is, it stays behind everything drawn after it.
-  mesh.onAfterRender = (renderer) => renderer.clearDepth();
   return {
     mesh,
     // It sits in a group that moves with the camera. Lag a little, so ridges slide past each other.

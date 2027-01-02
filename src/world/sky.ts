@@ -67,13 +67,17 @@ export function buildSky(far?: THREE.Object3D, mood: { sky: { value: THREE.Color
     m.onBeforeCompile = (s) => {
       s.uniforms.uHaze = haze;
       s.uniforms.uFogColor = fogColor;
+      s.vertexShader = atTheBack(s.vertexShader);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uHaze;\nuniform vec3 uFogColor;')
         .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, uHaze);');
     };
     return m;
   };
-  const base = { fog: false, depthWrite: false, depthTest: false };
+  // In front of a real far view the sky comes last, and only where nothing else is.
+  const late = far !== undefined;
+  const base = { fog: false, depthWrite: false, depthTest: late };
+  const atTheBack = (vertex: string): string => (late ? vertex.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = gl_Position.w;') : vertex);
 
   const domeMat = new THREE.MeshBasicMaterial({ ...base, side: THREE.BackSide });
   domeMat.onBeforeCompile = (s) => {
@@ -82,7 +86,7 @@ export function buildSky(far?: THREE.Object3D, mood: { sky: { value: THREE.Color
     s.uniforms.uGlowing = mood.glowing;
     s.uniforms.uHaze = haze;
     s.uniforms.uFogColor = fogColor;
-    s.vertexShader = s.vertexShader
+    s.vertexShader = atTheBack(s.vertexShader)
       .replace('#include <common>', '#include <common>\nvarying vec3 vDir;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir = position;');
     s.fragmentShader = s.fragmentShader
@@ -106,7 +110,7 @@ export function buildSky(far?: THREE.Object3D, mood: { sky: { value: THREE.Color
       );
   };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 24, 24), domeMat);
-  dome.renderOrder = -10;
+  dome.renderOrder = late ? 8 : -10;
   group.add(dome);
 
   // Clouds: rows of overlapping flat discs.
@@ -126,7 +130,7 @@ export function buildSky(far?: THREE.Object3D, mood: { sky: { value: THREE.Color
   }
   const clouds = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), veil(new THREE.MeshBasicMaterial({ ...base, color: 0xffffff, side: THREE.DoubleSide })), discs.length);
   discs.forEach((d, i) => clouds.setMatrixAt(i, d));
-  clouds.renderOrder = -9;
+  clouds.renderOrder = late ? 9 : -9;
   clouds.frustumCulled = false;
   group.add(clouds);
 
