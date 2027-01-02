@@ -10,9 +10,10 @@ import type { Input } from '../sim/rider';
 
 export interface StageRider {
   who: OutfitId;
-  z: number;
-  x: number;
+  z?: number; // 0 if left out, like x
+  x?: number;
   up?: number; // over the snow, for a start in the air
+  place?: 1 | 2 | 3; // on the podium, facing up the hill, instead of at z and x
   speed?: number; // meters per second down the course
   damage?: number; // 0 clean to 4 missing teeth
   meter?: number; // 0 to 1. A full one is lit

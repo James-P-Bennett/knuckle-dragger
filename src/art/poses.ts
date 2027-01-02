@@ -274,6 +274,8 @@ const PALMS: PoseSpec = both({ x: -0.2, y: -0.12, z: 0.44, px: 1, py: -0.3, pz: 
 const ON_HIP = arm('L', { x: 0.34, y: -0.55, z: 0.0, px: 1, py: 0, pz: -0.4 });
 const STICK_UP: PoseSpec = { hipY: -0.06, hipPitch: 8, spinePitch: 2, headPitch: -6, stickRoll: -58, stickPitch: 4, stickX: -0.08, stickY: 0.2, stickZ: 0.38 };
 const STICK_DOWN: PoseSpec = { hipY: -0.16, hipPitch: 20, spinePitch: 8, headPitch: -18, stickRoll: -34, stickPitch: 26, stickX: -0.1, stickY: -0.18, stickZ: 0.36 };
+const PHONE: PoseSpec = { prop: 1, twoHands: 0, ...arm('R', { x: 0.08, y: 0.38, z: 0.12, px: 0.9, py: -0.8, pz: 0.3, index: 0.55, rest: 0.6, thumb: 0.4, twist: -30, shrug: 10 }) };
+const SLUMP: PoseSpec = { hipPitch: 6, spinePitch: 16, chestPitch: 12, twoHands: 0 };
 const SELFIE = arm('R', { x: 0.25, y: 0.25, z: 0.85, ...FIST });
 
 const SHARED = {
@@ -472,6 +474,35 @@ const SHARED = {
       [2.2, { ...SELFIE, ...arm('L', { x: 0.54, y: 0.26, z: 0, index: 1, rest: 1, thumb: 0, px: 0.2, py: 0.2, pz: -1, shrug: 10 }), headRoll: 12, hipRoll: -6 }],
     ],
     face: [[0, 'sweet'], [0.9, 'smug'], [1.7, 'grin']],
+    hold: true,
+  },
+  // Second place. Looks up, says whose fault it was with one open hand, looks away.
+  excuse: {
+    keys: [
+      [0, { ...SLUMP, headPitch: 18 }],
+      [0.18, { ...SLUMP, headPitch: -14, headRoll: 4, ...arm('R', { x: 0.3, y: -0.2, z: 0.6, ...OPEN, px: 0.8, py: -0.8, pz: 0, flex: -30 }) }, 'out'],
+      [0.8, { ...SLUMP, headPitch: -12, headRoll: 6, ...arm('R', { x: 0.42, y: -0.14, z: 0.56, ...OPEN, px: 0.8, py: -0.8, pz: 0, flex: -30, shrug: 10 }) }],
+      [1.3, { ...SLUMP, headPitch: 6, headYaw: 20 }],
+      [1.9, { ...SLUMP, headPitch: 4, headYaw: -30 }],
+      [3.5, { ...SLUMP, headPitch: 2, headYaw: -34 }],
+    ],
+    hold: true,
+  },
+  // Celebrating, until the phone rings. Everything drops and she is at bingo.
+  answer: {
+    keys: [
+      [0, { ...both({ x: 0.4, y: 0.86, z: 0.12, ...FIST, px: 1, py: 0, pz: 0.2, shrug: 16 }), twoHands: 0, chestPitch: -8, headPitch: -12 }],
+      [0.3, { ...both({ x: 0.5, y: 0.7, z: 0.15, ...FIST, px: 1, py: 0, pz: 0.2, shrug: 12 }), twoHands: 0, hipY: -0.1, chestPitch: -4, headPitch: -6 }],
+      [0.6, { ...both({ x: 0.4, y: 0.86, z: 0.12, ...FIST, px: 1, py: 0, pz: 0.2, shrug: 16 }), twoHands: 0, chestPitch: -8, headPitch: -12 }],
+      [0.84, { ...both({ x: 0.44, y: 0.8, z: 0.12, ...FIST, px: 1, py: 0, pz: 0.2, shrug: 14 }), twoHands: 0, hipY: -0.07, headPitch: -4 }],
+      [0.98, { ...PHONE, ...arm('R', { x: 0.1, y: 0.12, z: 0.55, px: 1, py: -0.4, pz: 0, index: 0.55, rest: 0.6, thumb: 0.4 }), ...arm('L', { x: 0.3, y: 0.2, z: 0.3, ...OPEN }), headPitch: 12, headYaw: -14 }, 'out'],
+      [1.15, { ...PHONE, ...arm('R', { x: 0.1, y: 0.12, z: 0.55, px: 1, py: -0.4, pz: 0, index: 0.55, rest: 0.6, thumb: 0.4 }), ...arm('L', { x: 0.3, y: 0.2, z: 0.3, ...OPEN }), headPitch: 12, headYaw: -14 }],
+      [1.32, { ...PHONE, ...arm('L', { x: 0.3, y: -0.2, z: 0.3, ...OPEN }), headRoll: 12, headYaw: 8 }, 'out'],
+      [2.0, { ...PHONE, ...arm('L', { x: 0.42, y: 0.1, z: 0.6, px: 0.8, py: -0.8, pz: 0, ...OPEN, flex: 40 }), headRoll: 14, headPitch: 6, headYaw: 4 }],
+      [2.6, { ...PHONE, ...arm('L', { x: 0.3, y: -0.3, z: 0.3, px: 1, py: 0, pz: -0.3, index: 0.6, rest: 0.6, thumb: 0.4 }), headRoll: 10, headPitch: -4, headYaw: 10 }],
+      [3.5, { ...PHONE, ...arm('L', { x: 0.3, y: -0.4, z: 0.25, px: 1, py: 0, pz: -0.3, index: 0.6, rest: 0.6, thumb: 0.4 }), headRoll: 14, headPitch: 4, headYaw: 6 }],
+    ],
+    face: [[0, 'grin'], [0.95, 'shocked'], [1.25, 'sweet']],
     hold: true,
   },
 } satisfies Record<string, Clip>;

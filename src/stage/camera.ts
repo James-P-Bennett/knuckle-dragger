@@ -15,7 +15,7 @@ export function shotAt(shots: readonly Shot[], t: number): Shot {
 }
 
 const isSpot = (p: Spot | Beside | string | string[]): p is Spot => typeof p === 'object' && 'z' in p;
-const isBeside = (p: Shot['look']): p is Beside => typeof p === 'object' && 'with' in p;
+const isBeside = (p: Shot['look']): p is Beside => typeof p === 'object' && !Array.isArray(p) && 'with' in p; // arrays have a method called with
 
 function place(s: Spot, out: THREE.Vector3): THREE.Vector3 {
   const x = TERRAIN.centerX(s.z) + s.x;

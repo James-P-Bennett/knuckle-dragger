@@ -37,13 +37,21 @@ export class Play {
     if (n < 1 || n > 8) throw new Error(`${scene.id} has ${n} riders, a scene holds one to eight`);
     this.actors = scene.riders.map((def) => {
       const sim = createRider();
-      const x = TERRAIN.centerX(def.z) + def.x;
-      setDown(sim, x, def.z, def.speed ?? 0);
+      const z = def.z ?? 0;
+      const x = TERRAIN.centerX(z) + (def.x ?? 0);
+      setDown(sim, x, z, def.speed ?? 0);
       sim.ghost = 0;
       sim.snowTime = 9;
       if (def.up) {
-        sim.pos.y = height(x, def.z) + def.up;
+        sim.pos.y = height(x, z) + def.up;
         sim.grounded = false;
+      }
+      if (def.place) {
+        const step = TERRAIN.podium?.steps.find((s) => s.place === def.place);
+        if (!step) throw new Error(`${scene.course} has no podium`);
+        Object.assign(sim.pos, { x: step.x, y: step.y, z: step.z });
+        sim.yaw = step.yaw;
+        sim.grounded = false; // on the step, not on the snow under it
       }
       sim.score.meter = def.meter ?? 0;
       if (sim.score.meter >= 1) sim.score.lit = COMBO.litTime;
@@ -93,7 +101,7 @@ export class Play {
   }
 
   private inputOf(a: Actor, t: number): Input {
-    const input = a.def.drive === 'pilot' ? pilot(a.sim, a.def.x) : { ...NO_INPUT };
+    const input = a.def.drive === 'pilot' ? pilot(a.sim, a.def.x ?? 0) : { ...NO_INPUT };
     for (const c of this.scene.cues ?? []) {
       if (c.keys && c.who === a.def.who && t >= c.at - 1e-6 && t < c.at + (c.for ?? 0.1) - 1e-6) Object.assign(input, c.keys);
     }
