@@ -4,9 +4,9 @@ import { BIG_MOUNTAIN } from '../src/course/big-mountain';
 import { FIRST_CHAIR } from '../src/course/first-chair';
 import { pilot } from '../src/course/pilot';
 import { Race } from '../src/race/race';
-import { FightEvent, NO_FIGHT_INPUT, locked, newFight, stepPair } from '../src/sim/fight';
+import { FightEvent, FightInput, NO_FIGHT_INPUT, locked, newFight, startGrab, stepLocked, stepPair } from '../src/sim/fight';
 import { setRails } from '../src/sim/rails';
-import { NO_INPUT, Rider, RiderEvent, createRider } from '../src/sim/rider';
+import { NO_INPUT, Rider, RiderEvent, createRider, stepRider } from '../src/sim/rider';
 import { RAILS, centerX, height, loadCourse, surfaceAt } from '../src/sim/terrain';
 
 vi.setConfig({ testTimeout: 60000 });
@@ -71,18 +71,69 @@ describe('Big Mountain', () => {
     }
   });
 
-  it('a locked pair that slides off a cliff breaks apart, and both drop', () => {
+  it('a locked pair that slides off a cliff falls as one, and both go down in a heap', () => {
     for (const [lane, z] of [[-26, LOW - 16], [-27, HIGH - 16], [-30, HIGH - 16]]) {
       for (const side of [1, -1] as const) {
         const at = `z ${z} side ${side}`;
         const { f, seen, fights, leap, dropped } = slidePair(lane, z, side, 4);
-        expect(fights, at).toContain('split');
+        expect(fights, at).toEqual(['pileUp']);
         expect(locked(f), at).toBe(false);
+        for (const s of seen) expect(s, at).toContain('crash');
         for (const d of dropped) expect(d, at).toBeGreaterThan(12);
-        for (const s of seen) expect(s.includes('land') || s.includes('crash'), at).toBe(true);
         expect(leap, at).toBeLessThan(0.5);
       }
     }
+  });
+
+  /** Locked at the edge of the 20 m cliff, with the first rider about to swing. */
+  function overTheEdge(fists: (t: number, f: ReturnType<typeof newFight>, off: number) => [FightInput, FightInput]) {
+    const z = HIGH - 8;
+    const p = [0, -1.15].map((off) => {
+      const r = createRider();
+      const x = centerX(z) - 27 + off;
+      r.pos = { x, y: height(x, z), z };
+      r.vel = { x: 0, y: 0, z: 17 };
+      return r;
+    }) as [Rider, Rider];
+    const f = newFight();
+    startGrab(f, p, 0);
+    const seen: { e: FightEvent; off: number }[] = [];
+    let apart = 0;
+    let low = Infinity;
+    for (let t = 0; t < 5; t += DT) {
+      const off = f.off;
+      if (locked(f)) {
+        stepLocked(f, p, fists(t, f, off), DT);
+        for (const e of f.events) seen.push({ e, off });
+        if (locked(f)) apart = Math.max(apart, Math.hypot(p[0].pos.x - p[1].pos.x, p[0].pos.y - p[1].pos.y, p[0].pos.z - p[1].pos.z));
+      } else for (const r of p) stepRider(r, NO_INPUT, DT);
+      for (const r of p) low = Math.min(low, r.pos.y - height(r.pos.x, r.pos.z, r.pos.y));
+    }
+    return { p, seen, apart, low };
+  }
+  const idle: [FightInput, FightInput] = [NO_FIGHT_INPUT, NO_FIGHT_INPUT];
+
+  it('the two keep swinging on the way down and stay within reach of each other', () => {
+    const { seen, apart, low } = overTheEdge((_, f) => (f.phase === 'ready' && f.attacker === 0 ? [{ press: 'up', bail: false }, NO_FIGHT_INPUT] : idle));
+    expect(seen.some((s) => s.e === 'hit' && s.off > 0.1)).toBe(true);
+    expect(seen.at(-1)!.e).toBe('pileUp');
+    expect(apart).toBeLessThan(2);
+    expect(low).toBeGreaterThan(-0.3);
+  });
+
+  it('whoever bails out in the air saves both of them', () => {
+    const { p, seen } = overTheEdge((_, _f, off) => (off > 0.6 ? [NO_FIGHT_INPUT, { press: null, bail: true }] : idle));
+    expect(seen.map((s) => s.e)).toContain('bail');
+    for (const r of p) expect(r.crashed).toBe(0);
+  });
+
+  it('a knockout in the air puts only the loser down', () => {
+    const { p, seen } = overTheEdge((_, f, off) => {
+      if (off > 0.3 && f.phase !== 'windup') Object.assign(f, { phase: 'windup', t: 1, windup: 0.5, dir: 'up', guess: 'down', attacker: 1, hits: [0, 2] });
+      return idle;
+    });
+    expect(seen.at(-1)!.e).toBe('knockdown');
+    expect(p[1].grounded && p[1].crashed <= 0).toBe(true);
   });
 
   it('a player who falls in during a race is put back past it and still gets down', () => {

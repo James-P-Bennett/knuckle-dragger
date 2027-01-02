@@ -2,7 +2,7 @@
 // and then, throws blows in a fixed shuffle and blocks some of them. Real rival brains come later.
 
 import { pilot } from '../course/pilot';
-import { DIRS, Dir, Fight, FightInput, NO_FIGHT_INPUT, locked } from './fight';
+import { DIRS, Dir, FIGHT, Fight, FightInput, NO_FIGHT_INPUT, falling, locked, untilSnow } from './fight';
 import { Input, Rider } from './rider';
 import { centerX, rng } from './terrain';
 import { clamp, len, scale } from './vec';
@@ -14,6 +14,8 @@ export const SPAR = {
   react: 0.3, // seconds it takes to answer a blow
   block: 0.35, // chance to block a fresh direction
   blockRepeat: 0.8, // chance to block the same direction twice in a row
+  nerve: 0.35, // chance to hang on all the way to the snow after a big jump
+  letGo: 0.55, // seconds before the snow at which it lets go otherwise
 };
 
 export class Sparring {
@@ -23,6 +25,7 @@ export class Sparring {
   private lastSeen: Dir | null = null;
   private near = 0;
   private side = 1;
+  private brave: boolean | null = null; // made up once for every fall
 
   /** Ride beside the player. Speed is helped along so the two stay together. */
   ride(me: Rider, them: Rider, fight: Fight, dt: number): Input {
@@ -52,7 +55,14 @@ export class Sparring {
   }
 
   /** Fists. The dummy is always the second rider. */
-  fists(f: Fight): FightInput {
+  fists(f: Fight, me: Rider): FightInput {
+    if (!falling(f)) this.brave = null;
+    else {
+      this.brave ??= this.roll() < SPAR.nerve;
+      // Unless the blow that ends it is already on the way.
+      const ending = f.phase === 'windup' && f.attacker === 1 && f.hits[1] === FIGHT.toWin - 1;
+      if (!this.brave && !ending && untilSnow(me) < SPAR.letGo) return { press: null, bail: true };
+    }
     if (f.phase === 'ready' && f.attacker === 1) {
       if (!this.plan) {
         this.plan = DIRS[Math.floor(this.roll() * 4)];

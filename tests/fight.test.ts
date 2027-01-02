@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Dir, FIGHT, Fight, FightEvent, FightInput, NO_FIGHT_INPUT, locked, newFight, stepPair } from '../src/sim/fight';
+import { Dir, FIGHT, Fight, FightEvent, FightInput, NO_FIGHT_INPUT, locked, newFight, startGrab, stepLocked, stepPair } from '../src/sim/fight';
 import { pilot } from '../src/course/pilot';
 import { Input, NO_INPUT, Rider, createRider } from '../src/sim/rider';
 import { Sparring } from '../src/sim/sparring';
@@ -132,12 +132,37 @@ describe('fight', () => {
       const swing = f.phase === 'ready' && f.attacker === 0 && f.t > 0.4;
       const guard = f.phase === 'windup' && f.attacker === 1 && f.t > 0.45;
       const press = swing ? (['up', 'left', 'down', 'right'] as Dir[])[thrown % 4] : guard ? f.dir : null;
-      stepPair(f, p, [pilot(p[0]), input], [hit(press), brain.fists(f)], DT);
+      stepPair(f, p, [pilot(p[0]), input], [hit(press), brain.fists(f, p[1])], DT);
       seen.push(...f.events);
       // It blocks a direction thrown twice in a row, so keep changing.
       if (f.events.includes('windup') && f.attacker === 0) thrown++;
     }
     expect(seen).toContain('grab');
     expect(seen, seen.join(' ')).toContain('knockdown');
+  });
+});
+
+describe('a rider who looks over their shoulder', () => {
+  /** Grabbed by the other from this far back, and how long the free way out stays open. */
+  function window(wary: boolean, back: number): number {
+    const p = [0, 1].map((i) => {
+      const r = createRider();
+      const z = 60 - i * back;
+      const x = centerX(z) + i * 0.8;
+      r.pos = { x, y: height(x, z), z };
+      r.vel = { x: 0, y: 0, z: 15 };
+      return r;
+    }) as [Rider, Rider];
+    p[0].wary = wary;
+    const f = newFight();
+    expect(startGrab(f, p, 1)).toBe(true);
+    let t = 0;
+    for (; f.phase === 'grab' && t < 3; t += DT) stepLocked(f, p, [NO_FIGHT_INPUT, NO_FIGHT_INPUT], DT);
+    return t;
+  }
+  it('has much longer to shake off a grab from behind, and no longer than anyone from the side', () => {
+    expect(window(true, 1.1)).toBeCloseTo(FIGHT.waryTime, 1);
+    expect(window(true, 0)).toBeCloseTo(FIGHT.grabTime, 1);
+    expect(window(false, 1.1)).toBeCloseTo(FIGHT.grabTime, 1);
   });
 });

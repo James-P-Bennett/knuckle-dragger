@@ -3,7 +3,7 @@
 import type { GameAudio } from './audio';
 import { MAX_DAMAGE, type MoveName } from './art/character';
 import type { RiderView } from './rider-view';
-import { Dir, FIGHT, Fight, locked } from './sim/fight';
+import { Dir, FIGHT, Fight, falling, locked, untilSnow } from './sim/fight';
 import type { Rider } from './sim/rider';
 
 const PUNCH: Record<Dir, MoveName> = { up: 'punchUp', down: 'punchDown', left: 'punchLeft', right: 'punchRight' };
@@ -109,7 +109,7 @@ export class FightView {
       const defending = f.attacker !== side;
       const guarding = (f.phase === 'windup' && defending && f.guess !== null) || (f.phase === 'block' && !defending);
       v.ch.aim(way * (Math.PI / 2 - SQUARE));
-      v.ch.hold(guarding ? 'block' : 'grapple');
+      v.ch.hold(guarding ? 'block' : f.off > 0.12 ? 'grappleAir' : 'grapple');
       this.aiming.add(v);
     } else if (this.aiming.delete(v)) {
       v.ch.aim(null);
@@ -132,6 +132,8 @@ export class FightView {
     }
     this.box.style.display = 'block';
     const { f, me } = b;
+    // The snow is coming up and they are still holding on. That puts both of them down.
+    const close = falling(f) && untilSnow(b.riders[me]) < 0.9;
     const them = b.names[me === 0 ? 1 : 0].toUpperCase();
     const mine = f.attacker === me;
     const swing = f.phase === 'windup';
@@ -141,7 +143,8 @@ export class FightView {
       p.textContent = `${i === 0 ? 'YOU' : them} ${'●'.repeat(left)}${'○'.repeat(FIGHT.toWin - left)}`;
     });
     this.word.textContent =
-      f.phase === 'grab' ? (mine ? `GOT ${them}` : 'GRABBED! SHIFT TO SHAKE LOOSE')
+      close ? 'SHIFT TO LET GO!'
+      : f.phase === 'grab' ? (mine ? `GOT ${them}` : f.loose > FIGHT.grabTime ? 'SAW THAT COMING! SHIFT TO SHAKE LOOSE' : 'GRABBED! SHIFT TO SHAKE LOOSE')
       : f.phase === 'ready' ? (mine ? 'SWING: W A S D' : 'GET READY')
       : swing ? (mine ? '' : f.guess === null ? 'BLOCK!' : f.guess === f.dir ? 'GOOD' : 'WRONG WAY')
       : this.note;

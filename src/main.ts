@@ -12,7 +12,7 @@ import { type Bout, FightView } from './fight-view';
 import { ItemView } from './item-view';
 import { type ItemEvent, type ItemKind, newItemField, stepItems, useItem } from './sim/items';
 import { RiderView } from './rider-view';
-import { Dir, Fight, FightInput, locked, newFight, startGrab, stepPair } from './sim/fight';
+import { Dir, Fight, FightInput, falling, isWary, locked, newFight, startGrab, stepPair } from './sim/fight';
 import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
@@ -197,7 +197,7 @@ function clearRide(): void {
   safeScore = 0;
   bestAir = 0;
   topSpeed = 0;
-  shake = air01 = fight01 = swing = hidden = 0;
+  shake = air01 = fight01 = fall01 = swing = hidden = 0;
   foe = null;
   camReady = false;
   items = newItemField();
@@ -210,6 +210,7 @@ function clearRide(): void {
 function openGate(go = false): void {
   if (rival) removeRival();
   race = new Race({ entrants: CAST, player: castIndex, mode, skill: LEVELS[level].skill, closeness: 0.6, seed });
+  for (const r of race.racers) r.sim.wary = isWary(r.member.id);
   rider = race.player!.sim;
   view = field[castIndex];
   const today = race;
@@ -431,8 +432,8 @@ function restart(): void {
   else if (checkpoint < 0 || rider.finished) return reset();
   const { z, x } = TERRAIN.checkpoints[checkpoint];
   // The race holds on to this rider, so change it in place.
-  const { time, score } = rider;
-  Object.assign(rider, createRider(), { time, score });
+  const { time, score, wary } = rider;
+  Object.assign(rider, createRider(), { time, score, wary });
   // In a trick event, going back must not be a way to score the same jump over and over.
   if (race?.setup.mode === 'tricks') score.total = safeScore;
   crashScore(rider.score, []);
@@ -519,8 +520,10 @@ function tick(): void {
     talk.race(race);
     for (const r of race.racers) if (!r.isPlayer) sound.audio.riderEvents(r.sim, r.member.ride, r.sim.pos);
   } else if (rival) {
+    rider.wary = isWary(CAST[castIndex].id);
+    rival.sim.wary = isWary(rival.member.id);
     rival.input = rival.brain.ride(rival.sim, rider, fight, STEP);
-    stepPair(fight, [rider, rival.sim], [input, rival.input], [fists, rival.brain.fists(fight)], STEP);
+    stepPair(fight, [rider, rival.sim], [input, rival.input], [fists, rival.brain.fists(fight, rival.sim)], STEP);
     sound.audio.riderEvents(rival.sim, rival.ride, rival.sim.pos);
     talk.ride({ id: CAST[castIndex].id, sim: rider }, { id: rival.member.id, sim: rival.sim }, fight);
   } else {
@@ -584,6 +587,7 @@ function flipCamera(): void {
 let shake = 0;
 let air01 = 0;
 let fight01 = 0;
+let fall01 = 0; // the same for a fight in the air
 let foe: Rider | null = null; // the last one fought, kept in the picture while the camera swings back
 let rimY = 0; // camera height before a fall
 let swing = 0; // how far the camera has gone around a slow rider to see them
@@ -670,15 +674,18 @@ function draw(dt: number): void {
   air01 += ((rider.airTime > 0.35 ? 1 : 0) - air01) * (1 - Math.exp(-3 * dt));
   // Move in and swing to the side for a fight, so both faces and every wind up can be seen.
   fight01 += ((bout ? 1 : 0) - fight01) * (1 - Math.exp(-(bout ? 5 : 1.6) * dt));
+  // In the air go right beside the two, and keep up with them on the way down.
+  const dropping = bout !== null && falling(bout.f);
+  fall01 += ((dropping ? 1 : 0) - fall01) * (1 - Math.exp(-(dropping ? 4 : 2.5) * dt));
   if (bout) foe = bout.riders[bout.me === 0 ? 1 : 0];
   const cam = CAMERAS[chase];
-  const dist = (cam.dist + speed * cam.perSpeed + air01 * 1.6) * (1 - 0.58 * fight01);
+  const dist = (cam.dist + speed * cam.perSpeed + air01 * 1.6) * (1 - 0.58 * fight01) + 1.2 * fall01;
   look.set(rider.pos.x, rider.pos.y + 1.2, rider.pos.z);
   if (foe && fight01 > 0.01) {
     mid.set(foe.pos.x, foe.pos.y + 1.2, foe.pos.z);
     if (mid.distanceTo(look) < 9) look.lerp(mid, 0.5 * fight01);
   }
-  back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
+  back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01 + 0.95 * fall01);
   want.copy(look).addScaledVector(back, -dist);
   want.y += cam.up + (0.7 - cam.up) * fight01;
   seeSlowRider(speed, dt);
@@ -701,7 +708,7 @@ function draw(dt: number): void {
     camPos.copy(want);
     camReady = true;
   } else {
-    camPos.lerp(want, 1 - Math.exp(-cam.follow * dt));
+    camPos.lerp(want, 1 - Math.exp(-(cam.follow + 14 * fall01) * dt));
   }
   if (!rider.pit) clearView(camPos, look, 0.8);
   camera.position.copy(camPos);
@@ -710,9 +717,17 @@ function draw(dt: number): void {
     camera.position.x += (Math.random() - 0.5) * shake * 0.8;
     camera.position.y += (Math.random() - 0.5) * shake * 0.8;
   }
-  if (!rider.pit) look.addScaledVector(back.copy(camDir).applyAxisAngle(UP, swing), 6 * (1 - fight01));
+  if (!rider.pit) look.addScaledVector(back.copy(camDir).applyAxisAngle(UP, swing), 6 * (1 - Math.max(fight01, fall01)));
   camera.lookAt(look);
   throughWindow(camera, stage === 'gate' ? rider.pos : null);
+  // Over a lip the camera flies through arches and banners. In a fight, leave out whatever is closer
+  // than the two of them, but never so much that the snow under the camera goes too.
+  const over = camera.position.y - height(camera.position.x, camera.position.z);
+  const near = bout ? THREE.MathUtils.clamp(Math.min(camera.position.distanceTo(look) - 2.6, over * 0.8), 0.3, 12) : 0.3;
+  if (Math.abs(camera.near - near) > 0.01) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
   const fov = stage === 'gate' ? 50 : cam.fov + (50 - cam.fov) * fight01 + Math.min(cam.open, speed * cam.rate) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
   if (Math.abs(camera.fov - fov) > 0.05) {
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);

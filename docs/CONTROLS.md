@@ -65,6 +65,8 @@ Press the same grind key again to go back to a straight grind.
 
 Three hits win. You cannot steer while you are locked together.
 
+A fight does not stop at the edge of a jump or a cliff. Keep swinging on the way down, but let go with Shift before you land, or both of you crash.
+
 ## Items
 
 Ride through a LOST AND FOUND crate in a race to get one. You can hold one at a time. Trick events have no items.
