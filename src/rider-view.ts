@@ -12,6 +12,7 @@ import { MOVES, MoveId } from './sim/tricks';
 // Flips and super moves turn the rider around the middle of the body, not the feet.
 const PIVOT = 0.95;
 const EDGE = { skis: 0.2, board: 0.14 };
+const ORDER = 0.08; // share of the screen on the left that belongs to the running order
 const FLAT = new THREE.Vector3(0, 0, 1);
 
 /** A name floating over a rider's head. */
@@ -31,7 +32,9 @@ function nameTag(name: string): THREE.Sprite {
   g.fillText(name, 128, 34);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, fog: false }));
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, fog: false }));
+  tag.userData.half = (g.measureText(name).width + g.lineWidth) / 512; // half the word, as a share of the picture
+  return tag;
 }
 
 export class RiderView {
@@ -102,6 +105,12 @@ export class RiderView {
     this.tag.scale.set(2.4 * k, 0.6 * k, 1);
     this.tag.position.copy(this.root.position);
     this.tag.position.y += 2.3 + 0.3 * k;
+    if (!this.tag.visible) return;
+    // Hide the name as soon as its first letter would slide under the running order.
+    const { tmp } = this;
+    tmp.copy(this.tag.position).applyMatrix4(camera.matrixWorldInverse);
+    tmp.x -= this.tag.userData.half * this.tag.scale.x;
+    if (tmp.z < 0 && tmp.applyMatrix4(camera.projectionMatrix).x < ORDER * 2 - 1) this.tag.visible = false;
   }
 
   show3d(on: boolean): void {

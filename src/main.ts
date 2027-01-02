@@ -15,8 +15,10 @@ import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
+import { runScreen } from './ui/run-screen';
 import { PlayerSound } from './game-audio';
 import { COURSES, RAILS, TERRAIN, height, loadCourse, rescueAt, surfaceAt } from './sim/terrain';
+import { clearView } from './world/chase';
 import { buildWorld } from './world/world';
 
 const STEP = 1 / 120;
@@ -107,6 +109,15 @@ const tapped = new Set<string>();
 const down = (code: string): boolean => keys.has(code) || tapped.has(code);
 window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Escape') {
+    if (!e.repeat) ui.pause.toggle();
+    return;
+  }
+  // While the sheet is up, every key belongs to it.
+  if (ui.pause.open) {
+    if (!e.repeat) ui.pause.key(e.code);
+    return;
+  }
   keys.add(e.code);
   if (!e.repeat) tapped.add(e.code);
   if (e.repeat) return;
@@ -367,10 +378,13 @@ function reset(): void {
 const courseName = document.querySelector('#course b')!;
 const hud = document.getElementById('hud')!;
 const msg = document.getElementById('msg')!;
+const ui = runScreen();
 const trickHud = new TrickHud();
 const raceHud = new RaceHud();
+/** A short remark goes up as a callout. The line in #msg is for what has to stay, and for the menus. */
 function say(text: string, seconds = 1.6): void {
   message = text;
+  if (text && seconds < 60 && !document.body.classList.contains('menu')) return ui.callouts.push({ word: text, rank: 1, seconds });
   messageTime = seconds;
   msg.textContent = text;
 }
@@ -403,6 +417,7 @@ function raceEvents(r: Race): void {
 let lastPlace = 0;
 
 function tick(): void {
+  if (ui.pause.open) return;
   if (stage === 'gate') {
     tapped.clear();
     return;
@@ -436,10 +451,8 @@ function tick(): void {
       emitSpray(rider, 40, 0);
     } else if (e === 'crash') {
       emitSpray(rider, 90, 0);
-      say('Wipeout!');
       shake = 0.5;
     } else if (e === 'fell') {
-      say('Mind the gap!');
       shake = 0.5;
     } else if (e === 'finish' && !race) {
       say(`Finished in ${rider.time.toFixed(1)} s with ${rider.score.total.toLocaleString('en-US')} points. R to ride again`, 9999);
@@ -486,13 +499,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 function drawField(r: Race, dt: number): void {
   for (const q of r.racers) {
     const s = q.sim;
-    const v = field[q.entrant];
-    v.update(s, q.lastInput, dt);
-    v.label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
+    field[q.entrant].update(s, q.lastInput, dt);
   }
 }
 
 function draw(dt: number): void {
+  sound.hush(ui.pause.open);
+  if (ui.pause.open) return renderer.render(scene, camera);
   if (race) drawField(race, dt);
   else if (rival) {
     const views: [RiderView, RiderView] = [view, rival.view];
@@ -528,8 +541,10 @@ function draw(dt: number): void {
   // Stay above the edge of a crevasse and watch the rider drop into it.
   if (rider.pit) want.copy(look).addScaledVector(camDir, -4).setY(rimY + 3);
   else rimY = camPos.y;
-  const floor = height(want.x, want.z) + cam.clear + (0.9 - cam.clear) * fight01;
-  if (want.y < floor) want.y = floor;
+  const clear = cam.clear + (0.9 - cam.clear) * fight01;
+  // Right after a drop the lip is between the camera and the rider, so look over it.
+  if (rider.pit) want.y = Math.max(want.y, height(want.x, want.z) + clear);
+  else clearView(want, look, clear);
   // Just past a crevasse the camera hangs over the hole. Lift it until it sees the rider over the rim.
   if (rider.grounded && surfaceAt(want.x, want.z) === 'gap') {
     for (let k = 0.2; k < 1; k += 0.1) {
@@ -544,6 +559,7 @@ function draw(dt: number): void {
   } else {
     camPos.lerp(want, 1 - Math.exp(-cam.follow * dt));
   }
+  if (!rider.pit) clearView(camPos, look, 0.8);
   camera.position.copy(camPos);
   if (shake > 0) {
     shake = Math.max(0, shake - dt);
@@ -569,6 +585,8 @@ function draw(dt: number): void {
 
   world.update(camera, dt);
   camera.updateMatrixWorld();
+  // Names go last: whether one fits on the screen depends on where the camera is now.
+  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
   sound.frame(rider, readInput(), CAST[castIndex].ride, camera, world.fog(), dt);
 
   const kmh = Math.round(Math.hypot(rider.vel.x, rider.vel.y, rider.vel.z) * 3.6);
