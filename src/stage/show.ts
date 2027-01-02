@@ -68,8 +68,11 @@ export class Show {
       v.ch.steady(i + 1);
       v.ch.setDamage(this.bruises[i]);
     });
+    // Everyone settles into their first pose, and only then do the moves and lines of the first moment start.
     this.runCues(true);
     for (let i = 0; i < SETTLE; i++) this.pose();
+    this.cue = 0;
+    this.runCues(false);
   }
 
   /** One sixtieth of a second. False when the scene is over. */
@@ -133,11 +136,14 @@ export class Show {
       const a = this.play.actor(c.who);
       const { ch } = this.views[this.play.actors.indexOf(a)];
       if (c.pose !== undefined) ch.hold(c.pose, first);
-      if (c.move) ch.play(c.move);
+      if (c.move && !first) ch.play(c.move, 1, c.cut);
       if (c.face !== undefined) ch.express(c.face);
-      if (c.head) this.heads[this.play.actors.indexOf(a)] = c.head;
+      if (c.head) {
+        this.heads[this.play.actors.indexOf(a)] = c.head;
+        if (c.cut) ch.rig.glance.splice(0, 2, ...c.head);
+      }
       if (c.eyes) ch.lookAt(...c.eyes);
-      if (c.line && !this.quiet) this.lines.say(c.line, a.sim.pos);
+      if (c.line && !first && !this.quiet) this.lines.say(c.line, a.sim.pos);
     }
   }
 
