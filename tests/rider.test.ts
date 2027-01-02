@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Input, NO_INPUT, Rider, createRider, stepRider } from '../src/sim/rider';
-import { COURSE_LENGTH, KICKERS, TERRAIN, centerX, height } from '../src/sim/terrain';
+import { COURSES, COURSE_LENGTH, KICKERS, TERRAIN, centerX, height, loadCourse } from '../src/sim/terrain';
 
 const DT = 1 / 120;
 
@@ -100,5 +100,21 @@ describe('starting from a stop', () => {
     r.pos = { x, y: height(x, z), z };
     for (let i = 0; i < 960 && r.pos.z < k.z + k.length + 1; i++) stepRider(r, { ...NO_INPUT, tuck: true }, 1 / 120);
     expect(r.pos.z).toBeGreaterThan(k.z + k.length);
+  });
+});
+
+describe('sliding along a long wall', () => {
+  it('a rider beside the shed on Big Mountain gets past it', () => {
+    loadCourse(COURSES['big-mountain']);
+    for (const side of [-24, 24]) {
+      const r = createRider();
+      const z = 4688;
+      const x = centerX(z) + side;
+      r.pos = { x, y: height(x, z), z };
+      // Held toward the center line, as somebody in a hurry would.
+      for (let i = 0; i < 120 * 10; i++) stepRider(r, { ...NO_INPUT, tuck: true, steer: r.pos.x > centerX(r.pos.z) ? 0.3 : -0.3 }, DT);
+      expect(r.pos.z).toBeGreaterThan(z + 40);
+    }
+    loadCourse(COURSES['first-chair']);
   });
 });

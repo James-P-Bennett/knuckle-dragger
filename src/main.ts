@@ -18,6 +18,9 @@ import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { RaceTalk, type Speaker } from './audio/voice';
+import { film } from './ui/film';
+import { itemCall } from './ui/items';
+import { hideLoading, showLoading } from './ui/loading';
 import { runScreen } from './ui/run-screen';
 import { throughWindow } from './ui/select';
 import { PlayerSound } from './game-audio';
@@ -42,6 +45,7 @@ if (wanted) {
   loadCourse(wanted);
   setRails(RAILS);
 }
+await showLoading(TERRAIN.course.name);
 let world = buildWorld(scene, TERRAIN);
 const sound = new PlayerSound();
 sound.start();
@@ -122,7 +126,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) ui.pause.key(e.code);
     return;
   }
-  if (!loading.hidden) return;
+  if (building) return;
   keys.add(e.code);
   if (!e.repeat) tapped.add(e.code);
   if (e.repeat) return;
@@ -193,7 +197,7 @@ function clearRide(): void {
   safeScore = 0;
   bestAir = 0;
   topSpeed = 0;
-  shake = air01 = fight01 = 0;
+  shake = air01 = fight01 = swing = hidden = 0;
   foe = null;
   camReady = false;
   items = newItemField();
@@ -231,21 +235,20 @@ function startRace(): void {
   sound.audio.event('uiStart');
 }
 
-/** The next course on the list, with its own scenery. Building it holds the page up, so say so first. */
-function nextCourse(): void {
+let building = false; // keys wait while a course is going up
+/** The next course on the list, with its own scenery. Building it holds the page up, so the card goes up first. */
+async function nextCourse(): Promise<void> {
   const all = Object.values(COURSES);
   const next = all[(all.indexOf(TERRAIN.course) + 1) % all.length];
-  loading.textContent = `Digging out ${next.name}`;
-  loading.hidden = false;
-  // Two frames, so the words are on the screen before the work starts.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    loadCourse(next);
-    setRails(RAILS);
-    world.dispose();
-    world = buildWorld(scene, TERRAIN);
-    loading.hidden = true;
-    openGate();
-  }));
+  building = true;
+  await showLoading(next.name, true);
+  loadCourse(next);
+  setRails(RAILS);
+  world.dispose();
+  world = buildWorld(scene, TERRAIN);
+  openGate();
+  building = false;
+  void hideLoading();
 }
 
 /** Keys that mean something else while waiting in the gate. True when the key was used. */
@@ -264,7 +267,7 @@ function gateKey(code: string): boolean {
     openGate();
   } else if (code === 'KeyQ') {
     sound.audio.event('uiMove');
-    nextCourse();
+    void nextCourse();
   } else return false;
   return true;
 }
@@ -333,13 +336,10 @@ const itemView = new ItemView(scene);
 let items = newItemField();
 let holding: ItemKind | null = null;
 const ITEM_NAMES: Record<ItemKind, string> = { wax: 'Rocket Wax', snowball: 'Snowball', airbag: 'Airbag', rope: 'Tow Rope' };
-/** What the tag on the run screen says. It flips through them all before it settles. */
+/** What the card on the run screen shows. The card does its own flipping before it settles. */
 function itemName(): string {
-  const me = race?.player;
-  const kind = me ? me.item : holding;
-  if (!kind) return '';
-  const all = Object.values(ITEM_NAMES);
-  return me && me.itemWait > 0 ? all[Math.floor(me.itemWait * 11) % all.length] : ITEM_NAMES[kind];
+  const kind = race?.player ? race.player.item : holding;
+  return kind ? ITEM_NAMES[kind] : '';
 }
 const pair = (): Rider[] => (rival ? [rider, rival.sim] : [rider]);
 
@@ -349,22 +349,25 @@ function itemEvent(e: ItemEvent, riders: readonly Rider[], members: readonly Cas
   const name = (i: number | null): string => (i === null ? '' : firstName(members[i]));
   const mine = e.by === me;
   const hitMe = e.target === me;
-  if (e.type === 'wax') sound.audio.event('rocketWax', where(e.by));
-  else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
+  const other = members[mine ? (e.target ?? e.by) : e.by];
+  if (e.type === 'wax') {
+    sound.audio.event('rocketWax', where(e.by));
+    if (mine) ui.callouts.push(itemCall('wax'));
+  } else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
   else if (e.type === 'throw') sound.audio.event('snowball', where(e.by));
   else if (e.type === 'splat') {
     sound.audio.event('snowballHit', where(e.target));
     emitSpray(riders[e.target!], 45, 0, 0.7);
-    if (hitMe) say(`Snowball from ${name(e.by)}`, 1.2);
-    else if (mine) say(`Got ${name(e.target)}!`, 1.2);
+    if (hitMe) ui.callouts.push(itemCall('snowballTaken', other));
+    else if (mine) ui.callouts.push(itemCall('snowballHit', other));
   } else if (e.type === 'pop') {
     sound.audio.event('airbagHit', where(e.target));
-    if (hitMe) say('Airbag popped', 1);
+    if (hitMe) ui.callouts.push(itemCall('airbagSaved'));
     else if (mine) say(`${name(e.target)} had an airbag`, 1.2);
   } else if (e.type === 'hook') {
     sound.audio.event('grabRider', where(mine ? e.by : e.target));
-    if (hitMe) say(`${name(e.by)} roped you!`, 1.2);
-    else if (mine) say(`Roped ${name(e.target)}`, 1.2);
+    if (hitMe) ui.callouts.push(itemCall('ropeTaken', other));
+    else if (mine) ui.callouts.push(itemCall('ropeHit', other));
   } else if (e.type === 'dodge' && hitMe) say('Shook the rope', 1);
   else if (e.type === 'dodge' && mine) say(`${name(e.target)} got away`, 1);
 }
@@ -450,7 +453,6 @@ function reset(): void {
   clearRide();
 }
 
-const loading = document.getElementById('loading')!;
 const hud = document.getElementById('hud')!;
 const msg = document.getElementById('msg')!;
 const ui = runScreen();
@@ -584,12 +586,46 @@ let air01 = 0;
 let fight01 = 0;
 let foe: Rider | null = null; // the last one fought, kept in the picture while the camera swings back
 let rimY = 0; // camera height before a fall
+let swing = 0; // how far the camera has gone around a slow rider to see them
+let hidden = 0; // seconds something has been in the way
 
 const look = new THREE.Vector3();
 const want = new THREE.Vector3();
 const mid = new THREE.Vector3();
 const back = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+const arm = new THREE.Vector3();
+
+/** With the camera turned this far around the rider, is a tree, a wall or a cliff in the way? */
+function inTheWay(angle: number): boolean {
+  arm.copy(want).sub(look).applyAxisAngle(UP, angle);
+  for (const s of TERRAIN.solidsNear(look.z)) {
+    const k = THREE.MathUtils.clamp(((s.x - look.x) * arm.x + (s.z - look.z) * arm.z) / (arm.x ** 2 + arm.z ** 2), 0, 1);
+    // The branches reach out farther than the part that hurts.
+    const near = Math.hypot(look.x + arm.x * k - s.x, look.z + arm.z * k - s.z) < s.radius + 0.9;
+    if (k > 0.1 && near && look.y + arm.y * k < height(s.x, s.z) + s.size * 3.5) return true;
+  }
+  // A little snow in the way is fine, the camera just goes up. Not over a whole cliff or a roof.
+  for (let k = 0.2; k <= 1; k += 0.1) if (height(look.x + arm.x * k, look.z + arm.z * k) > look.y + (arm.y + 4) * k) return true;
+  return false;
+}
+
+/** A rider who is down or hardly moving may sit right behind a tree or under a cliff. Go around it. */
+function seeSlowRider(speed: number, dt: number): void {
+  const slow = stage !== 'gate' && !rider.pit && speed < 12 && fight01 < 0.1;
+  const bad = slow && inTheWay(swing);
+  hidden = bad ? hidden + dt : 0;
+  if (hidden > 0.25) {
+    const next = [0, 0.6, -0.6, 1.1, -1.1, 1.6, -1.6].find((a) => !inTheWay(a));
+    if (next !== undefined) {
+      swing = next;
+      camReady = false; // cut, or it would fly through the thing it avoids
+    }
+    hidden = 0;
+  } else if (!slow || !inTheWay(0)) swing *= Math.exp(-2.5 * dt);
+  arm.copy(want).sub(look).applyAxisAngle(UP, swing);
+  want.copy(look).add(arm);
+}
 
 /** Every rider in the race, posed by what they pressed on the last step. */
 function drawField(r: Race, dt: number): void {
@@ -645,6 +681,7 @@ function draw(dt: number): void {
   back.copy(camDir).applyAxisAngle(UP, 0.35 * fight01);
   want.copy(look).addScaledVector(back, -dist);
   want.y += cam.up + (0.7 - cam.up) * fight01;
+  seeSlowRider(speed, dt);
   // Stay above the edge of a crevasse and watch the rider drop into it.
   if (rider.pit) want.copy(look).addScaledVector(camDir, -4).setY(rimY + 3);
   else rimY = camPos.y;
@@ -673,7 +710,7 @@ function draw(dt: number): void {
     camera.position.x += (Math.random() - 0.5) * shake * 0.8;
     camera.position.y += (Math.random() - 0.5) * shake * 0.8;
   }
-  if (!rider.pit) look.addScaledVector(camDir, 6 * (1 - fight01));
+  if (!rider.pit) look.addScaledVector(back.copy(camDir).applyAxisAngle(UP, swing), 6 * (1 - fight01));
   camera.lookAt(look);
   throughWindow(camera, stage === 'gate' ? rider.pos : null);
   const fov = stage === 'gate' ? 50 : cam.fov + (50 - cam.fov) * fight01 + Math.min(cam.open, speed * cam.rate) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
@@ -687,7 +724,7 @@ function draw(dt: number): void {
   world.update(camera, dt);
   camera.updateMatrixWorld();
   // Names go last: whether one fits on the screen depends on where the camera is now.
-  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race' && q.sim !== bout?.riders[bout.me === 0 ? 1 : 0]);
+  if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race' && film() !== 'clean' && q.sim !== bout?.riders[bout.me === 0 ? 1 : 0]);
   talk.frame();
   sound.frame(rider, readInput(), CAST[castIndex].ride, camera, world.fog(), dt);
 
@@ -697,6 +734,7 @@ function draw(dt: number): void {
   trickHud.item = itemName();
   trickHud.draw(rider, dt);
   if (race) raceHud.draw(race, dt);
+  else ui.fighting = rival !== null && locked(fight);
   if (messageTime > 0) {
     messageTime -= dt;
     if (messageTime <= 0) msg.textContent = '';
@@ -723,6 +761,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+void hideLoading();
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -733,10 +772,10 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; rival: () => Rider | null; race: () => Race | null; stage: () => string; hold: (k: ItemKind | null) => void; use: (k: ItemKind, by?: number) => boolean; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; land: () => typeof TERRAIN; pilot: typeof pilot; rival: () => Rider | null; race: () => Race | null; stage: () => string; hold: (k: ItemKind | null) => void; use: (k: ItemKind, by?: number) => boolean; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
-window.kd = { rider: () => rider, camera: () => camera.position, course: () => TERRAIN.course, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
+window.kd = { rider: () => rider, camera: () => camera.position, course: () => TERRAIN.course, land: () => TERRAIN, pilot, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
   /** How much of the frame height a standing rider would fill right now. */
   frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage,
   /** Put an item in the player's hand, or use one in a free ride. 1 is the rival. */
