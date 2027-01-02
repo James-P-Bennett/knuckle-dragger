@@ -207,6 +207,7 @@ export class Rig {
   private tails: Tail[] = [];
   aim: number | null = null; // turn the upper body toward this heading, degrees from straight ahead
   aimWeight = 0;
+  glance: [yaw: number, pitch: number] = [0, 0]; // degrees added to the head on top of any pose, for staged scenes
   lieUp = 0;
   readonly gearTurn = new THREE.Quaternion(); // the board or skis as a pair, in figure space
   readonly gearAt = new THREE.Vector3();
@@ -293,10 +294,12 @@ export class Rig {
       cy += (need * 0.45 - cy) * this.aimWeight;
       hy += (need * 0.1 - hy) * this.aimWeight;
     }
+    hy += this.glance[0];
+    const hp = g('headPitch') + this.glance[1];
     this.turnBy('spine', euler(q, g('spinePitch'), sy, g('spineRoll')));
     this.turnBy('chest', euler(q, g('chestPitch'), cy, g('chestRoll')));
-    this.turnBy('neck', euler(q, g('headPitch') * 0.4, hy * 0.4, g('headRoll') * 0.4));
-    this.turnBy('head', euler(q, g('headPitch') * 0.6, hy * 0.6, g('headRoll') * 0.6));
+    this.turnBy('neck', euler(q, hp * 0.4, hy * 0.4, g('headRoll') * 0.4));
+    this.turnBy('head', euler(q, hp * 0.6, hy * 0.6, g('headRoll') * 0.6));
     // People keep their eyes level when the body tips, so take most of that tilt back out.
     eul.setFromQuaternion(this.q[B.head], 'YXZ');
     const tilt = g('headRoll') * RAD;

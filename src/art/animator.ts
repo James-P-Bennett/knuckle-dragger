@@ -65,6 +65,10 @@ export class Animator {
     rig.apply(this.now);
   }
 
+  steady(seed: number): void {
+    this.clock = (seed * 3.7) % 10;
+  }
+
   // Hold a pose until told otherwise. Null goes back to riding. Instant skips the blend.
   hold(name: PoseName | null, instant = false): void {
     this.held = name;

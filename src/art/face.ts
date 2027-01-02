@@ -93,6 +93,7 @@ export class Face {
   private hold = 0; // time until the next repaint is allowed
   private look = new THREE.Vector2();
   private lookWant = new THREE.Vector2();
+  private dice: () => number = Math.random;
   damage = 0;
   talk = 0; // 0 shut, 1 wide open, set by the voice while a line plays
 
@@ -119,6 +120,13 @@ export class Face {
       this.paint();
     }
   }
+  /** The same blinks every time. */
+  steady(seed: number): void {
+    let n = seed;
+    this.dice = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 5; i++) this.dice();
+    this.blinkIn = 1.5 + this.dice() * 4;
+  }
   lookAt(x: number, y: number): void {
     this.lookWant.set(x, y);
   }
@@ -131,7 +139,7 @@ export class Face {
     }
     this.look.lerp(this.lookWant, 1 - Math.exp(-20 * dt));
     this.blinkIn -= dt;
-    if (this.blinkIn < 0) this.blinkIn = 1.5 + Math.random() * 4;
+    if (this.blinkIn < 0) this.blinkIn = 1.5 + this.dice() * 4;
     this.blink = this.blinkIn < 0.12 ? 1 : 0;
     this.hold -= dt;
     if (this.hold <= 0) this.paint();
@@ -188,7 +196,18 @@ export class Face {
     const my = f.mouthY ?? -0.52;
     if (f.tan) {
       ctx.beginPath();
-      ctx.roundRect(-0.78, ey - 0.3, 1.56, 0.66, 0.28);
+      // The pale shape goggles leave behind: a dip over the nose, and a strap running to the ears.
+      ctx.moveTo(0, ey - 0.06);
+      for (const k of [1, -1]) {
+        ctx.moveTo(0, ey - 0.06);
+        ctx.bezierCurveTo(k * 0.12, ey - 0.1, k * 0.12, ey - 0.27, k * 0.34, ey - 0.27);
+        ctx.bezierCurveTo(k * 0.6, ey - 0.27, k * 0.72, ey - 0.16, k * 0.76, ey - 0.04);
+        ctx.lineTo(k * 1.25, ey - 0.02);
+        ctx.lineTo(k * 1.25, ey + 0.13);
+        ctx.lineTo(k * 0.77, ey + 0.13);
+        ctx.bezierCurveTo(k * 0.7, ey + 0.34, k * 0.4, ey + 0.35, 0, ey + 0.34);
+        ctx.closePath();
+      }
       ctx.fillStyle = f.tan;
       ctx.fill();
     }
