@@ -18,7 +18,7 @@ page.on('pageerror', (e) => errors.push(e.stack));
 page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(m.text()));
 const shot = (name) => page.screenshot({ path: `${out}/${name}.png` });
 const must = (ok, what) => ok || errors.push(`CHECK FAILED: ${what}`);
-const course = () => page.evaluate(() => document.querySelector('#course b').textContent);
+const course = () => page.evaluate(() => window.kd.course().name);
 const open = async (query) => {
   await page.goto(new URL(query, url).href);
   await page.waitForFunction('window.kd && window.kd.frames() > 5', null, { timeout: 60000 });
@@ -28,21 +28,31 @@ const open = async (query) => {
 await open('');
 must((await course()) === 'First Chair', 'First Chair comes first');
 await shot('0-first-gate');
+// The page cannot answer while it builds, so let the page itself note when the words went up and down.
+await page.evaluate(() => {
+  window.loads = [];
+  const e = document.getElementById('loading');
+  new MutationObserver(() => window.loads.push(e.hidden ? 'done' : e.textContent)).observe(e, { attributes: true });
+});
 for (const want of ['Big Mountain', 'First Chair', 'Big Mountain']) {
   const t = Date.now();
   await page.keyboard.press('KeyQ');
-  await page.waitForFunction((n) => document.querySelector('#course b').textContent === n, want);
+  await page.waitForFunction((n) => window.kd.course().name === n, want);
   await page.waitForTimeout(50);
   console.log('switch to', want, Date.now() - t, 'ms');
 }
+const loads = (await page.evaluate('window.loads')).join(', ');
+must(loads === 'Digging out Big Mountain, done, Digging out First Chair, done, Digging out Big Mountain, done', `the page says what it is building, got: ${loads}`);
 await page.waitForTimeout(2500);
 await shot('1-mountain-gate');
+await page.evaluate(() => (document.getElementById('loading').hidden = false));
+await shot('1-loading');
+await page.evaluate(() => (document.getElementById('loading').hidden = true));
 
 await open('?course=big-mountain');
 must((await course()) === 'Big Mountain', 'the address picks the course');
 await page.keyboard.press('Enter');
 await page.evaluate('window.kd.auto(true)');
-must(!(await page.isVisible('#course')), 'the course label goes away in a race');
 await page.waitForFunction("window.kd.race().phase === 'running'", null, { timeout: 30000 });
 const frames = await page.evaluate('window.kd.frames()');
 await page.waitForTimeout(3000);

@@ -15,7 +15,9 @@ import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
+import { RaceTalk } from './audio/voice';
 import { runScreen } from './ui/run-screen';
+import { throughWindow } from './ui/select';
 import { PlayerSound } from './game-audio';
 import { COURSES, RAILS, TERRAIN, height, loadCourse, rescueAt, surfaceAt } from './sim/terrain';
 import { clearView } from './world/chase';
@@ -118,6 +120,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) ui.pause.key(e.code);
     return;
   }
+  if (!loading.hidden) return;
   keys.add(e.code);
   if (!e.repeat) tapped.add(e.code);
   if (e.repeat) return;
@@ -201,6 +204,7 @@ function openGate(go = false): void {
   rider = race.player!.sim;
   view = field[castIndex];
   const today = race;
+  talk.gate(race);
   field.forEach((v, i) => {
     v.reset();
     v.show3d(today.racerFor(i) !== null);
@@ -210,7 +214,6 @@ function openGate(go = false): void {
   clearRide();
   stage = 'gate';
   raceHud.showGate(CAST[castIndex], level, mode);
-  courseName.textContent = TERRAIN.course.name;
   if (go) startRace();
 }
 
@@ -222,13 +225,21 @@ function startRace(): void {
   sound.audio.event('uiStart');
 }
 
-/** The next course on the list, with its own scenery. */
+/** The next course on the list, with its own scenery. Building it holds the page up, so say so first. */
 function nextCourse(): void {
   const all = Object.values(COURSES);
-  loadCourse(all[(all.indexOf(TERRAIN.course) + 1) % all.length]);
-  setRails(RAILS);
-  world.dispose();
-  world = buildWorld(scene, TERRAIN);
+  const next = all[(all.indexOf(TERRAIN.course) + 1) % all.length];
+  loading.textContent = `Digging out ${next.name}`;
+  loading.hidden = false;
+  // Two frames, so the words are on the screen before the work starts.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    loadCourse(next);
+    setRails(RAILS);
+    world.dispose();
+    world = buildWorld(scene, TERRAIN);
+    loading.hidden = true;
+    openGate();
+  }));
 }
 
 /** Keys that mean something else while waiting in the gate. True when the key was used. */
@@ -246,9 +257,8 @@ function gateKey(code: string): boolean {
     sound.audio.event('uiMove');
     openGate();
   } else if (code === 'KeyQ') {
-    nextCourse();
     sound.audio.event('uiMove');
-    openGate();
+    nextCourse();
   } else return false;
   return true;
 }
@@ -286,16 +296,18 @@ function leaveRace(): void {
 function skipToResults(): void {
   if (!race) return;
   race.settle();
+  talk.race(race);
   say('');
   raceHud.showResults(race);
 }
 
 // One opponent to try the fight against. F brings them in and sends them away.
-interface Rival { sim: Rider; view: RiderView; brain: Sparring; input: Input; ride: 'board' | 'skis' }
+interface Rival { id: string; sim: Rider; view: RiderView; brain: Sparring; input: Input; ride: 'board' | 'skis' }
 let rival: Rival | null = null;
 let fight = newFight();
 let downed = false;
 const fightView = new FightView(sound.audio);
+const talk = new RaceTalk(sound.audio.mixer);
 
 /** Put the rival next to the player, moving the same way. */
 function placeRival(): void {
@@ -329,8 +341,9 @@ function toggleRival(): void {
   }
   const joe = CAST.findIndex((m) => m.id === 'joe');
   const c = CAST[castIndex === joe ? 0 : joe];
-  rival = { sim: createRider(), view: new RiderView(scene, c), brain: new Sparring(), input: NO_INPUT, ride: c.ride };
+  rival = { id: c.id, sim: createRider(), view: new RiderView(scene, c), brain: new Sparring(), input: NO_INPUT, ride: c.ride };
   fightView.rival = c.name.split(' ')[0];
+  talk.load([CAST[castIndex].id, c.id]);
   placeRival();
   say(`${c.name} wants a word. Steer in to grab`);
 }
@@ -375,7 +388,7 @@ function reset(): void {
   clearRide();
 }
 
-const courseName = document.querySelector('#course b')!;
+const loading = document.getElementById('loading')!;
 const hud = document.getElementById('hud')!;
 const msg = document.getElementById('msg')!;
 const ui = runScreen();
@@ -429,12 +442,17 @@ function tick(): void {
   if (race) {
     race.step(input, STEP);
     raceEvents(race);
+    talk.race(race);
     for (const r of race.racers) if (!r.isPlayer) sound.audio.riderEvents(r.sim, r.member.ride, r.sim.pos);
   } else if (rival) {
     rival.input = rival.brain.ride(rival.sim, rider, fight, STEP);
     stepPair(fight, [rider, rival.sim], [input, rival.input], [fists, rival.brain.fists(fight)], STEP);
     sound.audio.riderEvents(rival.sim, rival.ride, rival.sim.pos);
-  } else stepRider(rider, input, STEP);
+    talk.ride({ id: CAST[castIndex].id, sim: rider }, { id: rival.id, sim: rival.sim }, fight);
+  } else {
+    stepRider(rider, input, STEP);
+    talk.ride({ id: CAST[castIndex].id, sim: rider });
+  }
   sound.step(rider, CAST[castIndex].ride, !race || race.player!.place <= 3);
   const gate = TERRAIN.checkpoints[checkpoint + 1];
   if (gate && rider.pos.z > gate.z) {
@@ -568,13 +586,7 @@ function draw(dt: number): void {
   }
   if (!rider.pit) look.addScaledVector(camDir, 6 * (1 - fight01));
   camera.lookAt(look);
-  if (stage === 'gate') {
-    // Down the hill a little, looking back up at everyone lined up in the gate.
-    // Aimed left of the player, which leaves room for the menu.
-    const z = rider.pos.z + 21;
-    camera.position.set(rider.pos.x + 1, height(rider.pos.x, z) + 3.6, z);
-    camera.lookAt(rider.pos.x - 4.6, rider.pos.y + 1.2, rider.pos.z);
-  }
+  throughWindow(camera, stage === 'gate' ? rider.pos : null);
   const fov = stage === 'gate' ? 50 : cam.fov + (50 - cam.fov) * fight01 + Math.min(cam.open, speed * cam.rate) * (1 - fight01) + (rider.score.lit > 0 ? 4 : 0);
   if (Math.abs(camera.fov - fov) > 0.05) {
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
@@ -587,6 +599,7 @@ function draw(dt: number): void {
   camera.updateMatrixWorld();
   // Names go last: whether one fits on the screen depends on where the camera is now.
   if (race) for (const q of race.racers) field[q.entrant].label(firstName(q.member), camera, !q.isPlayer && stage === 'race');
+  talk.frame();
   sound.frame(rider, readInput(), CAST[castIndex].ride, camera, world.fog(), dt);
 
   const kmh = Math.round(Math.hypot(rider.vel.x, rider.vel.y, rider.vel.z) * 3.6);
