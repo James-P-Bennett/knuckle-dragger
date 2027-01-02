@@ -88,7 +88,7 @@ export class TrickHud {
         speed,
         down: r.crashed > 0 || r.pit !== null || r.finished,
         riding: r.time,
-        item: this.item !== '',
+        item: ui.itemReady,
       },
       dt,
     );

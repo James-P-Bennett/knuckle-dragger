@@ -8,6 +8,7 @@ import { Callouts } from './callouts';
 import { box, drawing, make, onChange, shown, textOf } from './dom';
 import { faceOf } from './faces';
 import { Coach, HelpStrip } from './help';
+import { ITEMS, ROLL, rollAt } from './items';
 import { FONT_LICENSES } from './licenses';
 import { keyCap, paper } from './paper';
 import { PauseSheet } from './pause';
@@ -52,12 +53,16 @@ export class RunScreen {
   readonly times: (text: string) => void;
   readonly trick: (name: string) => void;
   readonly note: (text: string) => void;
-  /** What the rider is holding, or nothing. */
+  /** What the rider is holding, or nothing. A new item flips through the pictures first. */
   readonly item: (name: string) => void;
   /** Share of the chain clock that is left, or null when no chain runs. */
   readonly fuse: (left: number | null) => void;
   /** Lean on a rail from -1 to 1, or null off the rails. */
   readonly balance: (lean: number | null) => void;
+  private held = '';
+  private roll = 0;
+  private picture: (name: string) => void;
+  private landed: (on: boolean) => void;
   private showPlace: (place: number) => void;
   private showOf: (text: string) => void;
   private lastPlace = 0;
@@ -78,7 +83,8 @@ export class RunScreen {
     const gap = make('span');
     const gapTag = box('kd-tag kd-gap', paper(180, 36, 9), gap);
     const itemName = make('span');
-    const item = box('kd-item', paper(116, 118, 21), make('i', 'hole'), itemName, keyCap('E'));
+    const item = box('kd-item', paper(132, 168, 21), make('i', 'hole'), box('art'), itemName, keyCap('E'));
+    const itemArt = item.querySelector<HTMLElement>('.art')!;
     const name = make('div', 'kd-trick');
     const note = make('span');
     const noteTag = box('kd-tag kd-note', paper(140, 32, 14), note);
@@ -113,8 +119,16 @@ export class RunScreen {
       if (v) name.style.fontSize = `${fit(v, 70, 5.6).toFixed(2)}rem`;
     });
     this.item = onChange<string>((v) => {
-      itemName.textContent = v;
+      this.held = v;
+      this.roll = calm() || !ITEMS[v] ? ROLL : 0;
       item.hidden = v === '';
+      if (v) this.turnCard(0);
+    });
+    this.picture = onChange<string>((v) => itemArt.replaceChildren(...(ITEMS[v] ? [drawing('0 0 100 100', ITEMS[v])] : [])));
+    this.landed = onChange<boolean>((on) => {
+      item.classList.toggle('ready', on);
+      itemName.textContent = on ? this.held : '';
+      if (on && !calm()) item.animate([{ transform: 'scale(1.18) rotate(4deg)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.3, 1.5, .6, 1)' });
     });
     const fuseOn = shown(fuse);
     const burnTo = onChange<number>((px) => {
@@ -164,6 +178,23 @@ export class RunScreen {
     this.step(0);
   }
 
+  private turnCard(dt: number): void {
+    this.roll += dt;
+    this.landed(false);
+    this.picture(rollAt(this.roll, this.held));
+    if (this.roll >= ROLL) this.landed(true);
+  }
+
+  /** True when an item is in hand and its card has stopped flipping. */
+  get itemReady(): boolean {
+    return this.held !== '' && this.roll >= ROLL;
+  }
+
+  /** Somebody took a hit: their face in the running order winces. */
+  wince(id: string): void {
+    if (!calm()) this.faces.get(id)?.el.animate({ rotate: ['0deg', '-22deg', '16deg', '-9deg', '0deg'], scale: ['1', '.82', '1.08', '1', '1'] }, { duration: 420 });
+  }
+
   /** 0 hides the place. */
   place(n: number, of: number): void {
     this.showPlace(n);
@@ -210,6 +241,7 @@ export class RunScreen {
   /** Once per drawn frame, for the things that run on their own clock. */
   step(dt: number): void {
     this.callouts.step(dt);
+    if (this.held && this.roll < ROLL) this.turnCard(dt);
     const { low } = this.callouts;
     this.verdict(low);
     this.help.draw(this.room && !low);

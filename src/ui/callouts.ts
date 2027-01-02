@@ -1,6 +1,8 @@
 // The loud words: one at a time, by rank. A callout slams in, holds, and is torn in half.
 
-import { box, make } from './dom';
+import { box, drawing, make } from './dom';
+import { faceOf } from './faces';
+import { ITEMS } from './items';
 import { paper } from './paper';
 import { calm } from './settings';
 
@@ -13,6 +15,8 @@ export interface Callout {
   rank: Rank;
   bad?: boolean; // red, for bad news only
   low?: boolean; // down by the rider, where the eyes are, and not up in the sky
+  face?: string; // a rider's id, for who it is about
+  art?: string; // an item's picture
   seconds: number;
 }
 
@@ -103,8 +107,17 @@ export class Callouts {
     const half = (side: string): HTMLElement => {
       const e = box(`half ${side}`);
       if (c.rank < 4) e.append(paper(WIDTH[c.rank], HEIGHT[c.rank], seed));
-      if (c.lead) e.append(make('small', '', c.lead));
-      e.append(make('b', '', c.word));
+      const words = c.face || c.art ? box('words') : e;
+      if (c.lead) words.append(make('small', '', c.lead));
+      words.append(make('b', '', c.word));
+      if (words === e) return e;
+      e.classList.add('pictured');
+      if (c.face) {
+        const photo = make('div', 'photo');
+        photo.style.backgroundImage = `url("${faceOf(c.face)}")`;
+        e.append(photo);
+      } else e.append(drawing('0 0 100 100', ITEMS[c.art!] ?? '', 'art'));
+      e.append(words);
       return e;
     };
     const right = half('right');
