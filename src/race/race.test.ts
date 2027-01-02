@@ -200,6 +200,15 @@ describe('contact', () => {
     expect(a.sim.vel.x).toBeLessThan(b.sim.vel.x + 0.01);
   });
 
+  it('turns a rival around who came to a stop backward', () => {
+    const race = started(5);
+    const r = race.racers.find((q) => !q.isPlayer)!;
+    const x = TERRAIN.centerX(300);
+    Object.assign(r.sim, { pos: { x, y: height(x, 300), z: 300 }, vel: { x: 0, y: 0, z: 0 }, yaw: Math.PI, grounded: true });
+    for (let i = 0; i < 120 * 4; i++) race.step(NO_INPUT, DT);
+    expect(r.sim.pos.z).toBeGreaterThan(315);
+  });
+
   it('moves Moss less than others when the hit comes from behind, and only then', () => {
     const speed = (wary: boolean, from: number, touch: boolean): number => {
       const race = started(5);

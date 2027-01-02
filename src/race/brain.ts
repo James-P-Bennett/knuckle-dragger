@@ -108,9 +108,10 @@ function leapAfter(x: number, lip: number): Target['leap'] {
 }
 
 /** Which way the rider is going along the board. Either end can lead, and the one in front counts. */
-function leading(r: Rider, course: number): number {
-  const moving = Math.hypot(r.vel.x, r.vel.z) > 4;
-  const way = moving ? Math.atan2(r.vel.x, r.vel.z) : course;
+function leading(r: Rider): number {
+  // Too slow to glide, and only the front end pushes. Turn around if need be.
+  if (Math.hypot(r.vel.x, r.vel.z) <= 4.5) return r.yaw;
+  const way = Math.atan2(r.vel.x, r.vel.z);
   return Math.cos(r.yaw - way) >= 0 ? r.yaw : r.yaw + Math.PI;
 }
 
@@ -319,9 +320,15 @@ export class Brain {
     const tx = TERRAIN.centerX(z + ahead) + this.aim;
     // Never cut across the slope harder than this, however far away the goal is.
     const course = Math.atan2(TERRAIN.centerSlope(z), 1);
-    const want = course + clamp(Math.atan2(tx - r.pos.x, ahead) - course, -0.65, 0.65);
+    let turn = clamp(Math.atan2(tx - r.pos.x, ahead) - course, -0.65, 0.65);
+    if (speed < 6) {
+      // Up against something: go along it, not into it. Rolling back up the hill: point straight down it.
+      if (TERRAIN.barrierAt(r.pos.x + Math.sin(course) * 2, z + 2)) turn = tx < r.pos.x ? -1.35 : 1.35;
+      else if (r.vel.z < -0.5) turn = 0;
+    }
+    const want = course + turn;
     const n = normal(r.pos.x, z);
-    const err = offBy(want - leading(r, course) - n.x * 0.12, Math.PI * 2);
+    const err = offBy(want - leading(r) - n.x * 0.12, Math.PI * 2);
     const steer = clamp(-err * 3.2, -1, 1);
 
     if (z > this.moodZ) {
@@ -450,7 +457,7 @@ export class Brain {
     const speed = Math.hypot(r.vel.x, r.vel.z);
     const past = r.pos.z - TERRAIN.finishZ;
     const want = Math.atan2(TERRAIN.centerX(r.pos.z + 18) + lane - r.pos.x, 18);
-    const err = offBy(want - leading(r, 0), Math.PI * 2);
+    const err = offBy(want - leading(r), Math.PI * 2);
     const goal = clamp(26 * (1 - past / 110), 0, 30);
     return { ...NO_INPUT, steer: speed > 1 ? clamp(-err * 3, -1, 1) : 0, brake: speed > goal };
   }
