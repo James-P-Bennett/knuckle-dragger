@@ -44,6 +44,7 @@ export interface Mood {
   browArch: number;
   browSkew: number; // one brow up, one down
   lid: number; // 0 wide open, 1 shut
+  wink: number; // shuts the eye on the rider's right
   lidTilt: number;
   low: number; // lower lid pushed up
   eye: number; // size
@@ -59,7 +60,7 @@ export interface Mood {
 }
 
 const calm: Mood = {
-  browY: 0, browTilt: 0, browArch: 0.3, browSkew: 0, lid: 0.12, lidTilt: 0, low: 0, eye: 1, pupil: 1,
+  browY: 0, browTilt: 0, browArch: 0.3, browSkew: 0, lid: 0.12, wink: 0, lidTilt: 0, low: 0, eye: 1, pupil: 1,
   open: 0, wide: 1, smile: 0.12, smirk: 0, teeth: 0, tongue: 0, blush: 0, sweat: 0,
 };
 const mood = (m: Partial<Mood>): Mood => ({ ...calm, ...m });
@@ -78,6 +79,7 @@ export const EXPRESSIONS = {
   stoned: mood({ browY: 0.55, browTilt: -0.45, browArch: 0.7, lid: 0.58, low: 0.14, smile: 0.5, smirk: 0.45, wide: 1.05 }),
   paranoid: mood({ browY: 0.95, browTilt: -0.55, browArch: 0.9, browSkew: 0.25, lid: 0, eye: 1.22, pupil: 0.45, teeth: 1, open: 0.22, wide: 0.95, smile: -0.45, sweat: 1 }),
   sleep: mood({ browY: 0.3, lid: 1, low: 0, open: 0.16, wide: 0.5, smile: 0.1 }),
+  peek: mood({ browSkew: 0.9, browY: 0.15, lid: 0.16, wink: 1, smile: 0.25, smirk: 0.5, wide: 0.95 }),
   sweet: mood({ browY: 0.45, browTilt: -0.35, browArch: 0.8, lid: 0.15, low: 0.4, smile: 0.9, wide: 1, blush: 1 }),
 } satisfies Record<string, Mood>;
 export type Expression = keyof typeof EXPRESSIONS;
@@ -299,7 +301,7 @@ export class Face {
     } else if (this.damage >= 4) {
       this.blob(ctx, x0, y0 - 0.16, w * 1.2, h * 0.9, 'rgba(120,60,140,0.4)');
     }
-    const lid = Math.min(1, Math.max(m.lid + (bruised ? 0.34 : 0), this.blink));
+    const lid = Math.min(1, Math.max(m.lid + (bruised ? 0.34 : 0), k < 0 ? m.wink : 0, this.blink));
     const low = Math.min(0.9, m.low + (bruised ? 0.12 : 0)) * (1 - this.blink * 0.5);
     // The open part of the eye: an oval cut by the two lids. Skin shows where the lids are.
     const topAt = (u: number) => h * (1 - 2 * lid) + z * (m.lidTilt * 0.14 * u * k + (1 - u * u) * 0.15 * Math.min(1, lid * 3) - 0.04);
