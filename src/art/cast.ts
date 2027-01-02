@@ -42,7 +42,7 @@ export const CAST: CastMember[] = [
     ride: 'board',
     line: 'Dude. Do not look now, but that tree has been following us.',
     bio: 'Talks slow, rides loose and is deeply chill for about nine seconds at a time. Then he remembers the lift cameras, the helicopters and whatever lives in the trees. The foil under the beanie is for safety.',
-    perk: 'Light and quick off the line, and his cheap shots sting.',
+    perk: 'Always looking over his shoulder, so he is hard to sneak up on.',
     flaw: 'Paranoid. Backs down from a fight before it even starts.',
     speed: 4,
     tricks: 3,
