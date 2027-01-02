@@ -415,7 +415,7 @@ export const OUTFITS: Record<OutfitId, Outfit> = {
     head: { w: 0.82, h: 1.12, d: 0.94, jaw: 0.05, square: 0.6, chin: 0.09, cheek: 0, angle: 1, real: 1.15, tuck: 0.92 },
     face: {
       comic: 'rgba(150,80,48,0.34)', eyeX: 0.37, eyeY: 0.05, eyeW: 0.175, eyeH: 0.115, iris: '#3f74c8', brow: '#23232c', browW: 0.085, browLen: 0.25, browY: 0.25, mouthY: -0.53, mouthW: 0.27,
-      squareJaw: 'rgba(90,44,30,0.8)', tan: 'rgba(255,226,196,0.45)',
+      squareJaw: 'rgba(90,44,30,0.8)', tan: 'rgba(255,226,196,0.3)',
     },
     dress(m) {
       const { look: k } = m;

@@ -29,6 +29,7 @@ export interface Character {
   talk(open: number): void; // mouth opening while a voice line plays, 0 to 1
   lookAt(x: number, y: number): void; // eyes, -1 to 1 each way
   aim(yaw: number | null): void; // turn the upper body toward an opponent, radians from straight ahead
+  steady(seed: number): void; // blink and breathe the same way every time, for staged scenes
   anim: Animator;
   rig: Rig;
   triangles: number;
@@ -39,7 +40,19 @@ const RACE_TRIANGLES = 7400;
 const geometries = new Map<string, { geo: THREE.BufferGeometry; model: Model }>();
 
 // Race quality is for the hill. Close quality is for menus, the podium and the cast page.
-export function buildCharacter(look: Look, ride: Ride, quality: 'race' | 'close' = 'race'): Character {
+let usual: 'race' | 'close' = 'race';
+/** Riders built inside make get this quality unless they ask for another. For staged scenes. */
+export function withQuality<T>(quality: 'race' | 'close', make: () => T): T {
+  const before = usual;
+  usual = quality;
+  try {
+    return make();
+  } finally {
+    usual = before;
+  }
+}
+
+export function buildCharacter(look: Look, ride: Ride, quality: 'race' | 'close' = usual): Character {
   const outfit = OUTFITS[look.outfit];
   const build = { ...AVERAGE, ...outfit.build };
   const rest = measure(build, ride);
@@ -134,6 +147,10 @@ export function buildCharacter(look: Look, ride: Ride, quality: 'race' | 'close'
     aim(yaw) {
       rig.aim = yaw === null ? null : (yaw * 180) / Math.PI;
       rig.aimWeight = yaw === null ? 0 : 1;
+    },
+    steady(seed) {
+      anim.steady(seed);
+      face.steady(seed);
     },
     dispose() {
       face.dispose();

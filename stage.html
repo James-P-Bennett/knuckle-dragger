@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knuckle Dragger: The Stage</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe1ff; font-family: system-ui, sans-serif; color: #15151d; }
+      canvas { display: block; }
+      #panel { position: fixed; left: 16px; bottom: 16px; max-width: 900px; padding: 10px 16px; background: #fff; border: 3px solid #15151d; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+      #panel b { font-size: 17px; }
+      #numbers { font-family: ui-monospace, monospace; user-select: text; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div id="panel">
+      <b id="clock"></b>
+      <div id="numbers"></div>
+      <div>Space: pause &nbsp; R: replay &nbsp; . and ,: one frame on or back &nbsp; 1 to 9: jump to a shot &nbsp; P: print every camera to the console &nbsp; H: hide this<br />
+        Paused or not, move the camera of this shot: J L side, I K ahead, U O up, N M lens. Hold Shift for small steps.</div>
+    </div>
+    <script type="module" src="/src/stage-view.ts"></script>
+  </body>
+</html>
