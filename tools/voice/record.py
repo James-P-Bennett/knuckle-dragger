@@ -2,6 +2,7 @@
 
   record.py vadim serenity                 records what is missing, then rebuilds the clips
   record.py vadim --redo vadim-crash-1     throws those takes out and records new ones
+  record.py duke --trailer                 records trailer.md instead, into assets/voice/trailer
 
 The two best takes of each line are kept. The game uses the first. Raw takes stay outside the repo.
 """
@@ -18,22 +19,24 @@ sys.path.insert(0, str(HERE))
 import chain
 import script
 
-OUT = HERE.parents[1] / "assets/voice/lines"
-TAKES = Path.home() / ".local/share/kd-voice/takes/lines"
-OUT.mkdir(parents=True, exist_ok=True)
-TAKES.mkdir(parents=True, exist_ok=True)
-
 a = argparse.ArgumentParser()
 a.add_argument("riders", nargs="+")
 a.add_argument("--redo", nargs="*", default=[])
+a.add_argument("--trailer", action="store_true")
 o = a.parse_args()
+
+KIND = "trailer" if o.trailer else "lines"  # the game ships only what is in lines
+OUT = HERE.parents[1] / "assets/voice" / KIND
+TAKES = Path.home() / ".local/share/kd-voice/takes" / KIND
+OUT.mkdir(parents=True, exist_ok=True)
+TAKES.mkdir(parents=True, exist_ok=True)
 
 path = OUT / "manifest.json"
 manifest = json.loads(path.read_text()) if path.exists() else {}
 studio, count, missing = None, Counter(), []
 for r in o.riders:
     manifest[r] = {}
-for l in script.read():
+for l in script.read(script.TRAILER) if o.trailer else script.read():
     if l["rider"] not in o.riders:
         continue
     key = f"{l['rider']}-{l['event']}"
@@ -57,6 +60,8 @@ for l in script.read():
             print(f"!! {name}: no clean take", flush=True)
             missing.append(name)
             continue
+        if l["seconds"]:  # closest to the length of the shot first
+            good.sort(key=lambda t: abs(len(chain.trim(t.audio)) / chain.RATE - l["seconds"]))
         for i, t in enumerate(good[:2]):
             sf.write(TAKES / f"{name}-{'ab'[i]}.wav", t.audio, chain.RATE, subtype="FLOAT")
         old = {k: l[k] for k in ("text", "act", "effort")} | dict(seed=seed - 1, cover=[t.cover for t in good[:2]])

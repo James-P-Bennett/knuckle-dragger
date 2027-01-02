@@ -6,6 +6,9 @@ import { newFight } from '../sim/fight';
 import { NO_INPUT, createRider } from '../sim/rider';
 import { Deck, RaceTalk, RiderVoices, VOICE_EVENTS, type VoiceEvent, type VoiceManifest, type VoiceOutput } from './voice';
 
+// One test rides a whole race, which takes a while when the machine is busy.
+vi.setConfig({ testTimeout: 60000 });
+
 const lines = (n: number, p: string) => Array.from({ length: n }, (_, i) => ({ file: `${p}${i}`, text: p }));
 const manifest: VoiceManifest = { vadim: { gate: lines(3, 'g'), passing: lines(1, 'p'), crash: lines(2, 'c') } };
 const urls = Object.fromEntries(['g0', 'g1', 'g2', 'p0', 'c0', 'c1'].map((f) => [f, `/${f}`]));
@@ -98,7 +101,7 @@ describe('race talk', () => {
     };
     vi.stubGlobal('fetch', async (u: string) => new Response(u));
     const urls = Object.fromEntries(ids.flatMap((id) => events.map((e) => [`${id} ${e}`, `${id} ${e}`])));
-    const voices = new RiderVoices(out, all, urls);
+    const voices = new RiderVoices(out, all, urls, roll);
     await voices.load(ids);
     return { talk: new RaceTalk(out, voices, roll), said, moved };
   }

@@ -20,7 +20,7 @@ It makes several takes, writes down what each one says, throws out any with wron
 
 * `design.py bex_a` makes a new voice from its description in `riders.json` and keeps the best attempt in `anchors/`.
 * `audition.py` builds the samples on the listening page, `voice.html`, from `audition.json`.
-* `record.py vadim serenity` records the script in `lines.md` and writes the game's clips and `manifest.json` in `assets/voice/lines`. It keeps two takes of each line, and the game uses the first. `--redo vadim-crash-1` records that line again.
+* `record.py vadim serenity` records the script in `lines.md` and writes the game's clips and `manifest.json` in `assets/voice/lines`. It keeps two takes of each line, and the game uses the first. `--redo vadim-crash-1` records that line again. `--trailer` records the short lines in `trailer.md` into `assets/voice/trailer` instead, keeping the takes closest to the length each shot needs. Those do not ship in the game.
 
 Run each with the same wrapper `say` uses, so it stays on the right card and inside the memory limit.
 
