@@ -42,7 +42,8 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): Omit<World,
   }
   const detail: Detail[] = [];
   const sizeOf = new THREE.Matrix4();
-  const add = (object: THREE.Object3D): void => {
+  const add = (object: THREE.Object3D, name = 'snow'): void => {
+    object.name ||= name; // for the checks that ask what stands in the way
     pieces.add(object);
     object.updateMatrixWorld(true);
     const lines: Detail['lines'] = [];
@@ -63,13 +64,14 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): Omit<World,
     });
     detail.push({ object, box: new THREE.Box3().setFromObject(object), lines });
   };
-  for (const g of [
-    buildBridges(terrain, snow),
-    buildRamps(terrain, snowPaint(shade, { offset: true })),
-    buildGrinds(terrain),
-    buildIce(terrain, snow),
-    buildSignage(terrain),
-  ]) for (const o of [...g.children]) add(o);
+  const builds: [string, THREE.Group][] = [
+    ['bridge', buildBridges(terrain, snow)],
+    ['ramp', buildRamps(terrain, snowPaint(shade, { offset: true }))],
+    ['grind', buildGrinds(terrain)],
+    ['ice', buildIce(terrain, snow)],
+    ['sign', buildSignage(terrain)],
+  ];
+  for (const [name, g] of builds) for (const o of [...g.children]) add(o, name);
   // Only the snow in sight is built before the first picture. The rest follows a strip at a time
   // while everybody waits in the gate, or at once if the camera gets there first.
   const strips = buildMountainSnow(terrain, snow);
@@ -84,16 +86,16 @@ export function buildMountain(scene: THREE.Scene, terrain: Terrain): Omit<World,
     }
   };
   const sets = buildSets(terrain, snow);
-  for (const o of sets.pieces) add(o);
+  for (const o of sets.pieces) add(o, 'set');
   const hops = sets.jumping.map((j) => {
-    add(j.group);
+    add(j.group, 'crowd');
     return { ...j, at: detail[detail.length - 1] };
   });
-  for (const o of [...groves.children]) add(o);
+  for (const o of [...groves.children]) add(o, 'tree');
   scene.add(group);
 
   const crags = buildCrags(terrain, (g) => {
-    if (!gone) add(g);
+    if (!gone) add(g, 'rock');
   }).catch((e: unknown) => console.warn('scenery did not load', e));
   const ready = Promise.all([crags, layRest()]).then(() => {});
 

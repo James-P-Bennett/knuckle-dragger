@@ -229,6 +229,90 @@ window.addEventListener('resize', () => {
 });
 
 // For the automated checks.
+interface Cover {
+  z: number;
+  x: number;
+  share: number; // of five lines of sight, how many are blocked
+  away: number; // meters from the camera to the thing
+  what: string;
+  at: number[];
+}
+
+/** Everything solid to look at, with its box, for covered(). */
+let things: { mesh: THREE.Mesh; box: THREE.Box3 }[] | null = null;
+function findThings(): { mesh: THREE.Mesh; box: THREE.Box3 }[] {
+  const list: { mesh: THREE.Mesh; box: THREE.Box3 }[] = [];
+  world.group.traverse((o) => {
+    // The plainer copy that is drawn from far away.
+    for (let p: THREE.Object3D | null = o; p?.parent; p = p.parent) if (p.parent.userData.within !== undefined && p.parent.children[1] === p) return;
+    if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || o.material.side === THREE.BackSide || o.material.userData.thick) return;
+    const box = new THREE.Box3().setFromObject(o);
+    if (box.max.z - box.min.z < 1500) list.push({ mesh: o, box }); // not the sky or the far mountains
+  });
+  return list;
+}
+
+function nameOf(o: THREE.Object3D): string {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.name) return p.name;
+  return 'hill';
+}
+
+function covered(lane: number, from: number, to: number): { looks: number; out: Cover[] } {
+  things ??= findThings();
+  const near = things.filter((t) => t.box.max.z > from - 30 && t.box.min.z < to + 10);
+  const out: Cover[] = [];
+  let looks = 0;
+  goTo(from);
+  const s = racers[0].sim;
+  s.pos.x += lane;
+  s.pos.y = height(s.pos.x, s.pos.z);
+  const dir = new THREE.Vector3(s.vel.x, 0, s.vel.z).normalize();
+  const cam = new THREE.Vector3();
+  const eye = new THREE.Vector3();
+  const aim = new THREE.Vector3();
+  const goal = new THREE.Vector3();
+  const ray = new THREE.Raycaster();
+  const line = new THREE.Box3();
+  for (let i = 0; i < 120 * 90 && s.pos.z < to; i++) {
+    stepRider(s, pilot(s, lane), STEP);
+    if (i % 2) continue;
+    // The camera of the game, at 60 pictures a second.
+    const speed = Math.hypot(s.vel.x, s.vel.z);
+    if (speed > 2) dir.lerp(goal.set(s.vel.x, 0, s.vel.z).normalize(), 1 - Math.exp(-4 / 60)).normalize();
+    eye.set(s.pos.x, s.pos.y + 1.2, s.pos.z);
+    goal.copy(eye).addScaledVector(dir, -(7.5 + speed * 0.06));
+    goal.y += 2.6;
+    clearView(goal, eye, 1.2);
+    if (i === 0) cam.copy(goal);
+    else cam.lerp(goal, 1 - Math.exp(-9 / 60));
+    clearView(cam, eye, 0.8);
+    if (i % 12 || speed < 3 || Math.abs(s.pos.x - TERRAIN.centerX(s.pos.z)) > TERRAIN.halfWidth(s.pos.z) - 2) continue;
+    looks++;
+    let blocked = 0;
+    let first: THREE.Intersection | null = null;
+    for (const [side, up] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.6], [0, -0.7]]) {
+      aim.set(eye.x + dir.z * side, eye.y + up, eye.z - dir.x * side);
+      line.makeEmpty().expandByPoint(cam).expandByPoint(aim);
+      ray.set(cam, goal.copy(aim).sub(cam).normalize());
+      ray.near = 0;
+      ray.far = cam.distanceTo(aim) - 0.3;
+      const hits = near.filter((t) => t.box.intersectsBox(line)).flatMap((t) => ray.intersectObject(t.mesh, false));
+      if (!hits.length) continue;
+      blocked++;
+      const h = hits.reduce((a, b) => (b.distance < a.distance ? b : a));
+      if (!first || h.distance < first.distance) first = h;
+    }
+    if (!first) continue;
+    const o = first.object as THREE.Mesh;
+    out.push({
+      z: +s.pos.z.toFixed(0), x: +(s.pos.x - TERRAIN.centerX(s.pos.z)).toFixed(1), share: blocked / 5, away: +first.distance.toFixed(1),
+      what: nameOf(o),
+      at: [first.point.x - TERRAIN.centerX(first.point.z), first.point.y - height(first.point.x, first.point.z), first.point.z].map((v) => +v.toFixed(1)),
+    });
+  }
+  return { looks, out };
+}
+
 const kdCourse = {
   frames: () => frames,
   ready: world.ready,
@@ -246,6 +330,8 @@ const kdCourse = {
     still = { x: a, y: height(a, z) + h, z, tx: b, ty: height(b, toZ) + toH, tz: toZ };
   },
   follow: () => void (still = null),
+  /** Ride one lane without drawing and list where something stands between the chase camera and the rider. */
+  covered: (lane: number, from: number, to: number) => covered(lane, from, to),
   /** Three riders on the podium, seen by its camera. */
   podium: () => {
     const p = TERRAIN.podium!;
