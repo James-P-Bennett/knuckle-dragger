@@ -77,14 +77,20 @@ Both courses use the same six section names.
 
 **Other ways down**
 
-Nobody has timed these against the main line yet, so none is promised to be faster.
+Timed against the middle of the run with a rider who only tucks and holds one lane, entering at 22 and at 30 m/s. Nobody else was on the hill, and no person has ridden these against the clock. Differences under 0.3 s are as good as even.
 
-* 690: left of the cornice the same drop is a smooth roll.
-* 1,132 to 1,355: the shelf has two fallen trees to grind (1,190 and 1,300). The gully is banked.
-* 2,728: the snow bridge, on the far left, crosses the crevasse without a jump.
-* 2,722: a fallen tree across the crevasse, left of the middle, for anyone who trusts it.
-* 4,402: up the ramp on the left and along the container roofs.
-* 5,784: the crowd bridge, on the far left, crosses the gorge without a jump.
+| Where | Way | Against the main line |
+| --- | --- | --- |
+| 690 | Left of the cornice, down the smooth roll | Even |
+| 1,132 to 1,355 | The shelf left of the rock spine | 0.4 s slower, and holding a lane further left than 22 m ends in a crash |
+| 2,245 to 2,390 | The shelf on the right, 20 m out | 0.2 to 0.3 s faster, but 14 m out ends in a crash |
+| 2,728 | The snow bridge over the crevasse, far left | Over 5 s slower for this rider, who crashed there. A steering player should do better |
+| 3,046 | **Around the biggest jump, on the left** | **0.7 to 0.8 s faster** |
+| 4,402 | Up the left ramp and along the container roofs | 0.2 to 0.5 s faster at 30 m/s. At 22 m/s the rider fell short, and was held against a container until the test ended. Steering gets out of there |
+| 4,572 | The right side, by the cable | 0.5 to 0.6 s faster, and much faster at the end of it |
+| 5,784 | The crowd bridge over the gorge, far left | 0.1 to 0.3 s faster than the jump |
+
+There is also a fallen tree across the crevasse at 2,722, left of the middle. It has not been timed: the rider in that lane missed it and fell in.
 
 **Crates**
 
