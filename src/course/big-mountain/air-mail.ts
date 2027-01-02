@@ -197,7 +197,7 @@ export const AIR_MAIL: Piece = {
     // A fallen tree in the low line, under the shelf.
     { kind: 'log', x: 6, z: 500, length: 34, height: 0.9, endX: 9, rideOn: true, natural: 'tree' },
     // And one lying across the crevasse, for anyone who trusts it.
-    { kind: 'log', x: 12.5, z: 922, length: 52, height: 0.5, endX: 11, span: true, natural: 'tree' },
+    { kind: 'log', x: 12.5, z: 922, length: 44, height: 0.5, endX: 11, span: true, natural: 'tree' },
     { kind: 'rail', x: -14, z: 1162, length: 54, height: 0.9, endX: -9 },
   ],
 };
