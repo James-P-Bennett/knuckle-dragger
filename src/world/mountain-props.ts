@@ -23,7 +23,8 @@ const BARK = 0x5d4331;
 const ICE = 0x8fd0f2;
 
 const CHUNK = 160;
-const CRISP = 70; // meters ahead in which scanned rock is drawn with every corner
+const CRISP = 70; // meters in which scanned rock is drawn with every corner
+const TREES = 270; // the same for trees
 
 export const pen = comicPaint(toon(0xffffff).gradientMap, { scale: 2 }, 0.45);
 const inkOf = new Map<string, THREE.Material>();
@@ -51,6 +52,14 @@ export function many(geo: THREE.BufferGeometry, mat: THREE.Material, hull: THREE
     m.computeBoundingSphere();
     g.add(m);
   }
+  return g;
+}
+
+/** One thing drawn two ways: with every corner up to this many meters away, and plainly past that. */
+export function twoWays(crisp: THREE.Object3D, plain: THREE.Object3D, within: number): THREE.Group {
+  const g = new THREE.Group();
+  g.add(crisp, plain);
+  g.userData.within = within;
   return g;
 }
 
@@ -123,25 +132,21 @@ function conifer(seed: number, tiers: number, wide: number): THREE.BufferGeometr
   return merge(parts);
 }
 
-export function buildGroves(t: Terrain): { group: THREE.Group; lods: { z: number; near: THREE.Object3D; far: THREE.Object3D }[] } {
+export function buildGroves(t: Terrain): THREE.Group {
   const group = new THREE.Group();
-  const lods: { z: number; near: THREE.Object3D; far: THREE.Object3D }[] = [];
   const kinds = [conifer(1, 9, 1.45), conifer(5, 11, 1.15), conifer(8, 8, 1.6)].map((geo) => ({ geo, hull: hullOf(geo) }));
   const plain = merge([
     paint(new THREE.ConeGeometry(1.3, 2.9, 6).translate(0, 2.3, 0), 0x3a6a68),
     paint(new THREE.ConeGeometry(0.8, 2.6, 6).translate(0, 4.5, 0), 0xa9c3dc),
   ]);
-  for (const list of byChunk(t.trees, (s) => s.z)) {
+  for (const list of byChunk(t.trees, (s) => s.z, CHUNK / 2)) {
     const at: THREE.Matrix4[][] = kinds.map(() => []);
     for (const s of list) at[Math.floor(jig(s.x, s.z) * kinds.length)].push(place(s.x, t.baseHeight(s.x, s.z) - 0.3, s.z, jig(s.z, s.x) * 6.28, s.size));
     const near = new THREE.Group();
     kinds.forEach((k, i) => near.add(many(k.geo, pen, k.hull, 0.012, at[i])));
-    const far = many(plain, pen, null, 0, at.flat());
-    far.visible = false;
-    group.add(near, far);
-    lods.push({ z: list.reduce((a, s) => a + s.z, 0) / list.length, near, far });
+    group.add(twoWays(near, many(plain, pen, null, 0, at.flat()), TREES));
   }
-  return { group, lods };
+  return group;
 }
 
 // ---------- scanned rock ----------
@@ -162,7 +167,7 @@ function facing(x: number, y: number, z: number, fx: number, fz: number, s: numb
  * Scans along every wall and cliff, overlapped so the same rock is hard to pick out twice.
  * They load after the course is already rideable, and are put in as they arrive.
  */
-export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number, to?: number) => void): Promise<void> {
+export async function buildCrags(t: Terrain, add: (g: THREE.Group) => void): Promise<void> {
   const names = ['namaqualand_cliff_02', 'rock_face_01', 'rock_face_02'];
   const width = [20, 7, 4.9];
   const tall = [6.6, 5.6, 4.7];
@@ -315,11 +320,13 @@ export async function buildCrags(t: Terrain, add: (g: THREE.Group, from?: number
     // Past a couple of hundred meters the same rock with a tenth of the corners looks the same.
     const plain = small.geometry.clone().translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
     const line = thick ? hullOf(plain) : null;
-    for (const l of byChunk(list, (p) => p.z, CHUNK / 2)) {
-      const at = l.map((p) => p.at);
-      const shell = names.includes(name);
-      add(many(geo, mat, hull, thick, at, shell), 0, CRISP);
-      add(many(plain, mat, line, thick * 1.3, at, shell), CRISP);
+    const shell = names.includes(name);
+    for (const row of byChunk(list, (p) => p.z, CHUNK / 2)) {
+      // A gorge is as wide as it is long, so it is cut across as well.
+      for (const l of byChunk(row, (p) => p.at.elements[12] - t.centerX(p.z) + 500, 60)) {
+        const at = l.map((p) => p.at);
+        add(twoWays(many(geo, mat, hull, thick, at, shell), many(plain, mat, line, thick * 1.3, at, shell), CRISP));
+      }
     }
   };
   await Promise.all([
@@ -853,22 +860,30 @@ export function buildSignage(t: Terrain): THREE.Group {
   for (const l of byChunk(spots, (s) => s.z)) g.add(many(pole, pen, hull, 0.012, l.map((s) => s.at)));
 
   // Padded barriers where the run needs closing off: beside each cliff, and along the fences.
-  const pads: THREE.BufferGeometry[][] = [];
-  const pad = (x: number, z: number, yaw: number, i: number, list: THREE.BufferGeometry[]): void => {
-    const y = t.baseHeight(x, z) - 0.15;
-    for (const [geo, color] of [
-      [new THREE.CapsuleGeometry(0.34, 2.1, 3, 8).rotateZ(Math.PI / 2).scale(1, 1, 0.7).translate(0, 0.36, 0), i % 2 ? ORANGE : WHITE],
-      [new THREE.CapsuleGeometry(0.34, 2.1, 3, 8).rotateZ(Math.PI / 2).scale(1, 1, 0.7).translate(0, 0.98, 0), i % 2 ? WHITE : ORANGE],
-      [new THREE.BoxGeometry(0.16, 1.5, 0.52).translate(-0.8, 0.7, 0), DARK],
-      [new THREE.BoxGeometry(0.16, 1.5, 0.52).translate(0.8, 0.7, 0), DARK],
-    ] as [THREE.BufferGeometry, number][]) list.push(paint(geo.rotateY(yaw).translate(x, y, z), color));
-  };
+  const pad = (i: number, caps: number, sides: number): THREE.BufferGeometry => merge([
+    paint(new THREE.CapsuleGeometry(0.34, 2.1, caps, sides).rotateZ(Math.PI / 2).scale(1, 1, 0.7).translate(0, 0.36, 0), i % 2 ? ORANGE : WHITE),
+    paint(new THREE.CapsuleGeometry(0.34, 2.1, caps, sides).rotateZ(Math.PI / 2).scale(1, 1, 0.7).translate(0, 0.98, 0), i % 2 ? WHITE : ORANGE),
+    paint(new THREE.BoxGeometry(0.16, 1.5, 0.52).translate(-0.8, 0.7, 0), DARK),
+    paint(new THREE.BoxGeometry(0.16, 1.5, 0.52).translate(0.8, 0.7, 0), DARK),
+  ]);
+  const pads = [0, 1].map((i) => {
+    const near = pad(i, 3, 8);
+    const far = pad(i, 1, 6);
+    return { near, nearHull: hullOf(near), far, farHull: hullOf(far) };
+  });
   for (const f of t.course.fences) {
-    const list: THREE.BufferGeometry[] = [];
-    for (let z = f.from, i = 0; z < f.to; z += 2.9, i++) pad(t.centerX(z) + f.side * (t.halfWidth(z) + 2), z, Math.PI / 2, i, list);
-    pads.push(list);
+    const spots: { z: number; i: number; at: THREE.Matrix4 }[] = [];
+    for (let z = f.from, i = 0; z < f.to; z += 2.9, i++) {
+      const x = t.centerX(z) + f.side * (t.halfWidth(z) + 2);
+      spots.push({ z, i: i % 2, at: place(x, t.baseHeight(x, z) - 0.15, z, Math.PI / 2) });
+    }
+    pads.forEach((p, i) => {
+      for (const l of byChunk(spots.filter((s) => s.i === i), (s) => s.z, 60)) {
+        const at = l.map((s) => s.at);
+        g.add(twoWays(many(p.near, pen, p.nearHull, 0.018, at), many(p.far, pen, p.farHull, 0.018, at), 45));
+      }
+    });
   }
-  for (const l of pads) if (l.length) g.add(drawn(merge(l), 0.018));
   return g;
 }
 
