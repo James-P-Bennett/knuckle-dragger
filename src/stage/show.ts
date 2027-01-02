@@ -84,7 +84,6 @@ export class Show {
   step(camera: THREE.PerspectiveCamera): boolean {
     if (this.play.done) return false;
     const { play, powder, sound } = this;
-    this.runCues(false);
     for (let t = 0; t < FRAME - 1e-9; t += STEP) {
       play.step();
       for (const d of play.duels) {
@@ -100,6 +99,8 @@ export class Show {
         if (!this.quiet) sound.audio.riderEvents(a.sim, memberOf(a.def.who).ride, a.sim.pos);
       }
     }
+    // After the clock has moved, so a pose that starts on a cut is there in the first picture of it.
+    this.runCues(false);
     this.pose();
     this.frame(camera);
     powder!.update(FRAME, camera.position);

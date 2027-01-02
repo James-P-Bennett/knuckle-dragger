@@ -42,6 +42,9 @@ export const GATE: StageScene = {
     { at: BEX, who: 'duke', move: 'idle', cut: true },
     { at: BEX + 0.1, who: 'bex', mouth: 1.9 },
   ],
+  panels: [
+    { at: DUKE, until: SERENITY, who: 'duke', words: 'Duke has equipment problems.', says: DUKE + 0.15, balloon: [1062, 152, 270], mouth: [800, 330] },
+  ],
   shots: [
     { at: DUKE, name: '4 Duke', from: { with: 'duke', ahead: 2.4, x: -0.4, up: 1.5 }, look: { with: 'duke', ahead: 0.2, x: 0, up: 1.68 }, lens: 32 },
     { at: SERENITY, name: '5 Serenity', from: { with: 'serenity', ahead: 2.7, x: 0.3, up: 1.45 }, look: { with: 'serenity', ahead: 0.2, x: 0.55, up: 1.5 }, lens: 34 },

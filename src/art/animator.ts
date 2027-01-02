@@ -84,9 +84,12 @@ export class Animator {
   /** Instant skips the blend, for a move that starts on a cut. */
   play(name: MoveName, speed = 1, instant = false): void {
     this.startFade();
-    if (instant) this.fade = 1;
     this.move = name;
     this.clip = moveFor(name, this.who);
+    if (instant) {
+      this.fade = 1;
+      this.face.set(this.chosen ?? this.clip.face?.[0][1] ?? this.rest, true);
+    }
     this.clipTime = 0;
     this.speed = speed;
   }

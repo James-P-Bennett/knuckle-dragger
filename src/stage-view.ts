@@ -7,6 +7,7 @@ import { NO_INPUT } from './sim/rider';
 import { setRails } from './sim/rails';
 import { COURSES, RAILS, TERRAIN, loadCourse } from './sim/terrain';
 import { printShot, shotAt } from './stage/camera';
+import { Overlay } from './stage/overlay';
 import { Lines } from './stage/lines';
 import { SCENES } from './stage/scenes';
 import { FRAME, Show } from './stage/show';
@@ -29,6 +30,7 @@ const sound = new PlayerSound();
 sound.start();
 const lines = new Lines(sound.audio.mixer);
 const show = new Show(scene, sound, lines);
+const overlay = new Overlay(def, document.body);
 
 const el = (id: string): HTMLElement => document.getElementById(id)!;
 el('panel').hidden = query.has('clean');
@@ -100,6 +102,7 @@ function loop(now: number): void {
       el('clock').textContent = `${def.name} ${show.time.toFixed(2)} of ${def.length} s${paused ? ', paused' : ''}`;
       el('numbers').textContent = printShot(shotAt(show.shots, show.time));
     }
+    overlay.draw(show.time);
     renderer.render(scene, camera);
   }
   frames++;
@@ -114,7 +117,7 @@ window.addEventListener('resize', () => {
 
 async function open(): Promise<void> {
   await lines.load((def.cues ?? []).flatMap((c) => (c.line ? [c.line] : [])));
-  await world.ready;
+  await Promise.all([world.ready, document.fonts.ready]);
   show.start(def);
   show.frame(camera);
   ready = true;

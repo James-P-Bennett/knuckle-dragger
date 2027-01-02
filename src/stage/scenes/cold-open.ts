@@ -27,6 +27,7 @@ export const COLD_OPEN: StageScene = {
     { at: 1.9, who: 'mabel', face: 'grin', head: [0, 0] },
     { at: 2.1, who: 'mabel', keys: { super: true }, for: 0.95 },
   ],
+  logo: [{ at: 3.4 }], // on her landing
   shots: [
     { at: 0, name: '1a faces', from: { with: 'mabel', ahead: 2.1, x: -0.5, up: 0.75 }, look: ['mabel', 'duke'], lookUp: 1.15, lens: 46 },
     { at: 1.5, name: '1b punch', from: { z: 693.5, x: -7.6, up: 15.6 }, look: ['mabel', 'duke'], lookUp: 1.2, lens: 27 },

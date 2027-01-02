@@ -8,6 +8,7 @@ import type { Expression, MoveName, PoseName } from '../art/character';
 import type { Dir } from '../sim/fight';
 import type { ItemKind } from '../sim/items';
 import type { Input } from '../sim/rider';
+import type { Panel } from '../ui/panel';
 
 export interface StageRider {
   who: OutfitId;
@@ -91,6 +92,13 @@ export interface Shot {
   roll?: number; // degrees
 }
 
+/** The name of the game slapped over the picture. */
+export interface LogoCard {
+  at: number;
+  until?: number; // the end of the scene if left out
+  line?: boolean; // with the words under it
+}
+
 export interface StageScene {
   id: string;
   name: string;
@@ -101,5 +109,7 @@ export interface StageScene {
   items?: StageItem[];
   cues?: Cue[];
   shots: Shot[];
+  panels?: Panel[]; // comic pages with a name and a balloon. Move the balloon when its camera moves
+  logo?: LogoCard[];
   close?: boolean; // the detailed models, on unless set to false
 }
