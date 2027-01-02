@@ -31,23 +31,23 @@ await shot('0-first-gate');
 // The page cannot answer while it builds, so let the page itself note when the words went up and down.
 await page.evaluate(() => {
   window.loads = [];
-  const e = document.getElementById('loading');
-  new MutationObserver(() => window.loads.push(e.hidden ? 'done' : e.textContent)).observe(e, { attributes: true });
+  const e = document.querySelector('.kd-load');
+  new MutationObserver(() => window.loads.push(e.hidden ? 'done' : e.querySelector('h1').textContent)).observe(e, { attributes: true, attributeFilter: ['hidden'] });
 });
 for (const want of ['Big Mountain', 'First Chair', 'Big Mountain']) {
   const t = Date.now();
   await page.keyboard.press('KeyQ');
   await page.waitForFunction((n) => window.kd.course().name === n, want);
-  await page.waitForTimeout(50);
+  await page.waitForFunction("document.querySelector('.kd-load').hidden");
   console.log('switch to', want, Date.now() - t, 'ms');
 }
 const loads = (await page.evaluate('window.loads')).join(', ');
-must(loads === 'Digging out Big Mountain, done, Digging out First Chair, done, Digging out Big Mountain, done', `the page says what it is building, got: ${loads}`);
+must(loads === 'Big Mountain, done, First Chair, done, Big Mountain, done', `the page says what it is building, got: ${loads}`);
 await page.waitForTimeout(2500);
 await shot('1-mountain-gate');
-await page.evaluate(() => (document.getElementById('loading').hidden = false));
+await page.evaluate(() => (document.querySelector('.kd-load').hidden = false));
 await shot('1-loading');
-await page.evaluate(() => (document.getElementById('loading').hidden = true));
+await page.evaluate(() => (document.querySelector('.kd-load').hidden = true));
 
 await open('?course=big-mountain');
 must((await course()) === 'Big Mountain', 'the address picks the course');

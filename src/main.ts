@@ -18,6 +18,8 @@ import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
 import { LEVELS, RaceHud, firstName, ordinal } from './race-hud';
 import { RaceTalk, type Speaker } from './audio/voice';
+import { itemCall } from './ui/items';
+import { hideLoading, showLoading } from './ui/loading';
 import { runScreen } from './ui/run-screen';
 import { throughWindow } from './ui/select';
 import { PlayerSound } from './game-audio';
@@ -42,6 +44,7 @@ if (wanted) {
   loadCourse(wanted);
   setRails(RAILS);
 }
+await showLoading(TERRAIN.course.name);
 let world = buildWorld(scene, TERRAIN);
 const sound = new PlayerSound();
 sound.start();
@@ -122,7 +125,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) ui.pause.key(e.code);
     return;
   }
-  if (!loading.hidden) return;
+  if (building) return;
   keys.add(e.code);
   if (!e.repeat) tapped.add(e.code);
   if (e.repeat) return;
@@ -231,21 +234,20 @@ function startRace(): void {
   sound.audio.event('uiStart');
 }
 
-/** The next course on the list, with its own scenery. Building it holds the page up, so say so first. */
-function nextCourse(): void {
+let building = false; // keys wait while a course is going up
+/** The next course on the list, with its own scenery. Building it holds the page up, so the card goes up first. */
+async function nextCourse(): Promise<void> {
   const all = Object.values(COURSES);
   const next = all[(all.indexOf(TERRAIN.course) + 1) % all.length];
-  loading.textContent = `Digging out ${next.name}`;
-  loading.hidden = false;
-  // Two frames, so the words are on the screen before the work starts.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    loadCourse(next);
-    setRails(RAILS);
-    world.dispose();
-    world = buildWorld(scene, TERRAIN);
-    loading.hidden = true;
-    openGate();
-  }));
+  building = true;
+  await showLoading(next.name, true);
+  loadCourse(next);
+  setRails(RAILS);
+  world.dispose();
+  world = buildWorld(scene, TERRAIN);
+  openGate();
+  building = false;
+  void hideLoading();
 }
 
 /** Keys that mean something else while waiting in the gate. True when the key was used. */
@@ -264,7 +266,7 @@ function gateKey(code: string): boolean {
     openGate();
   } else if (code === 'KeyQ') {
     sound.audio.event('uiMove');
-    nextCourse();
+    void nextCourse();
   } else return false;
   return true;
 }
@@ -333,13 +335,10 @@ const itemView = new ItemView(scene);
 let items = newItemField();
 let holding: ItemKind | null = null;
 const ITEM_NAMES: Record<ItemKind, string> = { wax: 'Rocket Wax', snowball: 'Snowball', airbag: 'Airbag', rope: 'Tow Rope' };
-/** What the tag on the run screen says. It flips through them all before it settles. */
+/** What the card on the run screen shows. The card does its own flipping before it settles. */
 function itemName(): string {
-  const me = race?.player;
-  const kind = me ? me.item : holding;
-  if (!kind) return '';
-  const all = Object.values(ITEM_NAMES);
-  return me && me.itemWait > 0 ? all[Math.floor(me.itemWait * 11) % all.length] : ITEM_NAMES[kind];
+  const kind = race?.player ? race.player.item : holding;
+  return kind ? ITEM_NAMES[kind] : '';
 }
 const pair = (): Rider[] => (rival ? [rider, rival.sim] : [rider]);
 
@@ -349,22 +348,27 @@ function itemEvent(e: ItemEvent, riders: readonly Rider[], members: readonly Cas
   const name = (i: number | null): string => (i === null ? '' : firstName(members[i]));
   const mine = e.by === me;
   const hitMe = e.target === me;
-  if (e.type === 'wax') sound.audio.event('rocketWax', where(e.by));
-  else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
+  const other = members[mine ? (e.target ?? e.by) : e.by];
+  if (e.type === 'wax') {
+    sound.audio.event('rocketWax', where(e.by));
+    if (mine) ui.callouts.push(itemCall('wax'));
+  } else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
   else if (e.type === 'throw') sound.audio.event('snowball', where(e.by));
   else if (e.type === 'splat') {
     sound.audio.event('snowballHit', where(e.target));
     emitSpray(riders[e.target!], 45, 0, 0.7);
-    if (hitMe) say(`Snowball from ${name(e.by)}`, 1.2);
-    else if (mine) say(`Got ${name(e.target)}!`, 1.2);
+    ui.wince(members[e.target!].id);
+    if (hitMe) ui.callouts.push(itemCall('snowballTaken', other));
+    else if (mine) ui.callouts.push(itemCall('snowballHit', other));
   } else if (e.type === 'pop') {
     sound.audio.event('airbagHit', where(e.target));
-    if (hitMe) say('Airbag popped', 1);
+    if (hitMe) ui.callouts.push(itemCall('airbagSaved'));
     else if (mine) say(`${name(e.target)} had an airbag`, 1.2);
   } else if (e.type === 'hook') {
     sound.audio.event('grabRider', where(mine ? e.by : e.target));
-    if (hitMe) say(`${name(e.by)} roped you!`, 1.2);
-    else if (mine) say(`Roped ${name(e.target)}`, 1.2);
+    if (hitMe || mine) ui.wince(members[e.target!].id);
+    if (hitMe) ui.callouts.push(itemCall('ropeTaken', other));
+    else if (mine) ui.callouts.push(itemCall('ropeHit', other));
   } else if (e.type === 'dodge' && hitMe) say('Shook the rope', 1);
   else if (e.type === 'dodge' && mine) say(`${name(e.target)} got away`, 1);
 }
@@ -450,7 +454,6 @@ function reset(): void {
   clearRide();
 }
 
-const loading = document.getElementById('loading')!;
 const hud = document.getElementById('hud')!;
 const msg = document.getElementById('msg')!;
 const ui = runScreen();
@@ -486,6 +489,8 @@ function raceEvents(r: Race): void {
       // The race has already let go of a fight that just ended, so draw from the event.
       const b = boutOf(r, e.a, e.b, { ...e.f, events: e.events });
       fightView.step(b, say);
+      if (e.events.includes('hit')) ui.wince(r.racers[e.f.attacker === 0 ? e.b : e.a].member.id);
+      if (e.events.includes('knockdown')) ui.wince(r.racers[e.f.loser === 0 ? e.a : e.b].member.id);
       if (b.me !== null && (e.events.includes('hit') || e.events.includes('knockdown'))) shake = Math.max(shake, 0.25);
       const speaker = (i: number): Speaker => ({ id: r.racers[i].member.id, sim: r.racers[i].sim });
       talk.fight(b.f, [speaker(e.a), speaker(e.b)], speaker(me.index));
@@ -723,6 +728,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+void hideLoading();
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
