@@ -2,15 +2,17 @@
 // ride with one sparring rival. The camera, the input and the main loop live here.
 
 import * as THREE from 'three';
-import { CAST } from './art/cast';
+import { CAST, type CastMember } from './art/cast';
 import { TrickHud } from './hud';
 import { getRails, setRails } from './sim/rails';
 import { crashScore } from './sim/combo';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import { Input, NO_INPUT, Rider, TUNE, createRider, forward, stepRider } from './sim/rider';
-import { FightView } from './fight-view';
+import { type Bout, FightView } from './fight-view';
+import { ItemView } from './item-view';
+import { type ItemEvent, type ItemKind, newItemField, stepItems, useItem } from './sim/items';
 import { RiderView } from './rider-view';
-import { Dir, Fight, FightInput, locked, newFight, stepPair } from './sim/fight';
+import { Dir, Fight, FightInput, locked, newFight, startGrab, stepPair } from './sim/fight';
 import { Sparring } from './sim/sparring';
 import { pilot } from './course/pilot';
 import { type Mode, Race } from './race/race';
@@ -193,6 +195,8 @@ function clearRide(): void {
   topSpeed = 0;
   shake = air01 = fight01 = 0;
   camReady = false;
+  items = newItemField();
+  holding = null;
   trickHud.reset();
   say('');
 }
@@ -302,11 +306,47 @@ function skipToResults(): void {
 }
 
 // One opponent to try the fight against. F brings them in and sends them away.
-interface Rival { id: string; sim: Rider; view: RiderView; brain: Sparring; input: Input; ride: 'board' | 'skis' }
+interface Rival { member: CastMember; sim: Rider; view: RiderView; brain: Sparring; input: Input; ride: 'board' | 'skis' }
 let rival: Rival | null = null;
 let fight = newFight();
-let downed = false;
 const fightView = new FightView(sound.audio);
+/** The sparring fight, or null when riding alone. */
+const sparring = (): Bout | null =>
+  rival && { f: fight, views: [view, rival.view], riders: [rider, rival.sim], names: [firstName(CAST[castIndex]), firstName(rival.member)], me: 0 };
+
+// Items in a free ride, where the player is rider 0 and the rival is rider 1.
+const itemView = new ItemView(scene);
+let items = newItemField();
+let holding: ItemKind | null = null;
+const pair = (): Rider[] => (rival ? [rider, rival.sim] : [rider]);
+
+/** What items did on this step, heard and seen. me is the player's number. */
+function itemEvents(events: readonly ItemEvent[], riders: readonly Rider[], members: readonly CastMember[], me: number): void {
+  for (const e of events) {
+    const where = (i: number | null): { at?: Rider['pos'] } => (i === null || i === me ? {} : { at: riders[i].pos });
+    const name = (i: number | null): string => (i === null ? '' : firstName(members[i]));
+    const mine = e.by === me;
+    const hitMe = e.target === me;
+    if (e.type === 'wax') sound.audio.event('rocketWax', where(e.by));
+    else if (e.type === 'puff') sound.audio.event('airbag', where(e.by));
+    else if (e.type === 'throw') sound.audio.event('snowball', where(e.by));
+    else if (e.type === 'splat') {
+      sound.audio.event('snowballHit', where(e.target));
+      emitSpray(riders[e.target!], 45, 0, 0.7);
+      if (hitMe) say(`Snowball from ${name(e.by)}`, 1.2);
+      else if (mine) say(`Got ${name(e.target)}!`, 1.2);
+    } else if (e.type === 'pop') {
+      sound.audio.event('airbagHit', where(e.target));
+      if (hitMe) say('Airbag popped', 1);
+      else if (mine) say(`${name(e.target)} had an airbag`, 1.2);
+    } else if (e.type === 'hook') {
+      sound.audio.event('grabRider', where(mine ? e.by : e.target));
+      if (hitMe) say(`${name(e.by)} roped you!`, 1.2);
+      else if (mine) say(`Roped ${name(e.target)}`, 1.2);
+    } else if (e.type === 'dodge' && hitMe) say('Shook the rope', 1);
+    else if (e.type === 'dodge' && mine) say(`${name(e.target)} got away`, 1);
+  }
+}
 const talk = new RaceTalk(sound.audio.mixer);
 
 /** Put the rival next to the player, moving the same way. */
@@ -326,6 +366,7 @@ function placeRival(): void {
 }
 
 function removeRival(): void {
+  if (rival) itemView.strip(rival.view);
   rival?.view.dispose();
   rival = null;
   fight = newFight();
@@ -341,8 +382,7 @@ function toggleRival(): void {
   }
   const joe = CAST.findIndex((m) => m.id === 'joe');
   const c = CAST[castIndex === joe ? 0 : joe];
-  rival = { id: c.id, sim: createRider(), view: new RiderView(scene, c), brain: new Sparring(), input: NO_INPUT, ride: c.ride };
-  fightView.rival = c.name.split(' ')[0];
+  rival = { member: c, sim: createRider(), view: new RiderView(scene, c), brain: new Sparring(), input: NO_INPUT, ride: c.ride };
   talk.load([CAST[castIndex].id, c.id]);
   placeRival();
   say(`${c.name} wants a word. Steer in to grab`);
@@ -448,10 +488,16 @@ function tick(): void {
     rival.input = rival.brain.ride(rival.sim, rider, fight, STEP);
     stepPair(fight, [rider, rival.sim], [input, rival.input], [fists, rival.brain.fists(fight)], STEP);
     sound.audio.riderEvents(rival.sim, rival.ride, rival.sim.pos);
-    talk.ride({ id: CAST[castIndex].id, sim: rider }, { id: rival.id, sim: rival.sim }, fight);
+    talk.ride({ id: CAST[castIndex].id, sim: rider }, { id: rival.member.id, sim: rival.sim }, fight);
   } else {
     stepRider(rider, input, STEP);
     talk.ride({ id: CAST[castIndex].id, sim: rider });
+  }
+  if (!race) {
+    const two = pair();
+    stepItems(items, two, STEP);
+    if (rival && items.events.some((e) => e.type === 'reeled' && e.by === 0)) startGrab(fight, [rider, rival.sim], 0);
+    itemEvents(items.events, two, rival ? [CAST[castIndex], rival.member] : [CAST[castIndex]], 0);
   }
   sound.step(rider, CAST[castIndex].ride, !race || race.player!.place <= 3);
   const gate = TERRAIN.checkpoints[checkpoint + 1];
@@ -477,8 +523,7 @@ function tick(): void {
     }
   }
   if (rival && fight.events.length) {
-    fightView.step(fight, [view, rival.view], say);
-    if (fight.events.includes('knockdown')) downed = true;
+    fightView.step(sparring()!, say);
     if (fight.events.includes('hit') || fight.events.includes('knockdown')) shake = Math.max(shake, 0.25);
   }
   trickHud.events(rider);
@@ -526,15 +571,19 @@ function draw(dt: number): void {
   if (ui.pause.open) return renderer.render(scene, camera);
   if (race) drawField(race, dt);
   else if (rival) {
-    const views: [RiderView, RiderView] = [view, rival.view];
-    const riders: [Rider, Rider] = [rider, rival.sim];
-    fightView.pose(fight, views, riders, dt);
+    fightView.pose(view, rider, fight, 0, dt);
+    fightView.pose(rival.view, rival.sim, fight, 1, dt);
     view.update(rider, locked(fight) ? NO_INPUT : readInput(), dt);
     rival.view.update(rival.sim, rival.input, dt);
-    fightView.after(fight, views, riders, downed);
-    downed = false;
+    fightView.after(view, rider);
+    fightView.after(rival.view, rival.sim);
   } else view.update(rider, readInput(), dt);
-  fightView.draw(fight, dt);
+  fightView.draw(sparring(), dt);
+  if (!race) {
+    itemView.wear(view, rider, holding, dt);
+    if (rival) itemView.wear(rival.view, rival.sim, null, dt);
+  }
+  itemView.draw(race ? null : items, rival ? [view, rival.view] : [view], dt);
   const f = forward(rider);
 
   // Chase camera: behind the direction of travel, not the board, so spins read well.
@@ -643,12 +692,15 @@ window.addEventListener('resize', () => {
 // For the automated checks: read the state and press keys without a person.
 declare global {
   interface Window {
-    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; rival: () => Rider | null; race: () => Race | null; stage: () => string; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
+    kd: { rider: () => Rider; frames: () => number; keys: Set<string>; tune: typeof TUNE; message: () => string; rails: typeof getRails; sound: PlayerSound; place: (z: number) => { x: number; y: number; z: number }; info: () => object; fight: () => Fight; frameShare: () => number; camera: () => THREE.Vector3; course: () => typeof TERRAIN.course; rival: () => Rider | null; race: () => Race | null; stage: () => string; hold: (k: ItemKind | null) => void; use: (k: ItemKind, by?: number) => boolean; auto: (on: boolean) => void; free: () => void; skip: (seconds: number) => void };
   }
 }
 window.kd = { rider: () => rider, camera: () => camera.position, course: () => TERRAIN.course, frames: () => frames, keys, tune: TUNE, message: () => message, rails: getRails, sound, place: (z) => ({ x: TERRAIN.centerX(z), y: height(TERRAIN.centerX(z), z), z }), info: () => ({ ...renderer.info.render }), fight: () => fight, rival: () => rival?.sim ?? null,
   /** How much of the frame height a standing rider would fill right now. */
-  frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage, auto: (on) => void (auto = on),
+  frameShare: () => 1.75 / (2 * camera.position.distanceTo(new THREE.Vector3(rider.pos.x, rider.pos.y + 0.9, rider.pos.z)) * Math.tan((camera.fov * Math.PI) / 360)), race: () => race, stage: () => stage,
+  /** Put an item in the player's hand, or use one in a free ride. 1 is the rival. */
+  hold: (k) => void (holding = k), use: (k, by = 0) => useItem(items, k, pair(), by, rival ? 1 - by : null),
+  auto: (on) => void (auto = on),
   /** A ride alone from the top, with no race. */
   free: () => { if (stage !== 'free') leaveRace(); reset(); },
   /** Run the game forward without drawing it. */

@@ -38,7 +38,7 @@ export const ITEM = {
     reelPer: 0.025, // this many for every meter
     pull: 90, // m/s per second at most
     beside: 1.3, // meters from the target where the pull ends
-    patience: 1, // seconds to wait for both to be on the snow
+    patience: 2, // seconds to wait for both to be on the snow, about one good jump
   },
 };
 

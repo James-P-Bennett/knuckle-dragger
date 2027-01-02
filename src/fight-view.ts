@@ -14,8 +14,20 @@ const SQUARE = 0.95; // radians each rider turns toward the other, the upper bod
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const get = (id: string): HTMLElement => document.getElementById(id)!;
 
+type Side = 0 | 1;
+/** One fight as the page sees it: who is drawn where, and which side the player is on, if any. */
+export interface Bout {
+  f: Fight;
+  views: readonly [RiderView, RiderView];
+  riders: readonly [Rider, Rider];
+  names: readonly [string, string]; // first names, for the words on screen
+  me: Side | null;
+}
+
 export class FightView {
-  private damage: [number, number] = [0, 0];
+  private damage = new WeakMap<RiderView, number>();
+  private down = new Set<RiderView>(); // knocked down since the last frame
+  private aiming = new WeakSet<RiderView>();
   private word = get('fight-word');
   private arrow = get('fight-arrow');
   private arrowKey = get('fight-key');
@@ -24,103 +36,112 @@ export class FightView {
   private pips = [get('fight-me'), get('fight-them')];
   private flash = 0;
   private note = '';
-  private aiming = false;
-
-  rival = 'RIVAL'; // first name of the opponent, for the words on screen
 
   constructor(private audio: GameAudio) {}
 
-  heal(views: RiderView[]): void {
-    this.damage = [0, 0];
-    for (const v of views) v.ch.setDamage(0);
+  heal(views: readonly RiderView[]): void {
+    for (const v of views) {
+      this.damage.delete(v);
+      this.down.delete(v);
+      v.ch.setDamage(0);
+    }
   }
 
-  /** Once per simulation step. */
-  step(f: Fight, views: [RiderView, RiderView], say: (text: string) => void): void {
-    const them = views[1];
+  /** Once per simulation step, for every fight that had one. */
+  step(b: Bout, say: (text: string) => void): void {
+    const { f, views, me } = b;
     const att = f.attacker;
+    const def = att === 0 ? 1 : 0;
+    // The player's own fight sounds close. Everyone else's comes from where they are.
+    const sound = (name: 'grabRider' | 'windup' | 'punch' | 'knockout' | 'block' | 'bail', power?: number): void =>
+      this.audio.event(name, { power, at: me === null ? b.riders[att].pos : undefined });
+    const them = me === null ? '' : b.names[me === 0 ? 1 : 0];
     for (const e of f.events) {
-      if (e === 'grab') {
-        this.audio.event('grabRider');
-      } else if (e === 'windup') {
+      if (e === 'grab') sound('grabRider');
+      else if (e === 'windup') {
         // Stretch the swing so the blow lands exactly when the wind up ends.
         const move = PUNCH[f.dir];
         views[att].ch.play(move, views[att].ch.anim.hitTime(move) / f.windup);
-        this.audio.event('windup');
+        sound('windup');
       } else if (e === 'hit' || e === 'knockdown') {
-        const hurt = att === 0 ? 1 : 0;
-        this.damage[hurt] = Math.min(MAX_DAMAGE, this.damage[hurt] + 1);
-        views[hurt].ch.setDamage(this.damage[hurt]);
-        this.audio.event('punch', { power: e === 'hit' ? 0.7 : 1 });
-        this.flash = 0.25;
+        // The last blow sends both, and is one punch.
+        const last = f.events.includes('knockdown');
         if (e === 'hit') {
-          this.note = att === 0 ? 'SMACK!' : 'OUCH!';
-          views[hurt].ch.play('stagger', 1.3);
-        }
-        else {
-          this.audio.event('knockout');
-          say(att === 0 ? `${this.rival} is down!` : 'Knocked down!');
+          const hurt = Math.min(MAX_DAMAGE, (this.damage.get(views[def]) ?? 0) + (last ? 2 : 1));
+          this.damage.set(views[def], hurt);
+          views[def].ch.setDamage(hurt);
+          sound('punch', last ? 1 : 0.7);
+          if (me !== null) {
+            this.flash = 0.25;
+            this.note = att === me ? 'SMACK!' : 'OUCH!';
+          }
+          if (!last) views[def].ch.play('stagger', 1.3);
+        } else {
+          sound('knockout');
+          this.down.add(views[def]);
+          if (me !== null) say(att === me ? `${them} is down!` : 'Knocked down!');
         }
       } else if (e === 'block') {
         // The turn has already changed hands, so the blocker is the attacker now.
         views[att].ch.stop();
-        this.audio.event('block');
-        this.note = att === 0 ? 'BLOCKED! YOUR TURN' : `${this.rival.toUpperCase()} BLOCKED IT`;
-      } else if (e === 'shakeOff') {
-        this.audio.event('bail');
-        say(f.loser === 0 ? `Shook ${this.rival} off` : `${this.rival} got away`);
-      } else if (e === 'bail') {
-        this.audio.event('bail');
-        say(f.loser === 0 ? 'Bailed out' : `${this.rival} bailed`);
-      } else if (e === 'pileUp') say('Pile up!');
-      else if (e === 'split') say('Lost your grip');
+        sound('block');
+        if (me !== null) this.note = att === me ? 'BLOCKED! YOUR TURN' : `${them.toUpperCase()} BLOCKED IT`;
+      } else if (e === 'shakeOff' || e === 'bail') {
+        sound('bail');
+        if (me === null) continue;
+        if (e === 'bail') say(f.loser === me ? 'Bailed out' : `${them} bailed`);
+        else say(f.loser === me ? `Shook ${them} off` : `${them} got away`);
+      } else if (e === 'pileUp' && me !== null) say('Pile up!');
+      else if (e === 'split' && me !== null) say('Lost your grip');
     }
-    if (f.events.includes('bump')) them.ch.play('stagger', 2);
+    if (f.events.includes('bump')) views[1].ch.play('stagger', 2);
   }
 
-  /** Before the rider views are updated. */
-  pose(f: Fight, views: [RiderView, RiderView], riders: [Rider, Rider], dt: number): void {
-    const on = locked(f);
-    const ease = 1 - Math.exp(-12 * dt);
-    const travel = Math.atan2(riders[0].vel.x, riders[0].vel.z);
-    views.forEach((v, i) => {
-      // Turning right lowers the yaw. The second rider is on side f.side of the first.
-      const way = i === 0 ? -f.side : f.side;
-      const goal = on ? wrap(travel + way * SQUARE - riders[i].yaw) : 0;
-      v.turn += wrap(goal - v.turn) * ease;
-      if (Math.abs(v.turn) < 0.002) v.turn = 0;
-      if (on) v.ch.aim(way * (Math.PI / 2 - SQUARE));
-      else if (this.aiming) v.ch.aim(null);
-      const defending = f.attacker !== i;
-      const guarding = on && ((f.phase === 'windup' && defending && f.guess !== null) || (f.phase === 'block' && !defending));
-      if (on) v.ch.hold(guarding ? 'block' : 'grapple');
-      else if (this.aiming) v.ch.hold(null);
-    });
-    this.aiming = on;
+  /** Every frame for every rider, before their view is updated. Without a fight it lets go. */
+  pose(v: RiderView, r: Rider, f: Fight | null, side: Side, dt: number): void {
+    const on = f !== null && locked(f);
+    // Turning right lowers the yaw. The second rider is on side f.side of the first.
+    const way = f === null ? 0 : side === 0 ? -f.side : f.side;
+    const goal = on ? wrap(Math.atan2(r.vel.x, r.vel.z) + way * SQUARE - r.yaw) : 0;
+    v.turn += wrap(goal - v.turn) * (1 - Math.exp(-12 * dt));
+    if (Math.abs(v.turn) < 0.002) v.turn = 0;
+    if (on) {
+      const defending = f.attacker !== side;
+      const guarding = (f.phase === 'windup' && defending && f.guess !== null) || (f.phase === 'block' && !defending);
+      v.ch.aim(way * (Math.PI / 2 - SQUARE));
+      v.ch.hold(guarding ? 'block' : 'grapple');
+      this.aiming.add(v);
+    } else if (this.aiming.delete(v)) {
+      v.ch.aim(null);
+      v.ch.hold(null);
+    }
   }
 
-  /** After the rider views are updated: the game's own crash move gives way to a knockdown. */
-  after(f: Fight, views: [RiderView, RiderView], riders: [Rider, Rider], downed: boolean): void {
-    if (downed) views[f.loser].ch.play('knockdown');
-    views.forEach((v, i) => {
-      if (v.ch.anim.move === 'knockdown' && riders[i].crashed < 0.42) v.ch.play('getUp', 1.9);
-    });
+  /** After the rider's view is updated: the game's own crash move gives way to a knockdown. */
+  after(v: RiderView, r: Rider): void {
+    if (this.down.delete(v)) v.ch.play('knockdown');
+    if (v.ch.anim.move === 'knockdown' && r.crashed < 0.42) v.ch.play('getUp', 1.9);
   }
 
-  draw(f: Fight, dt: number): void {
+  /** The prompts for the player's own fight, or nothing. */
+  draw(b: Bout | null, dt: number): void {
     this.flash = Math.max(0, this.flash - dt);
-    const on = locked(f);
-    this.box.style.display = on ? 'block' : 'none';
-    if (!on) return;
-    const mine = f.attacker === 0;
+    if (!b || b.me === null || !locked(b.f)) {
+      this.box.style.display = 'none';
+      return;
+    }
+    this.box.style.display = 'block';
+    const { f, me } = b;
+    const them = b.names[me === 0 ? 1 : 0].toUpperCase();
+    const mine = f.attacker === me;
     const swing = f.phase === 'windup';
     this.box.className = `${mine ? 'mine' : 'theirs'} ${swing ? 'swing' : ''} ${this.flash > 0 ? 'flash' : ''}`;
     this.pips.forEach((p, i) => {
-      const left = FIGHT.toWin - f.hits[i === 0 ? 1 : 0];
-      p.textContent = `${i === 0 ? 'YOU' : this.rival.toUpperCase()} ${'●'.repeat(left)}${'○'.repeat(FIGHT.toWin - left)}`;
+      const left = FIGHT.toWin - f.hits[i === me ? 1 : 0];
+      p.textContent = `${i === 0 ? 'YOU' : them} ${'●'.repeat(left)}${'○'.repeat(FIGHT.toWin - left)}`;
     });
     this.word.textContent =
-      f.phase === 'grab' ? (mine ? `GOT ${this.rival.toUpperCase()}` : 'GRABBED! SHIFT TO SHAKE LOOSE')
+      f.phase === 'grab' ? (mine ? `GOT ${them}` : 'GRABBED! SHIFT TO SHAKE LOOSE')
       : f.phase === 'ready' ? (mine ? 'SWING: W A S D' : 'GET READY')
       : swing ? (mine ? '' : f.guess === null ? 'BLOCK!' : f.guess === f.dir ? 'GOOD' : 'WRONG WAY')
       : this.note;
