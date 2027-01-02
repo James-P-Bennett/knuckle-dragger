@@ -11,8 +11,10 @@ import { CAST } from '../art/cast';
 import { MAX_DAMAGE, withQuality } from '../art/character';
 import { FightView, type Bout } from '../fight-view';
 import type { PlayerSound } from '../game-audio';
+import { ItemView } from '../item-view';
 import { RiderView } from '../rider-view';
 import { locked } from '../sim/fight';
+import type { ItemEvent } from '../sim/items';
 import { NO_INPUT } from '../sim/rider';
 import { aimCamera, shotAt } from './camera';
 import { type Lines, mumble } from './lines';
@@ -33,6 +35,7 @@ export class Show {
   shots: Shot[] = [];
   private views: RiderView[] = [];
   private fights!: FightView;
+  private items: ItemView;
   private bruises: number[] = [];
   private heads: [number, number][] = []; // where each head is turned to
   private powder: Powder | null = null;
@@ -41,7 +44,9 @@ export class Show {
   private cues: Cue[] = [];
   private posed = new Set<Actor>();
 
-  constructor(private scene: THREE.Scene, private sound: PlayerSound, private lines: Lines) {}
+  constructor(private scene: THREE.Scene, private sound: PlayerSound, private lines: Lines) {
+    this.items = new ItemView(scene);
+  }
 
   get time(): number {
     return this.play.time;
@@ -68,8 +73,11 @@ export class Show {
       v.ch.steady(i + 1);
       v.ch.setDamage(this.bruises[i]);
     });
+    // Everyone settles into their first pose, and only then do the moves and lines of the first moment start.
     this.runCues(true);
     for (let i = 0; i < SETTLE; i++) this.pose();
+    this.cue = 0;
+    this.runCues(false);
   }
 
   /** One sixtieth of a second. False when the scene is over. */
@@ -86,6 +94,7 @@ export class Show {
         }
         if (locked(d.f)) for (const a of [d.a, d.b]) powder!.plow(a.sim);
       }
+      for (const e of play.items.events) this.itemEvent(e);
       for (const a of play.actors) {
         powder!.step(a.sim, a.input.brake);
         if (!this.quiet) sound.audio.riderEvents(a.sim, memberOf(a.def.who).ride, a.sim.pos);
@@ -121,6 +130,22 @@ export class Show {
     this.views[i].ch.setDamage(this.bruises[i]);
   }
 
+  /** The same sounds and snow as in a race, without the words. */
+  private itemEvent(e: ItemEvent): void {
+    const { actors } = this.play;
+    const hit = actors[e.target ?? e.by].sim;
+    if (e.type === 'splat') this.powder!.throw(hit, 50, 0, 0.8, 1.2);
+    if (this.quiet) return;
+    const { audio } = this.sound;
+    const at = { at: actors[e.by].sim.pos };
+    if (e.type === 'wax') audio.event('rocketWax', at);
+    else if (e.type === 'puff') audio.event('airbag', at);
+    else if (e.type === 'throw') audio.event('snowball', at);
+    else if (e.type === 'splat') audio.event('snowballHit', { at: hit.pos });
+    else if (e.type === 'pop') audio.event('airbagHit', { at: hit.pos });
+    else if (e.type === 'hook') audio.event('grabRider', { at: hit.pos });
+  }
+
   private bout(d: Play['duels'][number]): Bout {
     const at = (a: Actor): RiderView => this.views[this.play.actors.indexOf(a)];
     return { f: d.f, views: [at(d.a), at(d.b)], riders: [d.a.sim, d.b.sim], names: [d.def.a, d.def.b], me: null };
@@ -133,11 +158,14 @@ export class Show {
       const a = this.play.actor(c.who);
       const { ch } = this.views[this.play.actors.indexOf(a)];
       if (c.pose !== undefined) ch.hold(c.pose, first);
-      if (c.move) ch.play(c.move);
+      if (c.move && !first) ch.play(c.move, 1, c.cut);
       if (c.face !== undefined) ch.express(c.face);
-      if (c.head) this.heads[this.play.actors.indexOf(a)] = c.head;
+      if (c.head) {
+        this.heads[this.play.actors.indexOf(a)] = c.head;
+        if (c.cut) ch.rig.glance.splice(0, 2, ...c.head);
+      }
       if (c.eyes) ch.lookAt(...c.eyes);
-      if (c.line && !this.quiet) this.lines.say(c.line, a.sim.pos);
+      if (c.line && !first && !this.quiet) this.lines.say(c.line, a.sim.pos);
     }
   }
 
@@ -155,7 +183,9 @@ export class Show {
       v.ch.talk(this.mouth(a));
       v.update(a.sim, d ? NO_INPUT : a.input, FRAME);
       fights.after(v, a.sim);
+      this.items.wear(v, a.sim, play.holding(a), FRAME);
     });
+    this.items.draw(play.items, this.views, FRAME);
   }
 
   private mouth(a: Actor): number {
@@ -167,7 +197,10 @@ export class Show {
   }
 
   private clear(): void {
-    for (const v of this.views) v.dispose();
+    for (const v of this.views) {
+      this.items.strip(v);
+      v.dispose();
+    }
     this.views = [];
     this.powder?.dispose();
     this.powder = null;
