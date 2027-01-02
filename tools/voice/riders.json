@@ -1,0 +1,262 @@
+{
+  "vadim": {
+    "voice": "A huge Russian man in his mid forties, very deep gravelly bass voice, thick heavy Russian accent, speaking normally, slow and firm",
+    "style": "deep gravelly Russian man, thick Russian accent",
+    "chain": {
+      "semitones": -2,
+      "formants": true,
+      "highpass": 55,
+      "mud": 260,
+      "presence": 2800,
+      "drive": 0.7
+    }
+  },
+  "serenity": {
+    "voice": "An American woman in her early thirties, yoga teacher, clear bright voice, speaking normally, warm and smug",
+    "style": "woman",
+    "chain": {
+      "highpass": 110,
+      "mud": 380,
+      "presence": 4200,
+      "drive": 0.4
+    }
+  },
+  "mabel_a": {
+    "voice": "A 71 year old American woman, retired truck driver, low husky weathered voice, dry sense of humor, confident and tough, natural conversational delivery",
+    "style": "71 year old woman, low husky weathered voice, tough, natural",
+    "chain": {
+      "highpass": 85,
+      "mud": 380,
+      "presence": 3600,
+      "drive": 0.4
+    },
+    "label": "low, husky and tough"
+  },
+  "mabel_b": {
+    "voice": "A 71 year old woman from Brooklyn, New York, sharp quick talking voice, a little hoarse, bossy, full of energy, natural conversational delivery",
+    "style": "71 year old woman from Brooklyn, sharp and a little hoarse, natural",
+    "chain": {
+      "highpass": 100,
+      "mud": 380,
+      "presence": 3600,
+      "drive": 0.4
+    },
+    "label": "sharp Brooklyn"
+  },
+  "mabel_c": {
+    "voice": "A 71 year old woman from Texas, warm strong older voice with a light drawl, mischievous, wide awake, natural conversational delivery",
+    "style": "71 year old woman from Texas, strong older voice, light drawl, natural",
+    "chain": {
+      "highpass": 90,
+      "mud": 380,
+      "presence": 3600,
+      "drive": 0.4
+    },
+    "label": "light Texas drawl"
+  },
+  "moss": {
+    "voice": "An American man, 26 years old, laid back snowboarder, slow relaxed drawn out delivery, slightly hoarse soft baritone, natural and conversational",
+    "style": "laid back 26 year old American man, soft hoarse baritone, natural",
+    "chain": {
+      "highpass": 75,
+      "mud": 300,
+      "presence": 3200,
+      "drive": 0.4
+    }
+  },
+  "bex_a": {
+    "label": "bright and fast",
+    "voice": "An American woman, 25 years old, online video host, bright quick voice, playful, full of energy, natural conversational delivery",
+    "style": "25 year old American woman, bright quick voice, natural",
+    "sample": "Hey everybody, we made it to the top, and it is so cold that my phone is actually crying. Okay, who wants to see something stupid?",
+    "hz": 230,
+    "chain": {
+      "highpass": 105,
+      "mud": 380,
+      "presence": 3900,
+      "drive": 0.4
+    }
+  },
+  "bex_b": {
+    "label": "raspy and sarcastic",
+    "voice": "An American woman, 27 years old, low raspy voice, dry and sarcastic, quick talking, confident, natural conversational delivery",
+    "style": "27 year old American woman, low raspy voice, sarcastic, natural",
+    "sample": "Hey everybody, we made it to the top, and it is so cold that my phone is actually crying. Okay, who wants to see something stupid?",
+    "hz": 185,
+    "chain": {
+      "highpass": 90,
+      "mud": 380,
+      "presence": 3900,
+      "drive": 0.4
+    }
+  },
+  "bex_c": {
+    "label": "laid back California",
+    "voice": "A woman from Southern California, 25 years old, relaxed slightly nasal voice, excitable, ends sentences going up, natural conversational delivery",
+    "style": "25 year old woman from Southern California, slightly nasal, natural",
+    "sample": "Hey everybody, we made it to the top, and it is so cold that my phone is actually crying. Okay, who wants to see something stupid?",
+    "hz": 205,
+    "chain": {
+      "highpass": 100,
+      "mud": 380,
+      "presence": 3900,
+      "drive": 0.4
+    }
+  },
+  "duke_a": {
+    "label": "deep and polished",
+    "voice": "A wealthy American man, 35 years old, smooth deep polished baritone, arrogant, in love with his own voice, natural conversational delivery",
+    "style": "35 year old American man, smooth deep baritone, arrogant, natural",
+    "sample": "People ask how it feels to win every single season. Honestly? It feels normal. I would be worried if it ever felt like anything else.",
+    "hz": 100,
+    "chain": {
+      "highpass": 65,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "duke_b": {
+    "label": "snobby private school",
+    "voice": "A wealthy American man, 33 years old, private school accent, light nasal tenor, snobbish and bored, natural conversational delivery",
+    "style": "33 year old American man, snobbish light tenor, private school accent, natural",
+    "sample": "People ask how it feels to win every single season. Honestly? It feels normal. I would be worried if it ever felt like anything else.",
+    "hz": 140,
+    "chain": {
+      "highpass": 80,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "duke_c": {
+    "label": "loud showman",
+    "voice": "An American man, 36 years old, big bright confident voice, cocky showman, always performing for a crowd, natural conversational delivery",
+    "style": "36 year old American man, big bright cocky voice, natural",
+    "sample": "People ask how it feels to win every single season. Honestly? It feels normal. I would be worried if it ever felt like anything else.",
+    "hz": 120,
+    "chain": {
+      "highpass": 70,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "tori_a": {
+    "label": "low and powerful",
+    "voice": "An American woman, 32 years old, strong low powerful voice, weightlifting coach, upbeat and intimidating, natural conversational delivery",
+    "style": "32 year old American woman, strong low powerful voice, natural",
+    "sample": "Good morning, team. Water, breakfast, then we work. I do not want to hear the word tired until you have earned it.",
+    "hz": 175,
+    "chain": {
+      "highpass": 85,
+      "mud": 380,
+      "presence": 3900,
+      "drive": 0.4
+    }
+  },
+  "tori_b": {
+    "label": "Australian coach",
+    "voice": "An Australian woman, 32 years old, fitness coach, strong cheerful voice, broad Australian accent, bossy, natural conversational delivery",
+    "style": "32 year old Australian woman, strong voice, Australian accent, natural",
+    "sample": "Good morning, team. Water, breakfast, then we work. I do not want to hear the word tired until you have earned it.",
+    "hz": 200,
+    "chain": {
+      "highpass": 95,
+      "mud": 380,
+      "presence": 3900,
+      "drive": 0.4
+    }
+  },
+  "tori_c": {
+    "label": "Southern, sweet then mean",
+    "voice": "A woman from Georgia in the American South, 34 years old, big warm chest voice, Southern accent, sweet but threatening, natural conversational delivery",
+    "style": "34 year old woman from the American South, big strong voice, Southern accent, natural",
+    "sample": "Good morning, team. Water, breakfast, then we work. I do not want to hear the word tired until you have earned it.",
+    "hz": 190,
+    "chain": {
+      "highpass": 90,
+      "mud": 380,
+      "presence": 3900,
+      "drive": 0.4
+    }
+  },
+  "joe_a": {
+    "label": "friendly Minnesota",
+    "voice": "A big man from Minnesota, 42 years old, hoarse friendly voice, Minnesota accent, earnest and a little confused, natural conversational delivery",
+    "style": "42 year old man from Minnesota, hoarse friendly voice, Minnesota accent, natural",
+    "sample": "My old coach always said, keep your head up and your stick down. So that is what I do. Every game, every night, no excuses.",
+    "hz": 120,
+    "chain": {
+      "highpass": 70,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "joe_b": {
+    "label": "rough Boston",
+    "voice": "A working class man from Boston, 40 years old, rough loud gravelly voice, Boston accent, fast talking, fired up, natural conversational delivery",
+    "style": "40 year old man from Boston, rough gravelly voice, Boston accent, natural",
+    "sample": "My old coach always said, keep your head up and your stick down. So that is what I do. Every game, every night, no excuses.",
+    "hz": 135,
+    "chain": {
+      "highpass": 75,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "joe_c": {
+    "label": "deep Canadian",
+    "voice": "A huge Canadian man, 44 years old, deep hoarse voice, Canadian accent, slow, tough and sincere, natural conversational delivery",
+    "style": "44 year old Canadian man, deep hoarse voice, Canadian accent, natural",
+    "sample": "My old coach always said, keep your head up and your stick down. So that is what I do. Every game, every night, no excuses.",
+    "hz": 98,
+    "chain": {
+      "highpass": 60,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "brayden_a": {
+    "label": "nasal and whiny",
+    "voice": "An American man, 20 years old, high nasal voice, cocky, whiny and bratty, natural conversational delivery",
+    "style": "20 year old American man, high nasal whiny voice, bratty, natural",
+    "sample": "Okay, first of all, I was here before you. Second of all, everybody knows I am the best one on this hill. Ask anybody. Ask me.",
+    "hz": 165,
+    "chain": {
+      "highpass": 90,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "brayden_b": {
+    "label": "spoiled and sneering",
+    "voice": "A spoiled rich American man, 21 years old, crisp sneering voice, entitled, looks down on everybody, natural conversational delivery",
+    "style": "21 year old American man, sneering entitled voice, natural",
+    "sample": "Okay, first of all, I was here before you. Second of all, everybody knows I am the best one on this hill. Ask anybody. Ask me.",
+    "hz": 135,
+    "chain": {
+      "highpass": 80,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  },
+  "brayden_c": {
+    "label": "loud and hyper",
+    "voice": "An American man, 20 years old, loud hyper voice that cracks when he gets excited, always bragging, natural conversational delivery",
+    "style": "20 year old American man, loud hyper cracking voice, natural",
+    "sample": "Okay, first of all, I was here before you. Second of all, everybody knows I am the best one on this hill. Ask anybody. Ask me.",
+    "hz": 185,
+    "chain": {
+      "highpass": 90,
+      "mud": 300,
+      "presence": 3100,
+      "drive": 0.4
+    }
+  }
+}

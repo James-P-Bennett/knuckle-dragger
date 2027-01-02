@@ -1,0 +1,276 @@
+{
+ "vadim": {
+  "gate": [
+   {
+    "file": "vadim-gate-1",
+    "text": "We race. After, we discuss what you owe me.",
+    "other": "vadim-gate-1-b"
+   },
+   {
+    "file": "vadim-gate-2",
+    "text": "Nice skis. It would be shame if something happened to you.",
+    "other": "vadim-gate-2-b"
+   }
+  ],
+  "passing": [
+   {
+    "file": "vadim-passing-1",
+    "text": "Excuse me.",
+    "other": "vadim-passing-1-b"
+   },
+   {
+    "file": "vadim-passing-2",
+    "text": "You are in my seat.",
+    "other": "vadim-passing-2-b"
+   },
+   {
+    "file": "vadim-passing-3",
+    "text": "I remember your face.",
+    "other": "vadim-passing-3-b"
+   }
+  ],
+  "passed": [
+   {
+    "file": "vadim-passed-1",
+    "text": "Go. Enjoy it. I am patient man.",
+    "other": "vadim-passed-1-b"
+   },
+   {
+    "file": "vadim-passed-2",
+    "text": "Brave. Not smart. Brave.",
+    "other": "vadim-passed-2-b"
+   },
+   {
+    "file": "vadim-passed-3",
+    "text": "I let him pass. Now I know where he is.",
+    "other": "vadim-passed-3-b"
+   }
+  ],
+  "trick": [
+   {
+    "file": "vadim-trick-1",
+    "text": "Hm. My mother would be proud.",
+    "other": "vadim-trick-1-b"
+   },
+   {
+    "file": "vadim-trick-2",
+    "text": "Nobody saw this. Nobody.",
+    "other": "vadim-trick-2-b"
+   },
+   {
+    "file": "vadim-trick-3",
+    "text": "Dancing is for weddings. And now, apparently, for me.",
+    "other": "vadim-trick-3-b"
+   }
+  ],
+  "fight": [
+   {
+    "file": "vadim-fight-1",
+    "text": "You should not have done this.",
+    "other": "vadim-fight-1-b"
+   },
+   {
+    "file": "vadim-fight-2",
+    "text": "Now we discuss!",
+    "other": "vadim-fight-2-b"
+   }
+  ],
+  "hit": [
+   {
+    "file": "vadim-hit-1",
+    "text": "Again. Do it again. I want to be sure.",
+    "other": "vadim-hit-1-b"
+   },
+   {
+    "file": "vadim-hit-2",
+    "text": "You hit me? You hit me?",
+    "other": "vadim-hit-2-b"
+   }
+  ],
+  "crash": [
+   {
+    "file": "vadim-crash-1",
+    "text": "The suit was clean.",
+    "other": "vadim-crash-1-b"
+   },
+   {
+    "file": "vadim-crash-2",
+    "text": "This is mountain's fault! I will buy this mountain!",
+    "other": "vadim-crash-2-b"
+   }
+  ],
+  "knockout": [
+   {
+    "file": "vadim-knockout-1",
+    "text": "I will remember this.",
+    "other": "vadim-knockout-1-b"
+   },
+   {
+    "file": "vadim-knockout-2",
+    "text": "Call my lawyer. Then call my other lawyer.",
+    "other": "vadim-knockout-2-b"
+   }
+  ],
+  "win": [
+   {
+    "file": "vadim-win-1",
+    "text": "Good. Now everybody goes home with all their fingers.",
+    "other": "vadim-win-1-b"
+   },
+   {
+    "file": "vadim-win-2",
+    "text": "It was fair race. Nobody will say different.",
+    "other": "vadim-win-2-b"
+   }
+  ],
+  "loss": [
+   {
+    "file": "vadim-loss-1",
+    "text": "Congratulations. Sleep well.",
+    "other": "vadim-loss-1-b"
+   },
+   {
+    "file": "vadim-loss-2",
+    "text": "Who was timing this? I want name.",
+    "other": "vadim-loss-2-b"
+   }
+  ]
+ },
+ "serenity": {
+  "gate": [
+   {
+    "file": "serenity-gate-1",
+    "text": "I forgive you for what I am about to do.",
+    "other": "serenity-gate-1-b"
+   },
+   {
+    "file": "serenity-gate-2",
+    "text": "I'm sensing a lot of fear in this lineup. It's okay. It's valid.",
+    "other": "serenity-gate-2-b"
+   }
+  ],
+  "passing": [
+   {
+    "file": "serenity-passing-1",
+    "text": "Namaste behind me.",
+    "other": "serenity-passing-1-b"
+   },
+   {
+    "file": "serenity-passing-2",
+    "text": "Let go of first place. Let it go. Good.",
+    "other": "serenity-passing-2-b"
+   },
+   {
+    "file": "serenity-passing-3",
+    "text": "Move your [BLEEP] energy!",
+    "other": "serenity-passing-3-b"
+   }
+  ],
+  "passed": [
+   {
+    "file": "serenity-passed-1",
+    "text": "I am happy for you. I am so happy for you.",
+    "other": "serenity-passed-1-b"
+   },
+   {
+    "file": "serenity-passed-2",
+    "text": "Get back here, you [BLEEP] garden gnome!",
+    "other": "serenity-passed-2-b"
+   },
+   {
+    "file": "serenity-passed-3",
+    "text": "In through the nose. Out through the nose. In through the nose.",
+    "other": "serenity-passed-3-b"
+   }
+  ],
+  "trick": [
+   {
+    "file": "serenity-trick-1",
+    "text": "And that is what alignment looks like.",
+    "other": "serenity-trick-1-b"
+   },
+   {
+    "file": "serenity-trick-2",
+    "text": "My chakras did that!",
+    "other": "serenity-trick-2-b"
+   },
+   {
+    "file": "serenity-trick-3",
+    "text": "You could do that too. With years of work.",
+    "other": "serenity-trick-3-b"
+   }
+  ],
+  "fight": [
+   {
+    "file": "serenity-fight-1",
+    "text": "I'm going to hug you now. With my fists.",
+    "other": "serenity-fight-1-b"
+   },
+   {
+    "file": "serenity-fight-2",
+    "text": "You want to see my inner child? Here she [BLEEP] comes!",
+    "other": "serenity-fight-2-b"
+   }
+  ],
+  "hit": [
+   {
+    "file": "serenity-hit-1",
+    "text": "Did you just touch my aura?",
+    "other": "serenity-hit-1-b"
+   },
+   {
+    "file": "serenity-hit-2",
+    "text": "That was my good cheek, you [BLEEP] turnip!",
+    "other": "serenity-hit-2-b"
+   }
+  ],
+  "crash": [
+   {
+    "file": "serenity-crash-1",
+    "text": "Breathe! Breathe! Breathe!",
+    "other": "serenity-crash-1-b"
+   },
+   {
+    "file": "serenity-crash-2",
+    "text": "I hate this [BLEEP] mountain!",
+    "other": "serenity-crash-2-b"
+   }
+  ],
+  "knockout": [
+   {
+    "file": "serenity-knockout-1",
+    "text": "I've left my body. It's nicer out here.",
+    "other": "serenity-knockout-1-b"
+   },
+   {
+    "file": "serenity-knockout-2",
+    "text": "Unsubscribe.",
+    "other": "serenity-knockout-2-b"
+   }
+  ],
+  "win": [
+   {
+    "file": "serenity-win-1",
+    "text": "I didn't win. The universe won. Through me. Because I'm better.",
+    "other": "serenity-win-1-b"
+   },
+   {
+    "file": "serenity-win-2",
+    "text": "Yes! Yes! Eat my powder! I mean, gratitude.",
+    "other": "serenity-win-2-b"
+   }
+  ],
+  "loss": [
+   {
+    "file": "serenity-loss-1",
+    "text": "I'm not angry. This is my peaceful face.",
+    "other": "serenity-loss-1-b"
+   },
+   {
+    "file": "serenity-loss-2",
+    "text": "Who do I talk to about this [BLEEP] timer?",
+    "other": "serenity-loss-2-b"
+   }
+  ]
+ }
+}

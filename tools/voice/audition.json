@@ -1,0 +1,543 @@
+[
+ {
+  "rider": "bex_a",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "gate",
+  "label": "hyped, talking to her camera",
+  "act": "hyped, talking to her camera",
+  "text": "Chat, should we ruin this guy? Chat says yes.",
+  "effort": 0.5
+ },
+ {
+  "rider": "bex_a",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "crash",
+  "label": "screaming",
+  "act": "screaming",
+  "text": "Don't clip that! Don't clip that!",
+  "effort": 0.9
+ },
+ {
+  "rider": "bex_a",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "loss",
+  "label": "flat, sulking",
+  "act": "flat, sulking",
+  "text": "We're going to edit this one.",
+  "effort": 0.3
+ },
+ {
+  "rider": "bex_b",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "gate",
+  "label": "hyped, talking to her camera",
+  "act": "hyped, talking to her camera",
+  "text": "Chat, should we ruin this guy? Chat says yes.",
+  "effort": 0.5
+ },
+ {
+  "rider": "bex_b",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "crash",
+  "label": "screaming",
+  "act": "screaming",
+  "text": "Don't clip that! Don't clip that!",
+  "effort": 0.9
+ },
+ {
+  "rider": "bex_b",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "loss",
+  "label": "flat, sulking",
+  "act": "flat, sulking",
+  "text": "We're going to edit this one.",
+  "effort": 0.3
+ },
+ {
+  "rider": "bex_c",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "gate",
+  "label": "hyped, talking to her camera",
+  "act": "hyped, talking to her camera",
+  "text": "Chat, should we ruin this guy? Chat says yes.",
+  "effort": 0.5
+ },
+ {
+  "rider": "bex_c",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "crash",
+  "label": "screaming",
+  "act": "screaming",
+  "text": "Don't clip that! Don't clip that!",
+  "effort": 0.9
+ },
+ {
+  "rider": "bex_c",
+  "heading": "Bex Quinn, The Streamer",
+  "mood": "loss",
+  "label": "flat, sulking",
+  "act": "flat, sulking",
+  "text": "We're going to edit this one.",
+  "effort": 0.3
+ },
+ {
+  "rider": "duke_a",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "gate",
+  "label": "smug",
+  "act": "smug",
+  "text": "Duke does not lose. Duke has equipment problems.",
+  "effort": 0.3
+ },
+ {
+  "rider": "duke_a",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "hit",
+  "label": "panicking",
+  "act": "panicking",
+  "text": "Not the face! Not the face!",
+  "effort": 0.8
+ },
+ {
+  "rider": "duke_a",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "loss",
+  "label": "sulking, outraged",
+  "act": "sulking, outraged",
+  "text": "Duke demands a new mountain.",
+  "effort": 0.5
+ },
+ {
+  "rider": "duke_b",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "gate",
+  "label": "smug",
+  "act": "smug",
+  "text": "Duke does not lose. Duke has equipment problems.",
+  "effort": 0.3
+ },
+ {
+  "rider": "duke_b",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "hit",
+  "label": "panicking",
+  "act": "panicking",
+  "text": "Not the face! Not the face!",
+  "effort": 0.8
+ },
+ {
+  "rider": "duke_b",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "loss",
+  "label": "sulking, outraged",
+  "act": "sulking, outraged",
+  "text": "Duke demands a new mountain.",
+  "effort": 0.5
+ },
+ {
+  "rider": "duke_c",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "gate",
+  "label": "smug",
+  "act": "smug",
+  "text": "Duke does not lose. Duke has equipment problems.",
+  "effort": 0.3
+ },
+ {
+  "rider": "duke_c",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "hit",
+  "label": "panicking",
+  "act": "panicking",
+  "text": "Not the face! Not the face!",
+  "effort": 0.8
+ },
+ {
+  "rider": "duke_c",
+  "heading": "Duke Castellano, The Champ",
+  "mood": "loss",
+  "label": "sulking, outraged",
+  "act": "sulking, outraged",
+  "text": "Duke demands a new mountain.",
+  "effort": 0.5
+ },
+ {
+  "rider": "tori_a",
+  "heading": "Tori Maddox, Protein",
+  "mood": "gate",
+  "label": "sweet, patronizing",
+  "act": "sweet, patronizing",
+  "text": "Don't worry, sweetie. I'll spot you.",
+  "effort": 0.3
+ },
+ {
+  "rider": "tori_a",
+  "heading": "Tori Maddox, Protein",
+  "mood": "hit",
+  "label": "angry, shouting",
+  "act": "angry, shouting",
+  "text": "That is going on your bill!",
+  "effort": 0.7
+ },
+ {
+  "rider": "tori_a",
+  "heading": "Tori Maddox, Protein",
+  "mood": "loss",
+  "label": "defensive",
+  "act": "defensive",
+  "text": "I'm bulking. This is a bulk.",
+  "effort": 0.4
+ },
+ {
+  "rider": "tori_b",
+  "heading": "Tori Maddox, Protein",
+  "mood": "gate",
+  "label": "sweet, patronizing",
+  "act": "sweet, patronizing",
+  "text": "Don't worry, sweetie. I'll spot you.",
+  "effort": 0.3
+ },
+ {
+  "rider": "tori_b",
+  "heading": "Tori Maddox, Protein",
+  "mood": "hit",
+  "label": "angry, shouting",
+  "act": "angry, shouting",
+  "text": "That is going on your bill!",
+  "effort": 0.7
+ },
+ {
+  "rider": "tori_b",
+  "heading": "Tori Maddox, Protein",
+  "mood": "loss",
+  "label": "defensive",
+  "act": "defensive",
+  "text": "I'm bulking. This is a bulk.",
+  "effort": 0.4
+ },
+ {
+  "rider": "tori_c",
+  "heading": "Tori Maddox, Protein",
+  "mood": "gate",
+  "label": "sweet, patronizing",
+  "act": "sweet, patronizing",
+  "text": "Don't worry, sweetie. I'll spot you.",
+  "effort": 0.3
+ },
+ {
+  "rider": "tori_c",
+  "heading": "Tori Maddox, Protein",
+  "mood": "hit",
+  "label": "angry, shouting",
+  "act": "angry, shouting",
+  "text": "That is going on your bill!",
+  "effort": 0.7
+ },
+ {
+  "rider": "tori_c",
+  "heading": "Tori Maddox, Protein",
+  "mood": "loss",
+  "label": "defensive",
+  "act": "defensive",
+  "text": "I'm bulking. This is a bulk.",
+  "effort": 0.4
+ },
+ {
+  "rider": "joe_a",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "gate",
+  "label": "serious, pumped up",
+  "act": "serious, pumped up",
+  "text": "Big game tonight, boys. Leave it all on the ice.",
+  "effort": 0.5
+ },
+ {
+  "rider": "joe_a",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "passed",
+  "label": "outraged, yelling",
+  "act": "outraged, yelling",
+  "text": "Ref! Are you blind?",
+  "effort": 0.7
+ },
+ {
+  "rider": "joe_a",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "knockout",
+  "label": "dazed",
+  "act": "dazed",
+  "text": "Put me back in, coach.",
+  "effort": 0.2
+ },
+ {
+  "rider": "joe_b",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "gate",
+  "label": "serious, pumped up",
+  "act": "serious, pumped up",
+  "text": "Big game tonight, boys. Leave it all on the ice.",
+  "effort": 0.5
+ },
+ {
+  "rider": "joe_b",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "passed",
+  "label": "outraged, yelling",
+  "act": "outraged, yelling",
+  "text": "Ref! Are you blind?",
+  "effort": 0.7,
+  "takes": 16,
+  "seed": 50
+ },
+ {
+  "rider": "joe_b",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "knockout",
+  "label": "dazed",
+  "act": "dazed",
+  "text": "Put me back in, coach.",
+  "effort": 0.2
+ },
+ {
+  "rider": "joe_c",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "gate",
+  "label": "serious, pumped up",
+  "act": "serious, pumped up",
+  "text": "Big game tonight, boys. Leave it all on the ice.",
+  "effort": 0.5
+ },
+ {
+  "rider": "joe_c",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "passed",
+  "label": "outraged, yelling",
+  "act": "outraged, yelling",
+  "text": "Ref! Are you blind?",
+  "effort": 0.7
+ },
+ {
+  "rider": "joe_c",
+  "heading": "Joe Kowalski, The Enforcer",
+  "mood": "knockout",
+  "label": "dazed",
+  "act": "dazed",
+  "text": "Put me back in, coach.",
+  "effort": 0.2
+ },
+ {
+  "rider": "brayden_a",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "gate",
+  "label": "cocky, bratty",
+  "act": "cocky, bratty",
+  "text": "Take a good look at my face. After this you only get the back.",
+  "effort": 0.4
+ },
+ {
+  "rider": "brayden_a",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "hit",
+  "label": "howling, offended",
+  "act": "howling, offended",
+  "text": "Ow! No fair! I hit first!",
+  "effort": 0.8
+ },
+ {
+  "rider": "brayden_a",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "loss",
+  "label": "sulking",
+  "act": "sulking",
+  "text": "I didn't want your dumb trophy anyway.",
+  "effort": 0.5
+ },
+ {
+  "rider": "brayden_b",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "gate",
+  "label": "cocky, bratty",
+  "act": "cocky, bratty",
+  "text": "Take a good look at my face. After this you only get the back.",
+  "effort": 0.4
+ },
+ {
+  "rider": "brayden_b",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "hit",
+  "label": "howling, offended",
+  "act": "howling, offended",
+  "text": "Ow! No fair! I hit first!",
+  "effort": 0.8
+ },
+ {
+  "rider": "brayden_b",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "loss",
+  "label": "sulking",
+  "act": "sulking",
+  "text": "I didn't want your dumb trophy anyway.",
+  "effort": 0.5
+ },
+ {
+  "rider": "brayden_c",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "gate",
+  "label": "cocky, bratty",
+  "act": "cocky, bratty",
+  "text": "Take a good look at my face. After this you only get the back.",
+  "effort": 0.4
+ },
+ {
+  "rider": "brayden_c",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "hit",
+  "label": "howling, offended",
+  "act": "howling, offended",
+  "text": "Ow! No fair! I hit first!",
+  "effort": 0.8
+ },
+ {
+  "rider": "brayden_c",
+  "heading": "Brayden Pike, The Ankle Biter",
+  "mood": "loss",
+  "label": "sulking",
+  "act": "sulking",
+  "text": "I didn't want your dumb trophy anyway.",
+  "effort": 0.5
+ },
+ {
+  "rider": "vadim",
+  "heading": "Vadim Sokolov, The Boss",
+  "mood": "mutter",
+  "label": "Muttering, redone without the sigh",
+  "act": "quiet, flat, annoyed, talking to himself",
+  "text": "Snow in my shoes. Italian shoes.",
+  "effort": 0.05,
+  "takes": 8,
+  "seed": 40
+ },
+ {
+  "rider": "mabel_a",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "act": "on the phone, cheerful, in a hurry, hiding something",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "effort": 0.3,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_a",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "whoop",
+  "label": "In the air",
+  "act": "shouting with real excitement, breathless",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "effort": 0.8,
+  "noises": true,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_a",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "act": "shouting over the wind, impatient, teasing",
+  "text": "In my day we did this on a barn door! Move it!",
+  "effort": 0.75,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_b",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "act": "on the phone, cheerful, in a hurry, hiding something",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "effort": 0.3,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_b",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "whoop",
+  "label": "In the air",
+  "act": "shouting with real excitement, breathless",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "effort": 0.8,
+  "noises": true,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_b",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "act": "shouting over the wind, impatient, teasing",
+  "text": "In my day we did this on a barn door! Move it!",
+  "effort": 0.75,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_c",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "phone",
+  "label": "Lying to her family",
+  "act": "on the phone, cheerful, in a hurry, hiding something",
+  "text": "Yes dear, I am at bingo. Have to go!",
+  "effort": 0.3,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_c",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "whoop",
+  "label": "In the air",
+  "act": "shouting with real excitement, breathless",
+  "text": "Woo hoo! Top THAT, sonny!",
+  "effort": 0.8,
+  "noises": true,
+  "seed": 20
+ },
+ {
+  "rider": "mabel_c",
+  "heading": "Mabel Pruitt, Gran",
+  "mood": "scold",
+  "label": "Shouting while passing",
+  "act": "shouting over the wind, impatient, teasing",
+  "text": "In my day we did this on a barn door! Move it!",
+  "effort": 0.75,
+  "seed": 20
+ },
+ {
+  "rider": "moss",
+  "heading": "Moss Delaney, The Lookout",
+  "mood": "gate",
+  "label": "Start gate",
+  "act": "slow, relaxed, lowering his voice to share a secret",
+  "text": "Dude. Do not look now, but that tree has been following us.",
+  "effort": 0.1,
+  "seed": 20
+ },
+ {
+  "rider": "moss",
+  "heading": "Moss Delaney, The Lookout",
+  "mood": "panic",
+  "label": "Hushed panic",
+  "act": "sudden urgent panicked whisper shout, scared, fast",
+  "text": "Helicopter. Helicopter! Nobody wave at it!",
+  "effort": 0.5,
+  "seed": 20
+ },
+ {
+  "rider": "moss",
+  "heading": "Moss Delaney, The Lookout",
+  "mood": "fight",
+  "label": "Backing out of a fight",
+  "act": "easygoing, nervous, backing away",
+  "text": "Whoa, whoa, okay. No fight, man. You win. Take the whole hill.",
+  "effort": 0.3,
+  "seed": 20
+ }
+]

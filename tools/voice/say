@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs say.py on the right graphics card, inside the memory limit.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+exec pcroom run 7.5 on-amd "${KD_VOICE_HOME:-$HOME/.local/share/kd-voice}/venv/bin/python" "$here/say.py" "$@"
