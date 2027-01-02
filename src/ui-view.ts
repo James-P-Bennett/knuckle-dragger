@@ -15,6 +15,8 @@ import { COURSES, RAILS, TERRAIN, height, loadCourse } from './sim/terrain';
 import { KEY_J, KEY_K, KEY_L } from './sim/tricks';
 import type { Callout } from './ui/callouts';
 import { ordinal, runScreen } from './ui/run-screen';
+import { type ItemEvent, ITEM_NAMES, itemCall } from './ui/items';
+import { hideLoading, showLoading } from './ui/loading';
 import { throughWindow } from './ui/select';
 import { buildWorld } from './world/world';
 
@@ -28,6 +30,7 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // ui.html?course=first-chair rides the other course.
 loadCourse(COURSES[new URLSearchParams(location.search).get('course') ?? 'big-mountain'] ?? COURSES['big-mountain']);
 setRails(RAILS);
+await showLoading(TERRAIN.course.name);
 let world = buildWorld(scene, TERRAIN);
 
 const ui = runScreen();
@@ -42,6 +45,11 @@ const SAMPLES: Callout[] = [
   { lead: 'There goes 86,800', word: 'Wipeout', rank: 3, bad: true, seconds: 1.4 },
   { word: '1st!', rank: 4, seconds: 1.6 },
 ];
+
+// The 7 key gives each item in turn, and 8 fires each item callout in turn.
+const ITEM_EVENTS: ItemEvent[] = ['wax', 'snowballHit', 'snowballTaken', 'airbagSaved', 'ropeHit', 'ropeTaken'];
+let gift = 0;
+let hit = 0;
 
 let who = 0;
 let level = 1;
@@ -64,12 +72,19 @@ function build(): void {
   ui.wear(CAST[who]);
 }
 
-function nextCourse(): void {
+let building = false; // keys wait while a course is going up
+async function nextCourse(): Promise<void> {
   const all = Object.values(COURSES);
-  loadCourse(all[(all.indexOf(TERRAIN.course) + 1) % all.length]);
+  const next = all[(all.indexOf(TERRAIN.course) + 1) % all.length];
+  building = true;
+  await showLoading(next.name, true);
+  loadCourse(next);
   setRails(RAILS);
   world.dispose();
   world = buildWorld(scene, TERRAIN);
+  openGate();
+  building = false;
+  void hideLoading();
 }
 
 function openGate(): void {
@@ -90,6 +105,7 @@ const tapped = new Set<string>();
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   if (e.repeat) return;
+  if (building) return;
   if (waiting) {
     const by = e.code === 'KeyD' || e.code === 'ArrowRight' ? 1 : e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : 0;
     if (e.code === 'Enter') return start();
@@ -98,7 +114,7 @@ window.addEventListener('keydown', (e) => {
     else if (CAST[Number(/^Digit(\d)$/.exec(e.code)?.[1] ?? 0) - 1]) who = Number(e.code.slice(5)) - 1;
     else if (e.code === 'KeyE') mode = mode === 'race' ? 'tricks' : 'race';
     else if (harder) level = Math.max(0, Math.min(LEVELS.length - 1, level + harder));
-    else if (e.code === 'KeyQ') nextCourse();
+    else if (e.code === 'KeyQ') return void nextCourse();
     else return;
     return openGate();
   }
@@ -108,10 +124,21 @@ window.addEventListener('keydown', (e) => {
   tapped.add(e.code);
   const sample = SAMPLES[Number(/^Digit(\d)$/.exec(e.code)?.[1] ?? 0) - 1];
   if (sample) ui.callouts.push(sample);
+  if (e.code === 'Digit7') trickHud.item = ITEM_NAMES[gift++ % ITEM_NAMES.length];
+  if (e.code === 'Digit8') {
+    const other = race.racers.filter((r) => !r.isPlayer)[hit % 7].member;
+    const event = ITEM_EVENTS[hit++ % ITEM_EVENTS.length];
+    ui.callouts.push(itemCall(event, other));
+    if (event.endsWith('Hit')) ui.wince(other.id);
+    if (event.endsWith('Taken')) ui.wince(CAST[who].id);
+  }
   if (e.code === 'KeyT') openGate();
-  if (e.code === 'KeyE' && trickHud.item) {
+  if (e.code === 'KeyE' && ui.itemReady) {
+    if (trickHud.item === 'Rocket Wax') {
+      race.boost(race.player!.index, 9);
+      ui.callouts.push(itemCall('wax'));
+    }
     trickHud.item = '';
-    race.boost(race.player!.index, 9);
   }
   if (e.code === 'KeyR' && race.phase === 'running') {
     race.putBack(race.player!.index);
@@ -213,6 +240,7 @@ function frame(now: number): void {
 }
 openGate();
 requestAnimationFrame(frame);
+void hideLoading();
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);

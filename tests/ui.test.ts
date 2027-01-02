@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Callout, CalloutQueue } from '../src/ui/callouts';
 import { Coach, LESSONS, type Scene } from '../src/ui/help';
+import { ITEM_NAMES, ROLL, rollAt } from '../src/ui/items';
 import { cutEdge } from '../src/ui/paper';
 import { lettering } from '../src/ui/select';
 
@@ -89,5 +90,18 @@ describe('rider select', () => {
     expect(lettering('The Ankle Biter')).toEqual(['The', 'Ankle Biter']);
     expect(lettering('Gran')).toEqual(['', 'Gran']);
     expect(lettering('Theo')).toEqual(['', 'Theo']);
+  });
+});
+
+describe('item card', () => {
+  it('flips through the other items, then lands on the real one and stays there', () => {
+    for (const item of ITEM_NAMES) {
+      const seen = new Set<string>();
+      for (let t = 0; t < ROLL; t += 0.016) seen.add(rollAt(t, item));
+      expect(seen.has(item)).toBe(false);
+      expect(seen.size).toBe(3);
+      expect(rollAt(ROLL, item)).toBe(item);
+      expect(rollAt(9, item)).toBe(item);
+    }
   });
 });
