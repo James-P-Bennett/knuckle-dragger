@@ -114,7 +114,7 @@ const GRID = 20; // meters between the time marks used for gaps
 const STUCK = 5; // seconds without progress before a rival is set back on the course
 const CALM = 5; // seconds after the gate opens in which nobody can be grabbed
 const REST = 28; // seconds after a fight in which no rival goes for that rider
-const WAIT = 45; // seconds the clock runs on after the player is down
+const WAIT = 60; // seconds the clock runs on after the player is down
 
 /** How much of the best possible speed the event asks of the field. */
 export const fieldEffort = (skill: number): number => 0.77 + 0.26 * clamp(skill, 0, 1);
