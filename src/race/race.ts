@@ -19,6 +19,7 @@ import { clamp, smooth } from '../sim/vec';
 import { Brain } from './brain';
 import { CrateField } from './crates';
 import { LOOT, aimAhead, bandOf, drawItem, toGap } from './loot';
+import { roomToFight } from './room';
 import { Personality, personalityOf } from './personality';
 import { Scene, Temper, habitsOf } from './temper';
 
@@ -442,7 +443,13 @@ export class Race {
     const { f, pair } = this.bout(a, b);
     // Rivals steer hard all day long without meaning anything by it.
     const means = (r: Racer, o: Racer): Input => (r.isPlayer || r.temper.prey === o.index ? r.lastInput : NO_INPUT);
-    if (!tryGrab(f, [pair[0].sim, pair[1].sim], [means(pair[0], pair[1]), means(pair[1], pair[0])])) return false;
+    const inputs: [Input, Input] = [means(pair[0], pair[1]), means(pair[1], pair[0])];
+    if (!tryGrab(f, [pair[0].sim, pair[1].sim], inputs)) return false;
+    const starter = pair[f.attacker];
+    if (!starter.isPlayer && !starter.temper.ready(starter.sim, pair[1 - f.attacker].sim, this.time)) {
+      Object.assign(f, newFight());
+      return false;
+    }
     this.lock(f, pair);
     return true;
   }
@@ -545,7 +552,11 @@ export class Race {
       if (e.type === 'splat' || e.type === 'pop') {
         t.mercy = LOOT.mercy;
         t.temper.hurtBy(e.by, this.time);
-      } else if (e.type === 'reeled') this.startFight(e.by, e.target);
+      } else if (e.type === 'reeled') {
+        // A rival lets go of the rope where a fight could not last.
+        const [by, to] = [this.racers[e.by], this.racers[e.target]];
+        if (by.isPlayer || roomToFight(by.sim, to.sim)) this.startFight(e.by, e.target);
+      }
     }
     for (const { who } of this.crates.step(this.sims, dt, (i) => this.racers[i].item === null && this.racers[i].finishTime === null)) {
       const r = this.racers[who];

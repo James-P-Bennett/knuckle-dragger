@@ -7,6 +7,7 @@ import type { Rider } from '../sim/rider';
 import { RAILS, TERRAIN, rng } from '../sim/terrain';
 import { clamp } from '../sim/vec';
 import { aimAhead, toGap } from './loot';
+import { roomToFight } from './room';
 
 /** Habits, from the perk, the flaw and the bio on each cast card. */
 export interface Habits {
@@ -121,8 +122,18 @@ export class Temper {
       if (this.habits.prey === 'weak' && (q.r.snowed > 0 || Math.hypot(q.r.vel.x, q.r.vel.z) < Math.hypot(me.vel.x, me.vel.z) - 3)) n += 3;
       return n;
     };
-    this.prey = near.reduce((a, b) => (score(b) > score(a) ? b : a)).i;
+    const pick = near.reduce((a, b) => (score(b) > score(a) ? b : a));
+    if (!roomToFight(me, pick.r)) return;
+    this.prey = pick.i;
     this.chased = 0;
+  }
+
+  /** In reach of their prey: is this the place? If the slope says no they let them go and try again further down. */
+  ready(me: Rider, target: Rider, time: number): boolean {
+    if (roomToFight(me, target)) return true;
+    this.prey = null;
+    this.nextFight = Math.max(this.nextFight, time + 2);
+    return false;
   }
 
   /** They got hold of somebody, or somebody got hold of them. */
@@ -207,6 +218,10 @@ export class Temper {
     // The rope ends in a fight, so it needs the room for one.
     if (!me.grounded || toGap(me.pos.z) < ROOM + 60) return null;
     const target = aimAhead(s.riders, s.who, ITEM.rope.range, 8, (i) => s.fair(i) && s.open(i) && s.riders[i].grounded && !s.riders[i].rail);
-    return target === null ? null : { target };
+    if (target === null) return null;
+    // The fight starts where the target is once they are reeled in.
+    const t = s.riders[target];
+    const reel = ITEM.rope.fly + ITEM.rope.reel + ITEM.rope.reelPer * Math.hypot(t.pos.x - me.pos.x, t.pos.z - me.pos.z);
+    return roomToFight(t, me, reel) ? { target } : null;
   }
 }
