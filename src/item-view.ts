@@ -66,14 +66,15 @@ class Worn {
     coil.rotation.set(0.15, 0, 0.35);
     add('rope', chest, coil, 0, 0.06, -0.17);
 
-    // Two jets out of the tail of the base, orange with a yellow heart.
+    // Two jets out of the tail of the base, orange with a yellow heart. They kick up and apart, and the
+    // heart comes out of the end, because the camera looks at them from straight behind.
     for (const x of [-0.13, 0.13]) {
       const out = part(flameGeo, ORANGE, { unlit: true, thick: 0.05 });
       const inner = part(flameGeo, YELLOW, { unlit: true, outline: false });
-      inner.scale.set(0.55, 0.55, 0.7);
-      inner.position.z = -0.01;
+      inner.scale.set(0.7, 0.7, 1.3);
       out.add(inner);
-      out.position.set(x, 0.12, -0.55);
+      out.position.set(x, 0.14, -0.5);
+      out.rotation.set(0.5, x * -2.6, 0, 'YXZ');
       this.flames.add(out);
     }
     view.ch.root.add(this.flames);
