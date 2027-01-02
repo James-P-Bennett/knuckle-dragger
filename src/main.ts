@@ -210,7 +210,6 @@ function clearRide(): void {
 function openGate(go = false): void {
   if (rival) removeRival();
   race = new Race({ entrants: CAST, player: castIndex, mode, skill: LEVELS[level].skill, closeness: 0.6, seed });
-  for (const r of race.racers) r.sim.wary = isWary(r.member.id);
   rider = race.player!.sim;
   view = field[castIndex];
   const today = race;
